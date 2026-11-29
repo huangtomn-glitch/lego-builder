@@ -9,13 +9,17 @@
   html, body { width: 100%; height: 100%; overflow: hidden; background: #87ceeb;
     font-family: -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif; user-select: none; }
   canvas { display: block; }
+  .hidden { display: none !important; }
   #ui { position: fixed; top: 0; left: 0; right: 0; padding: 14px 18px; display: flex; gap: 14px;
     align-items: flex-start; pointer-events: none; }
-  .panel { background: rgba(255,255,255,0.92); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
+  .panel { background: rgba(255,255,255,0.93); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.18);
     pointer-events: auto; border: 2px solid #f5cd2f; }
   .panel h1 { font-size: 17px; color: #c4281b; margin-bottom: 8px; letter-spacing: 1px; }
   .panel h2 { font-size: 12px; color: #555; margin: 8px 0 5px; font-weight: 600; }
   #left { width: 250px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .tab { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 13px; color: #555; }
+  .tab.active { background: #c4281b; color: #fff; }
   .colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .swatch { width: 30px; height: 30px; border-radius: 7px; cursor: pointer; border: 3px solid rgba(0,0,0,.12); transition: transform .08s; }
   .swatch:hover { transform: scale(1.12); }
@@ -31,17 +35,53 @@
   button.gray { background: #5b6770; }
   #right { margin-left: auto; width: 240px; font-size: 12px; color: #333; line-height: 1.55; }
   #right b { color: #0d69ab; }
-  #status { margin-top: 8px; font-weight: 700; color: #237841; min-height: 16px; }
+  #status { margin-top: 8px; font-weight: 700; color: #237841; min-height: 16px; font-size: 12px; }
   #status.bad { color: #c4281b; }
+  body.guided #btn-demo, body.guided #helpFree { display: none; }
+  body:not(.guided) #btn-models, body:not(.guided) #helpGuided { display: none; }
+
+  /* 步骤面板 */
+  #stepPanel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 430px; border-color: #0d69ab; }
+  .stephead { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; color: #333; margin-bottom: 8px; }
+  .stephead .name { color: #c4281b; font-size: 15px; }
+  #parts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 30px; }
+  .part { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 8px; background: #f1f1f1; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 2px solid transparent; color: #333; }
+  .part .dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); }
+  .part.active { border-color: #0d69ab; background: #e3f0fb; }
+  .part.done { opacity: .45; text-decoration: line-through; }
+  .progress { height: 8px; background: #e5e5e5; border-radius: 4px; overflow: hidden; }
+  #progBar { height: 100%; width: 0; background: #237841; transition: width .25s; }
+  .progtext { font-size: 11px; color: #666; margin: 4px 0 6px; }
+  #stepPanel .btns { margin-top: 4px; }
+
+  /* 弹窗 */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .modal { width: 640px; max-height: 92vh; overflow: auto; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 4px; }
+  .card { background: #f7f7f7; border-radius: 10px; padding: 12px; cursor: pointer; border: 2px solid transparent; }
+  .card:hover { border-color: #0d69ab; background: #eef5fc; }
+  .card h3 { font-size: 15px; color: #222; }
+  .card .meta { font-size: 11px; color: #666; margin-top: 4px; line-height: 1.5; }
+  .card .best { color: #c4281b; font-weight: 700; margin-top: 4px; font-size: 11px; }
+  .stars { font-size: 34px; color: #f5cd2f; text-align: center; letter-spacing: 4px; text-shadow: 0 2px 0 #b8971a; line-height: 1.2; }
+  .stars .off { color: #ddd; text-shadow: none; }
+  .center { text-align: center; }
+  #result p { font-size: 14px; color: #444; margin: 8px 0 4px; }
+  #result .btns { justify-content: center; }
+
   #toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: rgba(27,27,27,.85); color: #fff;
-    padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; }
   #toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <div id="ui">
   <div class="panel" id="left">
-    <h1>🧱 乐高搭建工坊</h1>
+    <div class="tabs">
+      <div class="tab active" data-mode="free" id="tab-free">自由搭建</div>
+      <div class="tab" data-mode="guided" id="tab-guided">搭建模型</div>
+    </div>
     <h2>颜色</h2>
     <div class="colors" id="colors"></div>
     <h2>尺寸</h2>
@@ -52,6 +92,7 @@
       <button id="btn-rotate">旋转 (R)</button>
       <button id="btn-undo" class="gray">撤销 (Ctrl+Z)</button>
       <button id="btn-demo">示例房子</button>
+      <button id="btn-models">换一个模型</button>
       <button id="btn-save">保存</button>
       <button id="btn-load">读取</button>
       <button id="btn-clear" class="red">清空</button>
@@ -59,19 +100,69 @@
     <div id="status"></div>
   </div>
   <div class="panel" id="right">
-    <b>操作说明</b><br />
-    鼠标移动 → 预览积木位置<br />
-    左键点击 → 放置积木<br />
-    左键拖动 → 旋转视角<br />
-    右键点击 → 删除积木<br />
-    滚轮 → 缩放<br />
-    Shift + 拖动 → 平移视角<br />
+    <div id="helpFree">
+      <b>操作说明</b><br />
+      鼠标移动 → 预览积木位置<br />
+      左键点击 → 放置积木<br />
+      左键拖动 → 旋转视角<br />
+      右键点击 → 删除积木<br />
+      滚轮 → 缩放<br />
+      Shift + 拖动 → 平移视角<br />
+    </div>
+    <div id="helpGuided">
+      <b>搭建规则</b><br />
+      1. 看"本步需要"的零件<br />
+      2. 点零件把它选中<br />
+      3. 点闪烁的高亮位置放下<br />
+      选错零件算一次失误<br />
+      0 次失误 = ★★★<br />
+      左键拖动 / 滚轮 → 视角<br />
+    </div>
     <b id="count">0</b> 块积木
   </div>
 </div>
+
+<div class="panel hidden" id="stepPanel">
+  <div class="stephead">
+    <span class="name" id="stepName"></span>
+    <span id="stepNum"></span>
+    <span id="stepTime">0:00</span>
+  </div>
+  <div id="parts"></div>
+  <div class="progress"><div id="progBar"></div></div>
+  <div class="progtext" id="progText"></div>
+  <div class="btns">
+    <button id="btn-restart" class="gray">重新开始</button>
+    <button id="btn-auto" class="gray">帮我放这一步</button>
+    <button id="btn-preview">预览成品</button>
+    <button id="btn-exit" class="red">退出</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="picker">
+  <div class="panel modal">
+    <h1>选一个模型，按步骤搭出来</h1>
+    <div class="grid" id="modelGrid"></div>
+    <div class="btns"><button id="btn-pick-close" class="gray">取消</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="result">
+  <div class="panel modal center" style="width:380px">
+    <div class="stars" id="resStars"></div>
+    <h1 id="resTitle">完成！</h1>
+    <p id="resInfo"></p>
+    <div class="btns">
+      <button id="btn-again">再搭一个</button>
+      <button id="btn-keep" class="gray">自由修改</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="lib/three.min.js"></script>
+<script src="models.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -1,11 +1,12 @@
-// 乐高搭建工坊 —— 纯浏览器 3D 积木沙盒
+// 乐高搭建工坊 —— 纯浏览器 3D 积木沙盒 + 分步搭建模型
 // 坐标：1 单位 = 1 个凸点(stud)间距；y 以"板"(plate)计，1 块标准砖 = 3 板高。
 (function () {
-  const PLATE_H = 0.4;      // 一块板的世界高度
-  const GAP = 0.06;         // 砖与砖之间的缝
-  const GRID = 32;          // 底板 32x32
+  const PLATE_H = 0.4;
+  const GAP = 0.06;
+  const GRID = 32;
   const HALF = GRID / 2;
-  const MAX_Y = 60;         // 最高 60 板
+  const MAX_Y = 60;
+  const STEP_MAX = 12;          // 分步时每步最多多少块（单层超了也不拆）
 
   const COLORS = [
     { name: '红', hex: 0xc4281b }, { name: '橙', hex: 0xd67923 }, { name: '黄', hex: 0xf5cd2f },
@@ -15,22 +16,29 @@
     { name: '深灰', hex: 0x5b6770 }, { name: '米', hex: 0xdec69c }, { name: '青柠', hex: 0xa5ca18 },
     { name: '深蓝', hex: 0x1e3a5f },
   ];
-  const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4]];
+  const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8]];
   const HEIGHTS = [{ name: '砖 (厚)', h: 3 }, { name: '板 (薄)', h: 1 }];
+  const SAVE_KEY = 'lego-builder-save';
+  const PROGRESS_KEY = 'lego-builder-progress';
+  const MODELS = window.LEGO_MODELS;
 
   const $ = (id) => document.getElementById(id);
   const key = (x, y, z) => x + ',' + y + ',' + z;
+  const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const hexCss = (hex) => '#' + hex.toString(16).padStart(6, '0');
 
   // ---------- 状态 ----------
   const state = {
     bricks: [],          // {x, y, z, w, d, h, color}
     cells: new Map(),    // "x,y,z" -> 砖的序号
     colorIdx: 4,
-    sizeIdx: 7,          // 默认 2x4
+    sizeIdx: 7,          // 2x4
     heightIdx: 0,
-    rot: false,          // 是否旋转 90°
+    rot: false,
     undo: [],
   };
+  let mode = 'free';     // 'free' | 'guided'
+  let guided = null;     // 搭建模型模式的状态
 
   function cellsOf(b) {
     const out = [];
@@ -47,6 +55,18 @@
     state.cells.clear();
     state.bricks.forEach((b, i) => cellsOf(b).forEach(([x, y, z]) => state.cells.set(key(x, y, z), i)));
   }
+  function addBrick(b, undoExtra) {
+    state.bricks.push(b);
+    cellsOf(b).forEach(([x, y, z]) => state.cells.set(key(x, y, z), state.bricks.length - 1));
+    state.undo.push(Object.assign({ type: 'add' }, undoExtra));
+  }
+  function setBricks(bricks) {
+    state.bricks = bricks;
+    state.undo = [];
+    rebuildCells();
+    syncBrickMeshes();
+  }
+  const modelBricks = (m) => m.bricks.map(b => ({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }));
 
   // ---------- 场景 ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -71,6 +91,19 @@
       cam.target.y + cam.r * Math.cos(cam.phi),
       cam.target.z + cam.r * sp * Math.cos(cam.theta));
     camera.lookAt(cam.target);
+    camera.updateMatrixWorld(true);
+  }
+  function frameFree() { cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6; cam.r = 36; cam.target.set(0, 6, 0); updateCamera(); }
+  function frameBricks(bricks) {
+    const xs = bricks.map(b => [b.x, b.x + b.w]), zs = bricks.map(b => [b.z, b.z + b.d]);
+    const maxY = Math.max(...bricks.map(b => (b.y + b.h) * PLATE_H));
+    const w = Math.max(...xs.map(v => v[1])) - Math.min(...xs.map(v => v[0]));
+    const d = Math.max(...zs.map(v => v[1])) - Math.min(...zs.map(v => v[0]));
+    cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6;
+    // 顶部有步骤面板挡着，所以把视点抬高、让模型落在画面下半部分
+    cam.target.set(0, maxY * 0.9 + 2.5, 0);
+    cam.r = Math.max(w, d) * 1.15 + maxY * 1.2 + 8;
+    updateCamera();
   }
   updateCamera();
 
@@ -83,7 +116,6 @@
   sun.shadow.bias = -0.0008;
   scene.add(sun);
 
-  // 草地 + 底板 + 底板凸点
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshLambertMaterial({ color: 0x7cb35a }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.3;
@@ -152,32 +184,45 @@
     if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.05 }));
     return matCache.get(hex);
   }
+  function meshOf(b, x, y, z, mat) {
+    const m = new THREE.Mesh(brickGeometry(b.w, b.d, b.h), mat);
+    m.position.set(x, y, z);
+    return m;
+  }
 
   const brickGroup = new THREE.Group();
-  scene.add(brickGroup);
+  const slotGroup = new THREE.Group();      // 模型模式：本步待放的高亮位置
+  const previewGroup = new THREE.Group();   // 模型模式：后续步骤的半透明预览
+  scene.add(brickGroup, slotGroup, previewGroup);
+
   function syncBrickMeshes() {
     brickGroup.clear();
     state.bricks.forEach((b, i) => {
-      const m = new THREE.Mesh(brickGeometry(b.w, b.d, b.h), brickMaterial(b.color));
-      m.position.set(b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2);
+      const m = meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, brickMaterial(b.color));
       m.castShadow = true;
       m.receiveShadow = true;
       m.userData.index = i;
       brickGroup.add(m);
     });
+    brickGroup.updateMatrixWorld(true);
     $('count').textContent = state.bricks.length;
   }
 
-  // ---------- 幽灵预览 ----------
+  // ---------- 自由模式：幽灵预览 ----------
   const ghostOk = new THREE.MeshStandardMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostBad = new THREE.MeshStandardMaterial({ color: 0xff3344, transparent: true, opacity: 0.45, depthWrite: false });
   let ghost = null;
-  let hover = null;
+  let hover = null;        // 自由模式：预览积木数据；模型模式：{slot, brick, mesh}
   let hoverValid = false;
 
   function currentSize() {
     const [w, d] = SIZES[state.sizeIdx];
     return state.rot ? [d, w] : [w, d];
+  }
+  function setStatus(text, bad) {
+    const st = $('status');
+    st.className = bad ? 'bad' : '';
+    st.textContent = text || '';
   }
 
   const raycaster = new THREE.Raycaster();
@@ -187,7 +232,7 @@
     raycaster.setFromCamera(mouse, camera);
   }
 
-  function pick(clientX, clientY) {
+  function pickFree(clientX, clientY) {
     setRay(clientX, clientY);
     const hits = raycaster.intersectObjects([groundPlane, ...brickGroup.children], false);
     if (!hits.length) return null;
@@ -215,29 +260,100 @@
     return { x, y, z, w, d, h, color: COLORS[state.colorIdx].hex };
   }
 
-  function updateGhost() {
-    if (ghost) { scene.remove(ghost); ghost = null; }
-    if (!hover) return;
-    ghost = new THREE.Mesh(brickGeometry(hover.w, hover.d, hover.h), hoverValid ? ghostOk : ghostBad);
-    ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H, hover.z + hover.d / 2);
-    scene.add(ghost);
-    const st = $('status');
-    st.className = hoverValid ? '' : 'bad';
-    st.textContent = hoverValid ? '' : '❌ 这里放不下（重叠或越界）';
+  function pickGuided(clientX, clientY) {
+    if (!guided || guided.locked) return null;
+    setRay(clientX, clientY);
+    const hits = raycaster.intersectObjects(slotGroup.children, false);
+    // 高亮块是半透明的，鼠标底下可能叠着好几块：优先选最底层的那块（先砌下面再砌上面）
+    let best = null;
+    for (const h of hits) {
+      const b = guided.steps[guided.si][h.object.userData.slot];
+      if (!best || b.y < best.brick.y || (b.y === best.brick.y && h.distance < best.distance))
+        best = { slot: h.object.userData.slot, brick: b, mesh: h.object, distance: h.distance };
+    }
+    return best;
+  }
+
+  function updateHoverVisual() {
+    if (mode === 'free') {
+      if (ghost) { scene.remove(ghost); ghost = null; }
+      if (!hover) { setStatus(''); return; }
+      ghost = new THREE.Mesh(brickGeometry(hover.w, hover.d, hover.h), hoverValid ? ghostOk : ghostBad);
+      ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H, hover.z + hover.d / 2);
+      scene.add(ghost);
+      setStatus(hoverValid ? '' : '❌ 这里放不下（重叠或越界）', !hoverValid);
+      return;
+    }
+    // 模型模式：高亮/呼吸闪烁在主循环里做，这里只更新提示文字
+    if (!hover) { setStatus(''); return; }
+    const b = hover.brick;
+    const ok = selectionMatches(b);
+    setStatus(ok ? '✔ 点击放下 ' + partLabel(b) : '这里需要 ' + partLabel(b) + '，点左侧零件选中它', !ok);
+  }
+  function selectionMatches(b) {
+    const [w, d] = currentSize();
+    return w === b.w && d === b.d && HEIGHTS[state.heightIdx].h === b.h && state.colorIdx === b.ci;
+  }
+  function partLabel(b) {
+    return b.w + 'x' + b.d + ' ' + COLORS[b.ci].name + (b.h === 1 ? ' 板' : '');
   }
 
   // ---------- 放置 / 删除 / 撤销 ----------
   function place() {
+    if (mode === 'guided') { placeGuided(); return; }
     if (!hover || !hoverValid) return;
-    state.bricks.push({ ...hover });
-    cellsOf(hover).forEach(([x, y, z]) => state.cells.set(key(x, y, z), state.bricks.length - 1));
-    state.undo.push({ type: 'add' });
+    addBrick({ ...hover });
     syncBrickMeshes();
-    hover = pick(lastMouse.x, lastMouse.y);
+    hover = pickFree(lastMouse.x, lastMouse.y);
     hoverValid = hover ? canPlace(hover) : false;
-    updateGhost();
+    updateHoverVisual();
+  }
+  function placeGuided() {
+    if (!hover) { setStatus('请把积木放到闪烁的高亮位置上', true); return; }
+    const b = hover.brick;
+    if (!selectionMatches(b)) {
+      guided.mistakes++;
+      setStatus('❌ 选错零件了！这里是 ' + partLabel(b), true);
+      renderStepPanel();
+      return;
+    }
+    addBrick({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }, { slot: hover.slot });
+    guided.placed.add(hover.slot);
+    hover = null;
+    syncBrickMeshes();
+    renderSlots();
+    if (guided.placed.size === guided.steps[guided.si].length) { stepDone(); return; }
+    selectNextPart();
+    renderStepPanel();
+    setStatus('✔ 放好了！');
+  }
+  function stepDone() {
+    guided.locked = true;
+    if (guided.si + 1 === guided.steps.length) { finishGuided(); return; }
+    setStatus('✅ 第 ' + (guided.si + 1) + ' 步完成！', false);
+    setTimeout(() => {
+      guided.si++;
+      guided.placed.clear();
+      guided.locked = false;
+      renderSlots(); renderStepPanel(); renderPreview(); selectNextPart();
+      setStatus('');
+    }, 800);
+  }
+  function autoPlaceStep() {
+    if (!guided || guided.locked) return;
+    guided.steps[guided.si].forEach((b, i) => {
+      if (guided.placed.has(i)) return;
+      addBrick({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }, { slot: i });
+      guided.placed.add(i);
+    });
+    guided.auto = true;                     // 用过"帮我放"最多拿 1 星
+    hover = null;
+    syncBrickMeshes();
+    renderSlots();
+    stepDone();
   }
   function removeAt(clientX, clientY) {
+    if (mode === 'guided') { toast('按步骤模式下不能删除，可用撤销'); return; }
     setRay(clientX, clientY);
     const hits = raycaster.intersectObjects(brickGroup.children, false);
     if (!hits.length) return;
@@ -250,14 +366,197 @@
   function undo() {
     const a = state.undo.pop();
     if (!a) return toast('没有可撤销的操作');
-    if (a.type === 'add') state.bricks.pop();
-    else state.bricks.splice(a.index, 0, a.brick);
+    if (a.type === 'add') {
+      state.bricks.pop();
+      if (mode === 'guided' && guided && a.slot !== undefined) {
+        guided.placed.delete(a.slot);
+        renderSlots(); renderStepPanel(); selectNextPart();
+      }
+    } else {
+      state.bricks.splice(a.index, 0, a.brick);
+    }
     rebuildCells();
     syncBrickMeshes();
   }
 
-  // ---------- 存档 ----------
-  const SAVE_KEY = 'lego-builder-save';
+  // ---------- 分步搭建 ----------
+  function makeSteps(bricks) {
+    const byY = new Map();
+    bricks.forEach(b => { if (!byY.has(b.y)) byY.set(b.y, []); byY.get(b.y).push(b); });
+    const layers = [...byY.keys()].sort((a, b) => a - b).map(y => byY.get(y));
+    const steps = [];
+    let cur = [];
+    for (const L of layers) {
+      if (cur.length && cur.length + L.length > STEP_MAX && cur.length >= 4) { steps.push(cur); cur = []; }
+      cur = cur.concat(L);
+    }
+    if (cur.length) steps.push(cur);
+    // 最后只剩一两块的话并进上一步，免得出现"一步放一块"
+    if (steps.length > 1 && steps[steps.length - 1].length <= 2) {
+      const last = steps.pop();
+      steps[steps.length - 1] = steps[steps.length - 1].concat(last);
+    }
+    return steps;
+  }
+  function stepParts() {
+    // 本步各种零件：{b, total, left(还没放的)}
+    const map = new Map();
+    guided.steps[guided.si].forEach((b, i) => {
+      const k = partLabel(b);
+      if (!map.has(k)) map.set(k, { b, total: 0, left: 0 });
+      const p = map.get(k);
+      p.total++;
+      if (!guided.placed.has(i)) p.left++;
+    });
+    return [...map.values()];
+  }
+  function selectNextPart() {
+    const next = stepParts().find(p => p.left > 0);
+    if (next) selectPart(next.b);
+  }
+  function selectPart(b) {
+    let i = SIZES.findIndex(([w, d]) => w === b.w && d === b.d);
+    if (i >= 0) state.rot = false;
+    else { i = SIZES.findIndex(([w, d]) => w === b.d && d === b.w); state.rot = true; }
+    state.sizeIdx = i;
+    state.heightIdx = HEIGHTS.findIndex(hh => hh.h === b.h);
+    state.colorIdx = b.ci;
+    renderPalette(); renderSizes(); renderHeights();
+  }
+
+  function renderSlots() {
+    slotGroup.clear();
+    if (!guided) return;
+    guided.steps[guided.si].forEach((b, i) => {
+      if (guided.placed.has(i)) return;
+      const mat = new THREE.MeshStandardMaterial({
+        color: COLORS[b.ci].hex, transparent: true, opacity: 0.4, depthWrite: false,
+        emissive: COLORS[b.ci].hex, emissiveIntensity: 0.15,
+      });
+      const m = meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, mat);
+      m.userData.slot = i;
+      slotGroup.add(m);
+    });
+    slotGroup.updateMatrixWorld(true);
+  }
+  function renderPreview() {
+    previewGroup.clear();
+    if (!guided || !guided.preview) return;
+    for (let s = guided.si + 1; s < guided.steps.length; s++) {
+      for (const b of guided.steps[s]) {
+        const mat = new THREE.MeshStandardMaterial({ color: COLORS[b.ci].hex, transparent: true, opacity: 0.18, depthWrite: false });
+        previewGroup.add(meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, mat));
+      }
+    }
+    previewGroup.updateMatrixWorld(true);
+  }
+  function renderStepPanel() {
+    if (!guided) return;
+    $('stepName').textContent = guided.model.name;
+    $('stepNum').textContent = '第 ' + (guided.si + 1) + ' / ' + guided.steps.length + ' 步';
+    $('stepTime').textContent = fmtTime(guided.elapsed) + '   失误 ' + guided.mistakes;
+    const el = $('parts');
+    el.innerHTML = '';
+    stepParts().forEach(p => {
+      const chip = document.createElement('div');
+      chip.className = 'part' + (selectionMatches(p.b) ? ' active' : '') + (p.left === 0 ? ' done' : '');
+      chip.innerHTML = '<span class="dot" style="background:' + hexCss(COLORS[p.b.ci].hex) + '"></span>' + partLabel(p.b) + ' ×' + p.left;
+      chip.onclick = () => { selectPart(p.b); renderStepPanel(); updateHoverVisual(); };
+      el.appendChild(chip);
+    });
+    const total = guided.steps.reduce((n, s) => n + s.length, 0);
+    const done = guided.steps.slice(0, guided.si).reduce((n, s) => n + s.length, 0) + guided.placed.size;
+    $('progBar').style.width = (done / total * 100) + '%';
+    $('progText').textContent = '总进度 ' + done + ' / ' + total + ' 块';
+  }
+  function updateTimer() {
+    if (!guided || guided.locked) return;
+    guided.elapsed = Date.now() - guided.t0;
+    $('stepTime').textContent = fmtTime(guided.elapsed) + '   失误 ' + guided.mistakes;
+  }
+
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function startGuided(model) {
+    setBricks([]);
+    guided = {
+      model,
+      steps: makeSteps(model.bricks),
+      si: 0, placed: new Set(), mistakes: 0, auto: false,
+      t0: Date.now(), elapsed: 0, locked: false, preview: false, timer: null,
+    };
+    mode = 'guided';
+    document.body.classList.add('guided');
+    $('tab-free').classList.remove('active');
+    $('tab-guided').classList.add('active');
+    $('stepPanel').classList.remove('hidden');
+    $('picker').classList.add('hidden');
+    $('result').classList.add('hidden');
+    $('btn-preview').textContent = '预览成品';
+    frameBricks(model.bricks);
+    hover = null;
+    renderSlots(); renderPreview(); renderStepPanel(); selectNextPart();
+    setStatus('点零件，再点高亮位置');
+    clearInterval(guided.timer);
+    guided.timer = setInterval(updateTimer, 500);
+  }
+  function toFreeMode() {
+    if (mode === 'free' && !guided) { $('picker').classList.add('hidden'); return; }
+    if (guided) { clearInterval(guided.timer); guided = null; }
+    mode = 'free';
+    document.body.classList.remove('guided');
+    $('tab-guided').classList.remove('active');
+    $('tab-free').classList.add('active');
+    $('stepPanel').classList.add('hidden');
+    $('picker').classList.add('hidden');
+    $('result').classList.add('hidden');
+    slotGroup.clear(); previewGroup.clear();
+    hover = null;
+    setStatus('');
+    frameFree();
+  }
+  function finishGuided() {
+    clearInterval(guided.timer);
+    guided.elapsed = Date.now() - guided.t0;
+    const g = guided;
+    const stars = g.auto ? 1 : g.mistakes === 0 ? 3 : g.mistakes <= 3 ? 2 : 1;
+    const prog = loadProgress();
+    const prev = prog[g.model.id];
+    prog[g.model.id] = {
+      stars: Math.max(stars, prev ? prev.stars : 0),
+      time: prev ? Math.min(prev.time, g.elapsed) : g.elapsed,
+    };
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(prog));
+    slotGroup.clear(); previewGroup.clear();
+    $('resStars').innerHTML = '★★★'.split('').map((s, i) => i < stars ? s : '<span class="off">★</span>').join('');
+    $('resTitle').textContent = g.model.name + ' 搭好了！';
+    $('resInfo').textContent = '用时 ' + fmtTime(g.elapsed) + '，失误 ' + g.mistakes + ' 次'
+      + (g.auto ? '，用了"帮我放"' : '') + (stars === 3 ? '，完美！' : '，再来一次拿三星？');
+    $('result').classList.remove('hidden');
+    setStatus('');
+  }
+  function openPicker() {
+    const grid = $('modelGrid');
+    grid.innerHTML = '';
+    const prog = loadProgress();
+    MODELS.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const best = prog[m.id];
+      card.innerHTML = '<h3>' + m.name + '</h3>'
+        + '<div class="meta">' + m.cat + ' · 难度 ' + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + ' 块 · ' + makeSteps(m.bricks).length + ' 步</div>'
+        + '<div class="best">' + (best ? '最佳 ' + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : '还没搭过') + '</div>';
+      card.onclick = () => {
+        if (mode === 'free' && state.bricks.length && !confirm('开始搭模型会清空底板上的积木，继续？')) return;
+        startGuided(m);
+      };
+      grid.appendChild(card);
+    });
+    $('picker').classList.remove('hidden');
+  }
+
+  // ---------- 自由模式：存档 / 示例 ----------
   function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state.bricks));
     toast('已保存 ' + state.bricks.length + ' 块积木');
@@ -265,97 +564,20 @@
   function load() {
     const s = localStorage.getItem(SAVE_KEY);
     if (!s) return toast('没有存档');
-    state.bricks = JSON.parse(s);
-    state.undo = [];
-    rebuildCells();
-    syncBrickMeshes();
+    setBricks(JSON.parse(s));
     toast('已读取 ' + state.bricks.length + ' 块积木');
   }
   function clearAll() {
     if (!state.bricks.length) return toast('已经是空的');
     if (!confirm('确定清空所有积木？')) return;
-    state.bricks = [];
-    state.undo = [];
-    rebuildCells();
-    syncBrickMeshes();
+    setBricks([]);
     toast('已清空');
   }
-
-  // ---------- 示例：小房子 ----------
-  function demoHouse() {
-    const bricks = [];
-    const C = (i) => COLORS[i].hex;
-    const add = (x, y, z, w, d, h, ci) => bricks.push({ x, y, z, w, d, h, color: C(ci) });
-    const W = 10, D = 8, LAYERS = 7;
-    const ox = -5, oz = -5;                       // 房子摆在底板中间
-
-    // 沿某个方向砌一层墙：cells 是这一层要盖的格子；open 是要留空的格子
-    // 相邻两格合并成一块 2 格砖；奇数层先放一块 1 格砖再开始配对 → 上下层错缝
-    function wall(cells, open, y, place, stagger) {
-      const free = cells.filter(c => !open.has(c));
-      const runs = [];
-      let cur = null, prev = null;
-      for (const c of free) {
-        const pairable = !stagger || c !== free[0];
-        if (cur && pairable && c === prev + 1 && cur.length < 2) cur.push(c); else { cur = [c]; runs.push(cur); }
-        prev = c;
-      }
-      for (const r of runs) place(r[0], r.length, y);
-    }
-
-    // 门窗洞口：门(x4-5, 第0-1层) 窗(第3-4层)
-    const doorX = new Set([4, 5]);
-    const winFront = new Set([4, 5]);
-    const winBack = new Set([2, 3, 6, 7]);
-    const winSide = new Set([3, 4]);
-
-    for (let L = 0; L < LAYERS; L++) {
-      const y = L * 3;
-      const odd = L % 2 === 1;
-      const xs = []; for (let i = 0; i < W; i++) xs.push(i);
-      const zs = []; for (let i = 1; i < D - 1; i++) zs.push(i);
-      // 前墙 z=0：中间一个窗
-      let open = new Set();
-      if (L >= 3 && L <= 4) winFront.forEach(v => open.add(v));
-      wall(xs, open, y, (a, len, yy) => add(ox + a, yy, oz + 0, len, 1, 3, 13), odd);
-      // 后墙 z=D-1：门在下面两层，窗在上面
-      open = new Set();
-      if (L <= 1) doorX.forEach(v => open.add(v));
-      if (L >= 3 && L <= 4) winBack.forEach(v => open.add(v));
-      wall(xs, open, y, (a, len, yy) => add(ox + a, yy, oz + D - 1, len, 1, 3, 13), odd);
-      // 左右墙 x=0 / x=W-1
-      open = new Set();
-      if (L >= 3 && L <= 4) winSide.forEach(v => open.add(v));
-      wall(zs, open, y, (a, len, yy) => add(ox + 0, yy, oz + a, 1, len, 3, 13), odd);
-      wall(zs, open, y, (a, len, yy) => add(ox + W - 1, yy, oz + a, 1, len, 3, 13), odd);
-    }
-    // 门 & 窗（用有色砖填上）
-    add(ox + 4, 0, oz + D - 1, 2, 1, 6, 7);      // 门（朝向镜头）
-    add(ox + 4, 9, oz + 0, 2, 1, 6, 5);          // 前窗
-    add(ox + 2, 9, oz + D - 1, 2, 1, 6, 5);      // 后窗
-    add(ox + 6, 9, oz + D - 1, 2, 1, 6, 5);
-    add(ox + 0, 9, oz + 3, 1, 2, 6, 5);          // 侧窗
-    add(ox + W - 1, 9, oz + 3, 1, 2, 6, 5);
-
-    // 人字屋顶（阶梯式），红色，5 层
-    const roofY = LAYERS * 3;
-    for (let i = 0; i < 5; i++) {
-      const z0 = -1 + i, d = D + 2 - 2 * i;
-      for (let k = 0; k < 3; k++) add(ox - 1 + k * 4, roofY + i * 3, oz + z0, 4, d, 3, 0);
-    }
-    // 烟囱（深灰）：2x2 立在屋脊上，再盖一块薄板
-    const chimX = ox + 8, chimZ = oz + 3, chimY = roofY + 15;
-    for (let i = 0; i < 4; i++) add(chimX, chimY + i * 3, chimZ, 2, 2, 3, 11);
-    add(chimX, chimY + 12, chimZ, 2, 2, 1, 11);
-
-    // 门前小路（灰色薄板）
-    for (let i = 1; i <= 3; i++) add(ox + 4, 0, oz + D - 1 + i, 2, 1, 1, 11);
-
-    state.bricks = bricks;
-    state.undo = [];
-    rebuildCells();
-    syncBrickMeshes();
-    toast('示例小房子已加载（' + bricks.length + ' 块）');
+  function buildDemo() {
+    const m = MODELS.find(x => x.id === 'house');
+    setBricks(modelBricks(m));
+    frameBricks(m.bricks);
+    toast('示例小房子已加载（' + m.bricks.length + ' 块）');
   }
 
   // ---------- UI ----------
@@ -372,9 +594,9 @@
     COLORS.forEach((c, i) => {
       const s = document.createElement('div');
       s.className = 'swatch' + (i === state.colorIdx ? ' active' : '');
-      s.style.background = '#' + c.hex.toString(16).padStart(6, '0');
+      s.style.background = hexCss(c.hex);
       s.title = c.name;
-      s.onclick = () => { state.colorIdx = i; renderPalette(); };
+      s.onclick = () => { state.colorIdx = i; renderPalette(); afterManualSelect(); };
       el.appendChild(s);
     });
   }
@@ -383,9 +605,10 @@
     el.innerHTML = '';
     SIZES.forEach(([w, d], i) => {
       const b = document.createElement('div');
-      b.className = 'size' + (i === state.sizeIdx ? ' active' : '');
-      b.textContent = w + 'x' + d;
-      b.onclick = () => { state.sizeIdx = i; state.rot = false; renderSizes(); };
+      const active = i === state.sizeIdx;
+      b.className = 'size' + (active ? ' active' : '');
+      b.textContent = active && state.rot ? d + 'x' + w : w + 'x' + d;   // 旋转后显示实际朝向
+      b.onclick = () => { state.sizeIdx = i; state.rot = false; renderSizes(); afterManualSelect(); };
       el.appendChild(b);
     });
   }
@@ -396,21 +619,36 @@
       const b = document.createElement('div');
       b.className = 'size' + (i === state.heightIdx ? ' active' : '');
       b.textContent = hh.name;
-      b.onclick = () => { state.heightIdx = i; renderHeights(); };
+      b.onclick = () => { state.heightIdx = i; renderHeights(); afterManualSelect(); };
       el.appendChild(b);
     });
   }
+  function afterManualSelect() {
+    if (mode === 'guided') { renderStepPanel(); updateHoverVisual(); }
+  }
   function rotate() {
     state.rot = !state.rot;
-    toast(state.rot ? '已旋转 90°' : '已旋转回原方向');
+    renderSizes();
+    afterManualSelect();
+    if (mode === 'free') toast(state.rot ? '已旋转 90°' : '已旋转回原方向');
   }
 
+  $('tab-free').onclick = toFreeMode;
+  $('tab-guided').onclick = openPicker;
+  $('btn-pick-close').onclick = () => $('picker').classList.add('hidden');
+  $('btn-models').onclick = openPicker;
   $('btn-rotate').onclick = rotate;
   $('btn-undo').onclick = undo;
-  $('btn-demo').onclick = demoHouse;
+  $('btn-demo').onclick = buildDemo;
   $('btn-save').onclick = save;
   $('btn-load').onclick = load;
   $('btn-clear').onclick = clearAll;
+  $('btn-restart').onclick = () => startGuided(guided.model);
+  $('btn-auto').onclick = autoPlaceStep;
+  $('btn-preview').onclick = () => { guided.preview = !guided.preview; $('btn-preview').textContent = guided.preview ? '关闭预览' : '预览成品'; renderPreview(); };
+  $('btn-exit').onclick = toFreeMode;
+  $('btn-again').onclick = openPicker;
+  $('btn-keep').onclick = toFreeMode;
 
   // ---------- 输入 ----------
   const dom = renderer.domElement;
@@ -422,6 +660,7 @@
       dragging = true; panning = e.shiftKey; moved = 0; lx = e.clientX; ly = e.clientY;
     } else if (e.button === 2) {
       removeAt(e.clientX, e.clientY);
+      hover = null; updateHoverVisual();
     }
   });
   dom.addEventListener('pointermove', (e) => {
@@ -440,28 +679,26 @@
         cam.phi -= dy * 0.006;
       }
       updateCamera();
-      hover = null;
-      updateGhost();
+      hover = null; updateHoverVisual();
       return;
     }
-    hover = pick(e.clientX, e.clientY);
+    hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
     hoverValid = hover ? canPlace(hover) : false;
-    updateGhost();
+    updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
     if (e.button === 0 && dragging && !panning && moved < 6) place();
     dragging = false; panning = false;
   });
-  dom.addEventListener('pointerleave', () => { hover = null; updateGhost(); $('status').textContent = ''; });
+  dom.addEventListener('pointerleave', () => { hover = null; updateHoverVisual(); });
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   dom.addEventListener('wheel', (e) => { e.preventDefault(); cam.r *= e.deltaY > 0 ? 1.1 : 0.9; updateCamera(); }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'r' || e.key === 'R') rotate();
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-    else if (/^[1-9]$/.test(e.key)) { const i = parseInt(e.key) - 1; if (i < SIZES.length) { state.sizeIdx = i; state.rot = false; renderSizes(); } }
-    else if (e.key === '0') { state.sizeIdx = 9; state.rot = false; renderSizes(); }
-    else if (e.key.toLowerCase() === 'h') { state.heightIdx = (state.heightIdx + 1) % HEIGHTS.length; renderHeights(); }
+    else if (/^[0-9]$/.test(e.key)) { const i = e.key === '0' ? 9 : parseInt(e.key) - 1; if (i < SIZES.length) { state.sizeIdx = i; state.rot = false; renderSizes(); afterManualSelect(); } }
+    else if (e.key.toLowerCase() === 'h') { state.heightIdx = (state.heightIdx + 1) % HEIGHTS.length; renderHeights(); afterManualSelect(); }
   });
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -469,18 +706,27 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // ---------- 启动 ----------
-  function loop() {
+  // ---------- 主循环 ----------
+  function loop(t) {
     requestAnimationFrame(loop);
+    // 模型模式：待放位置呼吸闪烁，鼠标悬停的那个更亮
+    const pulse = 0.32 + 0.12 * Math.sin(t * 0.004);
+    const hm = mode === 'guided' && hover ? hover.mesh : null;
+    for (const m of slotGroup.children) {
+      m.material.opacity = m === hm ? 0.85 : pulse;
+      m.material.emissiveIntensity = m === hm ? 0.6 : 0.15;
+    }
     renderer.render(scene, camera);
   }
+
   // 调试/自动化测试用句柄
-  window.__lego = { state, cam, camera, canPlace, syncBrickMeshes };
+  window.__lego = { state, cam, camera, scene, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps,
+    pickGuidedAt: (x, y) => pickGuided(x, y), slotCount: () => slotGroup.children.length, slotPos: (i) => { const m = slotGroup.children[i]; return [m.position.x, m.position.y, m.position.z]; } };
 
   renderPalette();
   renderSizes();
   renderHeights();
   syncBrickMeshes();
-  loop();
-  demoHouse();
+  buildDemo();
+  loop(0);
 })();
