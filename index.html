@@ -16,7 +16,7 @@
     pointer-events: auto; border: 2px solid #f5cd2f; }
   .panel h1 { font-size: 17px; color: #c4281b; margin-bottom: 8px; letter-spacing: 1px; }
   .panel h2 { font-size: 12px; color: #555; margin: 8px 0 5px; font-weight: 600; }
-  #left { width: 250px; }
+  #left { width: 262px; }
   .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
   .tab { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 13px; color: #555; }
   .tab.active { background: #c4281b; color: #fff; }
@@ -28,6 +28,7 @@
   .size { padding: 6px 9px; border-radius: 8px; background: #eee; cursor: pointer; font-size: 12px; font-weight: 600; color: #333; border: 2px solid transparent; }
   .size:hover { background: #ddd; }
   .size.active { background: #0d69ab; color: #fff; }
+  .sizes.disabled .size:not(.active) { opacity: .4; cursor: default; }
   .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   button { padding: 7px 10px; border-radius: 8px; border: 0; background: #237841; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
   button:hover { filter: brightness(1.15); }
@@ -86,8 +87,8 @@
     <div class="colors" id="colors"></div>
     <h2>尺寸</h2>
     <div class="sizes" id="sizes"></div>
-    <h2>厚度</h2>
-    <div class="sizes" id="heights"></div>
+    <h2>零件</h2>
+    <div class="sizes" id="shapes"></div>
     <div class="btns">
       <button id="btn-rotate">旋转 (R)</button>
       <button id="btn-undo" class="gray">撤销 (Ctrl+Z)</button>
@@ -102,12 +103,13 @@
   <div class="panel" id="right">
     <div id="helpFree">
       <b>操作说明</b><br />
-      鼠标移动 → 预览积木位置<br />
-      左键点击 → 放置积木<br />
+      鼠标移动 → 预览位置<br />
+      左键点击 → 放零件<br />
       左键拖动 → 旋转视角<br />
-      右键点击 → 删除积木<br />
-      滚轮 → 缩放<br />
-      Shift + 拖动 → 平移视角<br />
+      右键点击 → 删除<br />
+      滚轮 → 缩放 · Shift+拖动 → 平移<br />
+      R → 斜面/滑梯/轨道转向<br />
+      <b>球 / 小车</b>：点一下放出来，会沿斜面滚动<br />
     </div>
     <div id="helpGuided">
       <b>搭建规则</b><br />

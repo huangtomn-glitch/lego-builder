@@ -1,4 +1,4 @@
-// 乐高搭建工坊 —— 纯浏览器 3D 积木沙盒 + 分步搭建模型
+// 乐高搭建工坊 —— 3D 积木沙盒 + 分步搭建模型 + 会滚动的小球/小车
 // 坐标：1 单位 = 1 个凸点(stud)间距；y 以"板"(plate)计，1 块标准砖 = 3 板高。
 (function () {
   const PLATE_H = 0.4;
@@ -6,7 +6,8 @@
   const GRID = 32;
   const HALF = GRID / 2;
   const MAX_Y = 60;
-  const STEP_MAX = 12;          // 分步时每步最多多少块（单层超了也不拆）
+  const STEP_MAX = 14;          // 分步时每步最多多少块（单层超了也不拆）
+  const GRAVITY = 22;           // 小球/小车重力（世界单位/秒²）
 
   const COLORS = [
     { name: '红', hex: 0xc4281b }, { name: '橙', hex: 0xd67923 }, { name: '黄', hex: 0xf5cd2f },
@@ -15,9 +16,26 @@
     { name: '白', hex: 0xf4f4f4 }, { name: '黑', hex: 0x1b1b1b }, { name: '灰', hex: 0x9ba19d },
     { name: '深灰', hex: 0x5b6770 }, { name: '米', hex: 0xdec69c }, { name: '青柠', hex: 0xa5ca18 },
     { name: '深蓝', hex: 0x1e3a5f },
+    { name: '深棕', hex: 0x5c3a21 }, { name: '金黄', hex: 0xf2a900 }, { name: '深绿', hex: 0x184632 },
+    { name: '奶白', hex: 0xf6d7b0 }, { name: '深红', hex: 0x7b2e2e }, { name: '草绿', hex: 0x4b9f4a },
+    { name: '浅黄', hex: 0xfbe89a }, { name: '银灰', hex: 0xcfd4d6 },
   ];
-  const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8]];
-  const HEIGHTS = [{ name: '砖 (厚)', h: 3 }, { name: '板 (薄)', h: 1 }];
+  const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1]];
+  // 零件种类：dirs=2 左右翻转，dirs=4 四个朝向；fixed 固定尺寸；minLen 长边至少几格；dyn 是会动的东西
+  const SHAPES = [
+    { id: 'brick', name: '砖', h: 3, dirs: 2 },
+    { id: 'plate', name: '板', h: 1, dirs: 2 },
+    { id: 'slope', name: '斜面', h: 3, dirs: 4 },
+    { id: 'slide', name: '滑梯', h: 3, dirs: 4, minLen: 2, size: 7 },   // 默认 2x4
+    { id: 'track', name: '轨道', h: 1, dirs: 4, minLen: 2, size: 15 },
+    { id: 'arch', name: '拱门', h: 3, dirs: 4, size: 14 },
+    { id: 'round', name: '圆砖', h: 3, dirs: 1, size: 0 },
+    { id: 'roundplate', name: '圆板', h: 1, dirs: 1, size: 0 },
+    { id: 'tire', name: '轮胎', h: 1, dirs: 1, size: 0 },
+    { id: 'ball', name: '球', dyn: true },
+    { id: 'car', name: '小车', dyn: true },
+  ];
+  const DIR_ARROW = ['↘', '↙', '↖', '↗'];    // 从默认视角看，+x 在右下、+z 在左下
   const SAVE_KEY = 'lego-builder-save';
   const PROGRESS_KEY = 'lego-builder-progress';
   const MODELS = window.LEGO_MODELS;
@@ -26,19 +44,22 @@
   const key = (x, y, z) => x + ',' + y + ',' + z;
   const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const hexCss = (hex) => '#' + hex.toString(16).padStart(6, '0');
+  // 零件种类 id：没写 shape 的按厚度区分砖/板；圆件按厚度区分圆砖/圆板
+  const pieceId = (b) => b.shape ? (b.shape === 'round' && b.h === 1 ? 'roundplate' : b.shape) : (b.h === 1 ? 'plate' : 'brick');
+  const shapeOf = (b) => SHAPES.find(s => s.id === pieceId(b));
 
   // ---------- 状态 ----------
   const state = {
-    bricks: [],          // {x, y, z, w, d, h, color}
+    bricks: [],          // {x, y, z, w, d, h, ci, color, shape?, dir?}
     cells: new Map(),    // "x,y,z" -> 砖的序号
     colorIdx: 4,
     sizeIdx: 7,          // 2x4
-    heightIdx: 0,
-    rot: false,
+    shapeIdx: 0,         // 砖
+    dir: 0,
     undo: [],
   };
   let mode = 'free';     // 'free' | 'guided'
-  let guided = null;     // 搭建模型模式的状态
+  let guided = null;
 
   function cellsOf(b) {
     const out = [];
@@ -65,8 +86,9 @@
     state.undo = [];
     rebuildCells();
     syncBrickMeshes();
+    clearEntities();
   }
-  const modelBricks = (m) => m.bricks.map(b => ({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }));
+  const modelBricks = (m) => m.bricks.map(b => Object.assign({}, b, { color: COLORS[b.ci].hex }));
 
   // ---------- 场景 ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -141,64 +163,111 @@
   plateStuds.receiveShadow = true;
   scene.add(plateStuds);
 
-  // 不可见的拾取平面（底板顶面）
   const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(GRID, GRID), new THREE.MeshBasicMaterial());
   groundPlane.rotation.x = -Math.PI / 2;
   groundPlane.visible = false;
   scene.add(groundPlane);
 
-  // ---------- 积木几何（按尺寸缓存，合并成一个 BufferGeometry） ----------
-  const geoCache = new Map();
-  function brickGeometry(w, d, h) {
-    const gk = w + 'x' + d + 'x' + h;
-    if (geoCache.has(gk)) return geoCache.get(gk);
-    const H = h * PLATE_H;
-    const parts = [];
-    const body = new THREE.BoxGeometry(w - GAP, H - GAP, d - GAP);
-    body.translate(0, H / 2, 0);
-    parts.push(body);
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) {
-      const s = new THREE.CylinderGeometry(0.3, 0.3, 0.18, 18);
-      s.translate((i - (w - 1) / 2), H + 0.09 - GAP / 2, (j - (d - 1) / 2));
-      parts.push(s);
-    }
+  // ---------- 零件几何（按 种类|尺寸|厚度|朝向 缓存，合并成一个 BufferGeometry） ----------
+  function mergeParts(parts) {
     const pos = [], nor = [], idx = [];
     let base = 0;
     parts.forEach(p => {
       const pa = p.attributes.position.array, na = p.attributes.normal.array;
       for (let i = 0; i < pa.length; i++) { pos.push(pa[i]); nor.push(na[i]); }
-      const ia = p.index.array;
-      for (let i = 0; i < ia.length; i++) idx.push(ia[i] + base);
-      base += p.attributes.position.count;
+      const n = p.attributes.position.count;
+      if (p.index) { const ia = p.index.array; for (let i = 0; i < ia.length; i++) idx.push(ia[i] + base); }
+      else for (let i = 0; i < n; i++) idx.push(i + base);
+      base += n;
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setIndex(idx);
     g.computeBoundingSphere();
-    geoCache.set(gk, g);
     return g;
+  }
+  const studPart = (x, y, z) => { const s = new THREE.CylinderGeometry(0.3, 0.3, 0.18, 18); s.translate(x, y, z); return s; };
+  const geoCache = new Map();
+  function pieceGeometry(shape, w, d, h, dir) {
+    const gk = shape + '|' + w + 'x' + d + 'x' + h + '|' + dir;
+    if (geoCache.has(gk)) return geoCache.get(gk);
+    const H = h * PLATE_H;
+    const parts = [];
+    const alongX = dir % 2 === 0;                 // 斜面/滑梯/轨道/拱门 的"长度"方向
+    const L = alongX ? w : d, W = alongX ? d : w;
+    if (shape === 'brick' || shape === 'plate') {
+      const body = new THREE.BoxGeometry(w - GAP, H - GAP, d - GAP);
+      body.translate(0, H / 2, 0);
+      parts.push(body);
+      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) parts.push(studPart(i - (w - 1) / 2, H + 0.09 - GAP / 2, j - (d - 1) / 2));
+    } else if (shape === 'round' || shape === 'roundplate') {
+      const c = new THREE.CylinderGeometry(0.46, 0.46, H - GAP, 24);
+      c.translate(0, H / 2, 0);
+      parts.push(c, studPart(0, H + 0.09 - GAP / 2, 0));
+    } else if (shape === 'tire') {
+      const t = new THREE.TorusGeometry(0.3, 0.17, 10, 24);
+      t.rotateX(Math.PI / 2);
+      t.translate(0, 0.2, 0);
+      const hub = new THREE.CylinderGeometry(0.14, 0.14, 0.34, 16);
+      hub.translate(0, 0.17, 0);
+      parts.push(t, hub);
+    } else if (shape === 'slope') {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, 0.2); sh.lineTo(0, H - GAP); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: W - GAP, bevelEnabled: false });
+      g.translate(-L / 2 + GAP / 2, 0, -(W - GAP) / 2);
+      g.rotateY(-dir * Math.PI / 2);
+      parts.push(g);
+    } else if (shape === 'slide') {
+      const drop = H - 0.2, ang = Math.atan2(drop, L), len = Math.hypot(L, drop);
+      const ramp = new THREE.BoxGeometry(len, 0.25, W - GAP);
+      ramp.rotateZ(-ang); ramp.translate(L / 2, (H + 0.2) / 2 - 0.125, 0);
+      parts.push(ramp);
+      for (const s of [-1, 1]) {
+        const rail = new THREE.BoxGeometry(len, 0.22, 0.12);
+        rail.rotateZ(-ang); rail.translate(L / 2, (H + 0.2) / 2 + 0.1, s * (W / 2 - 0.06));
+        parts.push(rail);
+      }
+    } else if (shape === 'track') {
+      for (const s of [-1, 1]) { const r = new THREE.BoxGeometry(L - GAP, 0.3, 0.18); r.translate(0, 0.15, s * 0.34); parts.push(r); }
+      for (let i = 0; i < L; i++) { const t = new THREE.BoxGeometry(0.26, 0.12, W - GAP); t.translate(-L / 2 + i + 0.5, 0.06, 0); parts.push(t); }
+    } else if (shape === 'arch') {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, H - GAP); sh.lineTo(0, H - GAP); sh.closePath();
+      const hole = new THREE.Path(), r = Math.min(0.42, (L - GAP) / 2 - 0.05), cx = (L - GAP) / 2;
+      hole.moveTo(cx - r, 0); hole.lineTo(cx - r, 0.45); hole.absarc(cx, 0.45, r, Math.PI, 0, true); hole.lineTo(cx + r, 0); hole.closePath();
+      sh.holes.push(hole);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: W - GAP, bevelEnabled: false });
+      g.translate(-L / 2 + GAP / 2, 0, -(W - GAP) / 2);
+      g.rotateY(-dir * Math.PI / 2);
+      parts.push(g);
+    }
+    const geo = mergeParts(parts);
+    geoCache.set(gk, geo);
+    return geo;
   }
   const matCache = new Map();
   function brickMaterial(hex) {
     if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.05 }));
     return matCache.get(hex);
   }
-  function meshOf(b, x, y, z, mat) {
-    const m = new THREE.Mesh(brickGeometry(b.w, b.d, b.h), mat);
-    m.position.set(x, y, z);
+  function meshOf(b, mat) {
+    const m = new THREE.Mesh(pieceGeometry(pieceId(b), b.w, b.d, b.h, b.dir || 0), mat);
+    m.position.set(b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2);
     return m;
   }
 
   const brickGroup = new THREE.Group();
-  const slotGroup = new THREE.Group();      // 模型模式：本步待放的高亮位置
-  const previewGroup = new THREE.Group();   // 模型模式：后续步骤的半透明预览
-  scene.add(brickGroup, slotGroup, previewGroup);
+  const slotGroup = new THREE.Group();
+  const previewGroup = new THREE.Group();
+  const entityGroup = new THREE.Group();
+  scene.add(brickGroup, slotGroup, previewGroup, entityGroup);
 
   function syncBrickMeshes() {
     brickGroup.clear();
     state.bricks.forEach((b, i) => {
-      const m = meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, brickMaterial(b.color));
+      const m = meshOf(b, brickMaterial(b.color));
       m.castShadow = true;
       m.receiveShadow = true;
       m.userData.index = i;
@@ -208,16 +277,132 @@
     $('count').textContent = state.bricks.length;
   }
 
+  // ---------- 小球 / 小车：简单的滚动物理 ----------
+  const entities = [];
+  const carTemplate = (() => {
+    const g = new THREE.Group();
+    const box = (w, h, d, x, y, z, hex) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35 })); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+    box(2.0, 0.6, 1.0, 0, 0.62, 0, 0xc4281b);
+    box(1.0, 0.55, 0.9, -0.15, 1.2, 0, 0x6fb7e0);
+    for (const x of [-0.65, 0.65]) for (const z of [-0.56, 0.56]) {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.12, 10, 20), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.9 }));
+      w.position.set(x, 0.3, z);
+      w.castShadow = true;
+      g.add(w);
+    }
+    return g;
+  })();
+  function spawn(type, x, y, z) {
+    if (entities.length >= 30) { const old = entities.shift(); entityGroup.remove(old.mesh); }
+    const e = type === 'car'
+      ? { type: 'car', r: 0.52, fric: 0.6, mesh: carTemplate.clone(true), yaw: 0, pitch: 0 }
+      : { type: 'ball', r: 0.36, fric: 0.9, mesh: new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), brickMaterial(COLORS[state.colorIdx].hex)) };
+    e.pos = new THREE.Vector3(x, y + e.r + 0.05, z);
+    e.vel = new THREE.Vector3(0, 0, 0);
+    e.mesh.castShadow = true;
+    if (e.type === 'car') { e.mesh.rotation.order = 'YXZ'; e.mesh.traverse(o => { o.castShadow = true; }); }
+    entityGroup.add(e.mesh);
+    entities.push(e);
+  }
+  function clearEntities() {
+    entities.forEach(e => entityGroup.remove(e.mesh));
+    entities.length = 0;
+  }
+  // 某个零件在 (x,z) 处的顶面高度和坡度（gx,gz = 高度对 x,z 的导数）
+  function pieceSurface(b, x, z) {
+    const base = b.y * PLATE_H;
+    const id = pieceId(b);
+    if (id === 'slope' || id === 'slide') {
+      const dir = b.dir || 0, alongX = dir % 2 === 0;
+      const L = alongX ? b.w : b.d, t = alongX ? (x - b.x) / b.w : (z - b.z) / b.d;
+      const prog = dir === 0 || dir === 1 ? t : 1 - t;
+      const k = (b.h * PLATE_H - 0.2) / L;
+      return { h: base + b.h * PLATE_H - prog * k * L, gx: alongX ? (dir === 0 ? -k : k) : 0, gz: alongX ? 0 : (dir === 1 ? -k : k) };
+    }
+    if (id === 'track') return { h: base + 0.3, gx: 0, gz: 0 };
+    return { h: base + b.h * PLATE_H, gx: 0, gz: 0 };
+  }
+  // (x,z) 处不高于 maxY 的最高表面；底板顶面算 0；出界返回 null
+  function surfaceAt(x, z, maxY) {
+    const cx = Math.floor(x + HALF), cz = Math.floor(z + HALF);
+    if (cx < 0 || cx >= GRID || cz < 0 || cz >= GRID) return null;
+    let best = { h: 0, gx: 0, gz: 0 };
+    for (let y = Math.min(MAX_Y, Math.floor(maxY / PLATE_H)); y >= 0; y--) {
+      const i = state.cells.get(key(cx - HALF, y, cz - HALF));
+      if (i === undefined) continue;
+      const s = pieceSurface(state.bricks[i], x, z);
+      if (s.h <= maxY + 1e-6 && s.h > best.h) best = s;
+    }
+    return best;
+  }
+  function stepEntities(dt) {
+    for (const e of entities) {
+      const r = e.r;
+      const s0 = surfaceAt(e.pos.x, e.pos.z, e.pos.y - r + 0.08);
+      const onGround = s0 && e.pos.y - r <= s0.h + 0.03;
+      if (onGround) {
+        e.vel.x += -s0.gx * GRAVITY * dt;
+        e.vel.z += -s0.gz * GRAVITY * dt;
+        const f = Math.max(0, 1 - e.fric * dt);
+        e.vel.x *= f; e.vel.z *= f;
+      }
+      e.vel.y -= GRAVITY * dt;
+      // 水平移动：前方如果有比脚下高 0.3 以上的台阶就算撞墙
+      const lim = e.pos.y - r + 0.3;
+      const nx = e.pos.x + e.vel.x * dt;
+      const sx = surfaceAt(nx, e.pos.z, lim);
+      if (sx === null || sx.h <= lim) e.pos.x = nx; else e.vel.x *= -0.3;
+      const nz = e.pos.z + e.vel.z * dt;
+      const sz = surfaceAt(e.pos.x, nz, lim);
+      if (sz === null || sz.h <= lim) e.pos.z = nz; else e.vel.z *= -0.3;
+      e.pos.y += e.vel.y * dt;
+      const s1 = surfaceAt(e.pos.x, e.pos.z, e.pos.y);   // 表面比球心还低却卡住了 → 往上顶出来
+      if (s1 && e.pos.y - r < s1.h) { e.pos.y = s1.h + r; if (e.vel.y < 0) e.vel.y = 0; }
+      if (e.pos.y < -6 || Math.abs(e.pos.x) > HALF + 3 || Math.abs(e.pos.z) > HALF + 3) e.dead = true;
+    }
+    // 球和球之间的简单碰撞
+    for (let i = 0; i < entities.length; i++) for (let j = i + 1; j < entities.length; j++) {
+      const a = entities[i], b = entities[j];
+      const dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z;
+      const dist = Math.hypot(dx, dy, dz), min = a.r + b.r;
+      if (dist > 0 && dist < min) {
+        const nx = dx / dist, ny = dy / dist, nz = dz / dist, push = (min - dist) / 2;
+        a.pos.x -= nx * push; a.pos.y -= ny * push; a.pos.z -= nz * push;
+        b.pos.x += nx * push; b.pos.y += ny * push; b.pos.z += nz * push;
+        const va = a.vel.x * nx + a.vel.y * ny + a.vel.z * nz, vb = b.vel.x * nx + b.vel.y * ny + b.vel.z * nz;
+        const ex = (vb - va) * 0.8;
+        a.vel.x += nx * ex; a.vel.y += ny * ex; a.vel.z += nz * ex;
+        b.vel.x -= nx * ex; b.vel.y -= ny * ex; b.vel.z -= nz * ex;
+      }
+    }
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i];
+      if (e.dead) { entityGroup.remove(e.mesh); entities.splice(i, 1); continue; }
+      e.mesh.position.copy(e.pos);
+      if (e.type === 'car') {
+        e.mesh.position.y = e.pos.y - e.r + 0.02;
+        const sp = Math.hypot(e.vel.x, e.vel.z);
+        if (sp > 0.05) e.yaw = Math.atan2(-e.vel.z, e.vel.x);
+        const s = surfaceAt(e.pos.x, e.pos.z, e.pos.y - e.r + 0.1);
+        const f = s ? -(s.gx * Math.cos(e.yaw) - s.gz * Math.sin(e.yaw)) : 0;
+        e.pitch += (-Math.atan(f) - e.pitch) * Math.min(1, dt * 10);   // 下坡时车头朝下
+        e.mesh.rotation.set(0, e.yaw, e.pitch);
+      }
+    }
+  }
+
   // ---------- 自由模式：幽灵预览 ----------
   const ghostOk = new THREE.MeshStandardMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostBad = new THREE.MeshStandardMaterial({ color: 0xff3344, transparent: true, opacity: 0.45, depthWrite: false });
   let ghost = null;
-  let hover = null;        // 自由模式：预览积木数据；模型模式：{slot, brick, mesh}
+  let hover = null;        // 自由模式：预览数据；模型模式：{slot, brick, mesh}
   let hoverValid = false;
 
+  function shape() { return SHAPES[state.shapeIdx]; }
   function currentSize() {
     const [w, d] = SIZES[state.sizeIdx];
-    return state.rot ? [d, w] : [w, d];
+    const swap = shape().dirs === 4 ? state.dir % 2 === 1 : state.dir === 1;
+    return swap ? [d, w] : [w, d];
   }
   function setStatus(text, bad) {
     const st = $('status');
@@ -237,16 +422,17 @@
     const hits = raycaster.intersectObjects([groundPlane, ...brickGroup.children], false);
     if (!hits.length) return null;
     const hit = hits[0];
-    const [w, d] = currentSize();
-    const h = HEIGHTS[state.heightIdx].h;
     const p = hit.point.clone();
+    if (shape().dyn) return { dyn: true, x: p.x, y: p.y, z: p.z };
+    const [w, d] = currentSize();
+    const h = shape().h;
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     let y;
     if (hit.object === groundPlane) {
       y = 0;
     } else {
       const b = state.bricks[hit.object.userData.index];
-      if (n.y > 0.5) {
+      if (n.y > 0.3) {
         y = b.y + b.h;                       // 放在它顶上
       } else {
         p.addScaledVector(n, 0.5);           // 贴在它侧面
@@ -257,7 +443,7 @@
     let z = Math.round(p.z - d / 2);
     x = Math.max(-HALF, Math.min(HALF - w, x));
     z = Math.max(-HALF, Math.min(HALF - d, z));
-    return { x, y, z, w, d, h, color: COLORS[state.colorIdx].hex };
+    return { x, y, z, w, d, h, ci: state.colorIdx, color: COLORS[state.colorIdx].hex, shape: shape().id, dir: state.dir };
   }
 
   function pickGuided(clientX, clientY) {
@@ -278,38 +464,52 @@
     if (mode === 'free') {
       if (ghost) { scene.remove(ghost); ghost = null; }
       if (!hover) { setStatus(''); return; }
-      ghost = new THREE.Mesh(brickGeometry(hover.w, hover.d, hover.h), hoverValid ? ghostOk : ghostBad);
+      if (hover.dyn) {
+        ghost = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), ghostOk);
+        ghost.position.set(hover.x, hover.y + 0.36, hover.z);
+        scene.add(ghost);
+        setStatus('点击放下' + shape().name + (shape().id === 'car' ? '，它会沿斜面滑下去' : ''));
+        return;
+      }
+      ghost = new THREE.Mesh(pieceGeometry(hover.shape, hover.w, hover.d, hover.h, hover.dir), hoverValid ? ghostOk : ghostBad);
       ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H, hover.z + hover.d / 2);
       scene.add(ghost);
       setStatus(hoverValid ? '' : '❌ 这里放不下（重叠或越界）', !hoverValid);
       return;
     }
-    // 模型模式：高亮/呼吸闪烁在主循环里做，这里只更新提示文字
     if (!hover) { setStatus(''); return; }
     const b = hover.brick;
     const ok = selectionMatches(b);
-    setStatus(ok ? '✔ 点击放下 ' + partLabel(b) : '这里需要 ' + partLabel(b) + '，点左侧零件选中它', !ok);
+    setStatus(ok ? '✔ 点击放下 ' + partLabel(b) : '这里需要 ' + partLabel(b) + '，点上方零件选中它', !ok);
   }
   function selectionMatches(b) {
     const [w, d] = currentSize();
-    return w === b.w && d === b.d && HEIGHTS[state.heightIdx].h === b.h && state.colorIdx === b.ci;
+    const sh = shape();
+    if (sh.id !== pieceId(b) || sh.h !== b.h || state.colorIdx !== b.ci) return false;
+    if (sh.dirs === 4 && state.dir !== (b.dir || 0)) return false;
+    return w === b.w && d === b.d;
   }
   function partLabel(b) {
-    return b.w + 'x' + b.d + ' ' + COLORS[b.ci].name + (b.h === 1 ? ' 板' : '');
+    const sh = shapeOf(b);
+    const size = sh.size === 0 ? '' : b.w + 'x' + b.d + ' ';
+    const name = sh.id === 'brick' ? '' : sh.name + ' ';
+    return name + size + COLORS[b.ci].name + (sh.dirs === 4 ? ' ' + DIR_ARROW[b.dir || 0] : '');
   }
 
   // ---------- 放置 / 删除 / 撤销 ----------
   function place() {
     if (mode === 'guided') { placeGuided(); return; }
-    if (!hover || !hoverValid) return;
+    if (!hover) return;
+    if (hover.dyn) { spawn(shape().id, hover.x, hover.y, hover.z); return; }
+    if (!hoverValid) return;
     addBrick({ ...hover });
     syncBrickMeshes();
     hover = pickFree(lastMouse.x, lastMouse.y);
-    hoverValid = hover ? canPlace(hover) : false;
+    hoverValid = hover ? (hover.dyn || canPlace(hover)) : false;
     updateHoverVisual();
   }
   function placeGuided() {
-    if (!hover) { setStatus('请把积木放到闪烁的高亮位置上', true); return; }
+    if (!hover) { setStatus('请把零件放到闪烁的高亮位置上', true); return; }
     const b = hover.brick;
     if (!selectionMatches(b)) {
       guided.mistakes++;
@@ -317,7 +517,7 @@
       renderStepPanel();
       return;
     }
-    addBrick({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }, { slot: hover.slot });
+    addBrick(Object.assign({}, b, { color: COLORS[b.ci].hex }), { slot: hover.slot });
     guided.placed.add(hover.slot);
     hover = null;
     syncBrickMeshes();
@@ -343,7 +543,7 @@
     if (!guided || guided.locked) return;
     guided.steps[guided.si].forEach((b, i) => {
       if (guided.placed.has(i)) return;
-      addBrick({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, color: COLORS[b.ci].hex }, { slot: i });
+      addBrick(Object.assign({}, b, { color: COLORS[b.ci].hex }), { slot: i });
       guided.placed.add(i);
     });
     guided.auto = true;                     // 用过"帮我放"最多拿 1 星
@@ -355,6 +555,13 @@
   function removeAt(clientX, clientY) {
     if (mode === 'guided') { toast('按步骤模式下不能删除，可用撤销'); return; }
     setRay(clientX, clientY);
+    const eh = raycaster.intersectObjects(entityGroup.children, true);
+    if (eh.length) {
+      let o = eh[0].object;
+      while (o.parent && o.parent !== entityGroup) o = o.parent;
+      const i = entities.findIndex(e => e.mesh === o);
+      if (i >= 0) { entityGroup.remove(entities[i].mesh); entities.splice(i, 1); return; }
+    }
     const hits = raycaster.intersectObjects(brickGroup.children, false);
     if (!hits.length) return;
     const i = hits[0].object.userData.index;
@@ -391,7 +598,6 @@
       cur = cur.concat(L);
     }
     if (cur.length) steps.push(cur);
-    // 最后只剩一两块的话并进上一步，免得出现"一步放一块"
     if (steps.length > 1 && steps[steps.length - 1].length <= 2) {
       const last = steps.pop();
       steps[steps.length - 1] = steps[steps.length - 1].concat(last);
@@ -399,7 +605,6 @@
     return steps;
   }
   function stepParts() {
-    // 本步各种零件：{b, total, left(还没放的)}
     const map = new Map();
     guided.steps[guided.si].forEach((b, i) => {
       const k = partLabel(b);
@@ -415,13 +620,35 @@
     if (next) selectPart(next.b);
   }
   function selectPart(b) {
-    let i = SIZES.findIndex(([w, d]) => w === b.w && d === b.d);
-    if (i >= 0) state.rot = false;
-    else { i = SIZES.findIndex(([w, d]) => w === b.d && d === b.w); state.rot = true; }
-    state.sizeIdx = i;
-    state.heightIdx = HEIGHTS.findIndex(hh => hh.h === b.h);
+    const sh = shapeOf(b);
+    state.shapeIdx = SHAPES.indexOf(sh);
+    if (sh.dirs === 4) {
+      // 四向零件：长度方向跟着 dir 走，先把占地还原成"朝向 0"的基准尺寸
+      const bw = (b.dir || 0) % 2 === 1 ? b.d : b.w, bd = (b.dir || 0) % 2 === 1 ? b.w : b.d;
+      let i = SIZES.findIndex(([w, d]) => w === bw && d === bd);
+      if (i < 0) i = SIZES.findIndex(([w, d]) => w === bd && d === bw);
+      state.sizeIdx = Math.max(0, i);
+    } else if (sh.dirs === 1) {
+      state.sizeIdx = 0;
+    } else {
+      let i = SIZES.findIndex(([w, d]) => w === b.w && d === b.d);
+      if (i >= 0) state.dir = 0;
+      else { i = SIZES.findIndex(([w, d]) => w === b.d && d === b.w); state.dir = 1; }
+      state.sizeIdx = Math.max(0, i);
+    }
+    if (sh.dirs === 4) state.dir = b.dir || 0;
+    if (sh.dirs === 1) state.dir = 0;
     state.colorIdx = b.ci;
-    renderPalette(); renderSizes(); renderHeights();
+    renderPalette(); renderSizes(); renderShapes();
+  }
+  function selectShape(i) {
+    state.shapeIdx = i;
+    const sh = SHAPES[i];
+    if (sh.size !== undefined) state.sizeIdx = sh.size;
+    if (sh.dirs === 1) state.dir = 0;
+    if (sh.dirs === 4) state.dir = 0;
+    renderSizes(); renderShapes();
+    if (mode === 'guided') { renderStepPanel(); updateHoverVisual(); }
   }
 
   function renderSlots() {
@@ -433,7 +660,7 @@
         color: COLORS[b.ci].hex, transparent: true, opacity: 0.4, depthWrite: false,
         emissive: COLORS[b.ci].hex, emissiveIntensity: 0.15,
       });
-      const m = meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, mat);
+      const m = meshOf(b, mat);
       m.userData.slot = i;
       slotGroup.add(m);
     });
@@ -445,7 +672,7 @@
     for (let s = guided.si + 1; s < guided.steps.length; s++) {
       for (const b of guided.steps[s]) {
         const mat = new THREE.MeshStandardMaterial({ color: COLORS[b.ci].hex, transparent: true, opacity: 0.18, depthWrite: false });
-        previewGroup.add(meshOf(b, b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2, mat));
+        previewGroup.add(meshOf(b, mat));
       }
     }
     previewGroup.updateMatrixWorld(true);
@@ -461,8 +688,8 @@
       const chip = document.createElement('div');
       chip.className = 'part' + (selectionMatches(p.b) ? ' active' : '') + (p.left === 0 ? ' done' : '');
       chip.innerHTML = '<span class="dot" style="background:' + hexCss(COLORS[p.b.ci].hex) + '"></span>' + partLabel(p.b) + ' ×' + p.left;
-      chip.onclick = () => { selectPart(p.b); renderStepPanel(); updateHoverVisual(); };
       el.appendChild(chip);
+      chip.onclick = () => { selectPart(p.b); renderStepPanel(); updateHoverVisual(); };
     });
     const total = guided.steps.reduce((n, s) => n + s.length, 0);
     const done = guided.steps.slice(0, guided.si).reduce((n, s) => n + s.length, 0) + guided.placed.size;
@@ -551,7 +778,6 @@
         if (mode === 'free' && state.bricks.length && !confirm('开始搭模型会清空底板上的积木，继续？')) return;
         startGuided(m);
       };
-      grid.appendChild(card);
     });
     $('picker').classList.remove('hidden');
   }
@@ -559,25 +785,25 @@
   // ---------- 自由模式：存档 / 示例 ----------
   function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state.bricks));
-    toast('已保存 ' + state.bricks.length + ' 块积木');
+    toast('已保存 ' + state.bricks.length + ' 块零件');
   }
   function load() {
     const s = localStorage.getItem(SAVE_KEY);
     if (!s) return toast('没有存档');
     setBricks(JSON.parse(s));
-    toast('已读取 ' + state.bricks.length + ' 块积木');
+    toast('已读取 ' + state.bricks.length + ' 块零件');
   }
   function clearAll() {
-    if (!state.bricks.length) return toast('已经是空的');
-    if (!confirm('确定清空所有积木？')) return;
+    if (!state.bricks.length && !entities.length) return toast('已经是空的');
+    if (!confirm('确定清空所有零件？')) return;
     setBricks([]);
     toast('已清空');
   }
   function buildDemo() {
-    const m = MODELS.find(x => x.id === 'house');
+    const m = MODELS.find(x => x.id === 'villa');
     setBricks(modelBricks(m));
     frameBricks(m.bricks);
-    toast('示例小房子已加载（' + m.bricks.length + ' 块）');
+    toast('示例小别墅已加载（' + m.bricks.length + ' 块）');
   }
 
   // ---------- UI ----------
@@ -603,23 +829,26 @@
   function renderSizes() {
     const el = $('sizes');
     el.innerHTML = '';
+    const sh = shape();
+    const [cw, cd] = currentSize();
     SIZES.forEach(([w, d], i) => {
       const b = document.createElement('div');
       const active = i === state.sizeIdx;
       b.className = 'size' + (active ? ' active' : '');
-      b.textContent = active && state.rot ? d + 'x' + w : w + 'x' + d;   // 旋转后显示实际朝向
-      b.onclick = () => { state.sizeIdx = i; state.rot = false; renderSizes(); afterManualSelect(); };
+      b.textContent = active ? cw + 'x' + cd : w + 'x' + d;
+      b.onclick = () => { if (sh.dyn || sh.size !== undefined) return; state.sizeIdx = i; state.dir = 0; renderSizes(); afterManualSelect(); };
       el.appendChild(b);
     });
+    el.classList.toggle('disabled', !!(sh.dyn || sh.size !== undefined));
   }
-  function renderHeights() {
-    const el = $('heights');
+  function renderShapes() {
+    const el = $('shapes');
     el.innerHTML = '';
-    HEIGHTS.forEach((hh, i) => {
+    SHAPES.forEach((s, i) => {
       const b = document.createElement('div');
-      b.className = 'size' + (i === state.heightIdx ? ' active' : '');
-      b.textContent = hh.name;
-      b.onclick = () => { state.heightIdx = i; renderHeights(); afterManualSelect(); };
+      b.className = 'size' + (i === state.shapeIdx ? ' active' : '');
+      b.textContent = s.name;
+      b.onclick = () => selectShape(i);
       el.appendChild(b);
     });
   }
@@ -627,10 +856,12 @@
     if (mode === 'guided') { renderStepPanel(); updateHoverVisual(); }
   }
   function rotate() {
-    state.rot = !state.rot;
+    const sh = shape();
+    if (sh.dyn || sh.dirs === 1) return;
+    state.dir = sh.dirs === 4 ? (state.dir + 1) % 4 : (state.dir + 1) % 2;
     renderSizes();
     afterManualSelect();
-    if (mode === 'free') toast(state.rot ? '已旋转 90°' : '已旋转回原方向');
+    if (mode === 'free') toast(sh.dirs === 4 ? '朝向 ' + DIR_ARROW[state.dir] : (state.dir ? '已旋转 90°' : '已旋转回原方向'));
   }
 
   $('tab-free').onclick = toFreeMode;
@@ -683,7 +914,7 @@
       return;
     }
     hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
-    hoverValid = hover ? canPlace(hover) : false;
+    hoverValid = hover ? (hover.dyn || canPlace(hover)) : false;
     updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
@@ -695,20 +926,26 @@
   dom.addEventListener('wheel', (e) => { e.preventDefault(); cam.r *= e.deltaY > 0 ? 1.1 : 0.9; updateCamera(); }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'r' || e.key === 'R') rotate();
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-    else if (/^[0-9]$/.test(e.key)) { const i = e.key === '0' ? 9 : parseInt(e.key) - 1; if (i < SIZES.length) { state.sizeIdx = i; state.rot = false; renderSizes(); afterManualSelect(); } }
-    else if (e.key.toLowerCase() === 'h') { state.heightIdx = (state.heightIdx + 1) % HEIGHTS.length; renderHeights(); afterManualSelect(); }
+    const k = e.key.toLowerCase();
+    if (k === 'r') rotate();
+    else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(); }
+    else if (/^[0-9]$/.test(e.key)) { const i = e.key === '0' ? 9 : parseInt(e.key) - 1; if (i < SIZES.length && !(shape().dyn || shape().size !== undefined)) { state.sizeIdx = i; renderSizes(); afterManualSelect(); } }
+    else if (k === 'h') { selectShape(state.shapeIdx === 1 ? 0 : 1); afterManualSelect(); }
   });
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
+  window.addEventListener('error', (e) => { console.error(e.message); });
 
   // ---------- 主循环 ----------
+  let lastT = 0;
   function loop(t) {
     requestAnimationFrame(loop);
+    const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016);
+    lastT = t;
+    stepEntities(dt);
     // 模型模式：待放位置呼吸闪烁，鼠标悬停的那个更亮
     const pulse = 0.32 + 0.12 * Math.sin(t * 0.004);
     const hm = mode === 'guided' && hover ? hover.mesh : null;
@@ -720,12 +957,12 @@
   }
 
   // 调试/自动化测试用句柄
-  window.__lego = { state, cam, camera, scene, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps,
-    pickGuidedAt: (x, y) => pickGuided(x, y), slotCount: () => slotGroup.children.length, slotPos: (i) => { const m = slotGroup.children[i]; return [m.position.x, m.position.y, m.position.z]; } };
+  window.__lego = { state, cam, camera, scene, entities, spawn, surfaceAt, pieceGeometry, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
+    pickGuidedAt: (x, y) => pickGuided(x, y), showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   renderPalette();
   renderSizes();
-  renderHeights();
+  renderShapes();
   syncBrickMeshes();
   buildDemo();
   loop(0);
