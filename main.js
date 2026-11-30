@@ -488,16 +488,18 @@
     const ok = selectionMatches(b);
     setStatus(ok ? '✔ 点击放下 ' + partLabel(b) : '这里需要 ' + partLabel(b) + '，点上方零件选中它', !ok);
   }
+  // 砖/板不分横竖：1x2 和 2x1 是同一块零件，比较时把短边放前面
+  function looseSize(w, d) { return w <= d ? w + 'x' + d : d + 'x' + w; }
   function selectionMatches(b) {
     const [w, d] = currentSize();
     const sh = shape();
     if (sh.id !== pieceId(b) || sh.h !== b.h || state.colorIdx !== b.ci) return false;
     if (sh.dirs === 4 && state.dir !== (b.dir || 0)) return false;
-    return w === b.w && d === b.d;
+    return sh.dirs === 2 ? looseSize(w, d) === looseSize(b.w, b.d) : (w === b.w && d === b.d);
   }
   function partLabel(b) {
     const sh = shapeOf(b);
-    const size = sh.size === 0 ? '' : b.w + 'x' + b.d + ' ';
+    const size = sh.size === 0 ? '' : (sh.dirs === 2 ? looseSize(b.w, b.d) : b.w + 'x' + b.d) + ' ';
     const name = sh.id === 'brick' ? '' : sh.name + ' ';
     return name + size + COLORS[b.ci].name + (sh.dirs === 4 ? ' ' + DIR_ARROW[b.dir || 0] : '');
   }
@@ -524,7 +526,7 @@
       renderStepPanel();
       return;
     }
-    addBrick(Object.assign({}, b, { color: COLORS[b.ci].hex }), { slot: hover.slot });
+    addBrick(Object.assign({}, b, { color: COLORS[b.ci].hex }), { slot: hover.slot });   // 按位置的朝向放
     guided.placed.add(hover.slot);
     hover = null;
     syncBrickMeshes();
@@ -876,7 +878,7 @@
       const b = document.createElement('div');
       const active = i === state.sizeIdx;
       b.className = 'size' + (active ? ' active' : '');
-      b.textContent = active ? cw + 'x' + cd : w + 'x' + d;
+      b.textContent = active && sh.dirs === 4 ? cw + 'x' + cd : looseSize(w, d);   // 砖/板不分横竖，统一写短边在前
       b.onclick = () => { if (sh.dyn || sh.size !== undefined) return; state.sizeIdx = i; state.dir = 0; renderSizes(); afterManualSelect(); };
       el.appendChild(b);
     });
