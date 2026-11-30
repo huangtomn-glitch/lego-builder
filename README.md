@@ -2,6 +2,8 @@
 
 纯浏览器 3D 乐高积木游戏，零依赖、零构建：双击 `index.html` 即可玩。
 
+在线玩：https://huangtomn-glitch.github.io/lego-builder/ （GitHub Pages，首次需在仓库 Settings → Pages 里把 Source 设为 GitHub Actions）
+
 两种玩法：**自由搭建**沙盒（含会滚动的小球/小车），和**搭建模型**——按说明书一步步把动物 / 建筑 / 游乐场搭出来。
 
 ## 零件
