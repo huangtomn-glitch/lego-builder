@@ -60,6 +60,7 @@
   };
   let mode = 'free';     // 'free' | 'guided'
   let guided = null;
+  let baby = null;       // 宝宝模式的状态
 
   function cellsOf(b) {
     const out = [];
@@ -462,6 +463,7 @@
   }
 
   function updateHoverVisual() {
+    if (mode === 'baby') { updateBabyHighlight(); return; }
     if (mode === 'free') {
       if (ghost) { scene.remove(ghost); ghost = null; }
       if (!hover) { setStatus(''); return; }
@@ -480,6 +482,7 @@
       else setStatus('');
       return;
     }
+    if (mode === 'baby') return;
     if (!hover) { setStatus(''); return; }
     const b = hover.brick;
     const ok = selectionMatches(b);
@@ -501,6 +504,7 @@
 
   // ---------- 放置 / 删除 / 撤销 ----------
   function place() {
+    if (mode === 'baby') { placeBaby(); return; }
     if (mode === 'guided') { placeGuided(); return; }
     if (!hover) return;
     if (hover.dyn) { spawn(shape().id, hover.x, hover.y, hover.z); return; }
@@ -644,9 +648,17 @@
     state.colorIdx = b.ci;
     renderPalette(); renderSizes(); renderShapes();
   }
+  const SHAPE_HINT = {
+    brick: '标准砖：点底板放下', plate: '薄板：只有砖三分之一厚', slope: '斜面：按 R 或"转向"换方向，箭头是往下斜的那边',
+    slide: '滑梯：小球/小车会顺着滑下去', track: '轨道：铺在地上，火车放在上面', arch: '拱门：下面有个洞可以穿过',
+    round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 的薄片', tire: '轮胎：固定 1x1，可以叠起来当轮子',
+    ball: '球：点一下底板放出来，会往下滚', car: '小车：点一下放出来，会沿斜面滑',
+  };
   function selectShape(i) {
     state.shapeIdx = i;
     const sh = SHAPES[i];
+    if (mode === 'free') toast(SHAPE_HINT[sh.id] || sh.name);
+    $('shapeHint').textContent = SHAPE_HINT[sh.id] || '';
     if (sh.size !== undefined) state.sizeIdx = sh.size;
     if (sh.dirs === 1) state.dir = 0;
     if (sh.dirs === 4) state.dir = 0;
@@ -734,8 +746,14 @@
   function toFreeMode() {
     if (mode === 'free' && !guided) { $('picker').classList.add('hidden'); return; }
     if (guided) { clearInterval(guided.timer); guided = null; }
+    baby = null;
     mode = 'free';
-    document.body.classList.remove('guided');
+    document.body.classList.remove('guided', 'baby');
+    $('babyPanel').classList.add('hidden');
+    $('babyPicker').classList.add('hidden');
+    $('babyDone').classList.add('hidden');
+    $('tab-baby').classList.remove('active');
+    selectShape(state.shapeIdx);
     $('tab-guided').classList.remove('active');
     $('tab-free').classList.add('active');
     $('stepPanel').classList.add('hidden');
@@ -777,10 +795,11 @@
       card.innerHTML = '<h3>' + m.name + '</h3>'
         + '<div class="meta">' + m.cat + ' · 难度 ' + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + ' 块 · ' + makeSteps(m.bricks).length + ' 步</div>'
         + '<div class="best">' + (best ? '最佳 ' + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : '还没搭过') + '</div>';
-      card.onclick = () => {
-        if (mode === 'free' && state.bricks.length && !confirm('开始搭模型会清空底板上的积木，继续？')) return;
+      card.onclick = async () => {
+        if (mode !== 'guided' && state.bricks.length && !(await askConfirm('开始搭模型会清空底板上的积木，继续？'))) return;
         startGuided(m);
       };
+      grid.appendChild(card);
     });
     $('picker').classList.remove('hidden');
   }
@@ -798,9 +817,17 @@
   }
   function clearAll() {
     if (!state.bricks.length && !entities.length) return toast('已经是空的');
-    if (!confirm('确定清空所有零件？')) return;
-    setBricks([]);
-    toast('已清空');
+    askConfirm('确定清空所有零件？').then(ok => { if (ok) { setBricks([]); toast('已清空'); } });
+  }
+  // 页面内的确认框（浏览器原生 confirm 会被拦截，点了没反应）
+  function askConfirm(text) {
+    return new Promise(resolve => {
+      $('confirmText').textContent = text;
+      $('confirmBox').classList.remove('hidden');
+      const done = (ok) => { $('confirmBox').classList.add('hidden'); $('btn-confirm-ok').onclick = $('btn-confirm-no').onclick = null; resolve(ok); };
+      $('btn-confirm-ok').onclick = () => done(true);
+      $('btn-confirm-no').onclick = () => done(false);
+    });
   }
   let demoIdx = MODELS.findIndex(x => x.id === 'villa');
   function buildDemo() {                 // 每点一下换一个模型当示例，9 个轮流看
@@ -853,6 +880,7 @@
       el.appendChild(b);
     });
     el.classList.toggle('disabled', !!(sh.dyn || sh.size !== undefined));
+    $('btn-rotate').textContent = sh.dirs === 4 ? '转向 ' + DIR_ARROW[state.dir] + ' (R)' : (sh.dirs === 1 || sh.dyn) ? '— 不用转 —' : '旋转 (R)';
   }
   function renderShapes() {
     const el = $('shapes');
@@ -879,6 +907,7 @@
 
   $('tab-free').onclick = toFreeMode;
   $('tab-guided').onclick = openPicker;
+  $('tab-baby').onclick = openBabyPicker;
   $('btn-pick-close').onclick = () => $('picker').classList.add('hidden');
   $('btn-models').onclick = openPicker;
   $('btn-rotate').onclick = rotate;
@@ -926,8 +955,8 @@
       hover = null; updateHoverVisual();
       return;
     }
-    hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
-    hoverValid = hover ? (hover.dyn || canPlace(hover)) : false;
+    hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
+    hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
     updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
@@ -962,20 +991,181 @@
     // 模型模式：待放位置呼吸闪烁，鼠标悬停的那个更亮
     const pulse = 0.32 + 0.12 * Math.sin(t * 0.004);
     const hm = mode === 'guided' && hover ? hover.mesh : null;
-    for (const m of slotGroup.children) {
+    if (mode !== 'baby') for (const m of slotGroup.children) {
       m.material.opacity = m === hm ? 0.85 : pulse;
       m.material.emissiveIntensity = m === hm ? 0.6 : 0.15;
     }
     renderer.render(scene, camera);
   }
 
+  // ---------- 宝宝模式：给 3-5 岁的填色玩法 ----------
+  // 每张画是一个字符网格，一个字符 = 一块 1x1 薄板；'.' 是空的
+  const BABY_COLORS = { r: 0, o: 1, y: 2, g: 3, b: 4, l: 5, p: 7, n: 8, w: 9, k: 10, e: 14, m: 19, t: 13 };
+  const BABY_PICTURES = [
+    { name: '爱心', emo: '❤️', grid: ['.rr..rr.', 'rrprrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'] },
+    { name: '小星星', emo: '⭐', grid: ['....y....', '....y....', '.yyyyyyy.', '..yyyyy..', '...yyy...', '..yyyyy..', '.yy...yy.'] },
+    { name: '小黄鸭', emo: '🦆', grid: ['....yyyy..', '...yyyyyy.', '...ykyyyoo', '...yyyyyoo', '.yyyyyyyy.', 'yyyyyyyyy.', 'yyyyyyyyy.', '.oo....oo.'] },
+    { name: '小汽车', emo: '🚗', grid: ['...lllll..', '..lllllll.', 'rrrrrrrrrr', 'rrrrrrrrrr', '.kk....kk.'] },
+    { name: '蝴蝶', emo: '🦋', grid: ['pp..k..pp', 'ppp.k.ppp', 'ppppkpppp', '.pppkppp.', 'ppppkpppp', 'ppp.k.ppp', 'pp..k..pp'] },
+    { name: '小花', emo: '🌸', grid: ['.ppppp.', 'pppyppp', 'ppyoypp', 'pppyppp', '.ppppp.', '...g...', '..ggg..', '...g...'] },
+    { name: '小鱼', emo: '🐟', grid: ['...ooooo.o', '..oooooo.oo', '.ookooooooo', '..oooooo.oo', '...ooooo.o'] },
+    { name: '小房子', emo: '🏠', grid: ['...rr...', '..rrrr..', '.rrrrrr.', 'rrrrrrrr', 'mmmmmmmm', 'mm.ln.mm', 'mm.ln.mm', 'mmmmnmmm'] },
+    { name: '笑脸', emo: '😊', grid: ['..yyyy..', '.yyyyyy.', 'yykyykyy', 'yyyyyyyy', 'yyrrrryy', '.yyyyyy.', '..yyyy..'] },
+    { name: '小树', emo: '🌳', grid: ['..ggg..', '.ggggg.', 'ggggggg', '.ggggg.', '..ggg..', '...n...', '...n...'] },
+    { name: '西瓜', emo: '🍉', grid: ['..gggg..', '.gggggg.', 'ggerregg', 'geeeeeg', '.gwwwwg.', '..gggg..'] },
+    { name: '彩虹', emo: '🌈', grid: ['..rrrr..', '.rooyybb.', 'roooyybbb', '.ooyybbb.', '..yybb..'] },
+  ];
+  let audioCtx = null;
+  function tone(freq, dur, when, type) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + (when || 0);
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) { /* 没声音也不影响玩 */ }
+  }
+  const ding = () => { tone(880, 0.25, 0, 'triangle'); tone(1320, 0.3, 0.08, 'triangle'); };
+  const boop = () => tone(220, 0.25, 0, 'square');
+  const fanfare = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.3, i * 0.13, 'triangle'));
+  function say(text) {
+    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* 不支持就算了 */ }
+  }
+  function confetti() {
+    const colors = ['#e63946', '#f5cd2f', '#2a9d8f', '#457b9d', '#f08ebc', '#a5ca18'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+      c.style.animationDelay = (Math.random() * 0.6) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4500);
+    }
+  }
+  function openBabyPicker() {
+    const grid = $('babyGrid');
+    grid.innerHTML = '';
+    BABY_PICTURES.forEach((pic, i) => {
+      const card = document.createElement('div');
+      card.className = 'card baby';
+      card.innerHTML = '<div class="emo">' + pic.emo + '</div><h3>' + pic.name + '</h3>';
+      card.onclick = async () => {
+        if (mode !== 'baby' && state.bricks.length && !(await askConfirm('宝宝模式会清空底板上的积木，继续？'))) return;
+        startBaby(i);
+      };
+      grid.appendChild(card);
+    });
+    $('babyPicker').classList.remove('hidden');
+  }
+  function startBaby(idx) {
+    if (guided) { clearInterval(guided.timer); guided = null; }
+    setBricks([]);
+    const pic = BABY_PICTURES[idx % BABY_PICTURES.length];
+    const h = pic.grid.length, w = Math.max(...pic.grid.map(r => r.length));
+    const cells = [];
+    pic.grid.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch === '.') return;
+      cells.push({ x: c - Math.floor(w / 2), z: r - Math.floor(h / 2), ci: BABY_COLORS[ch], done: false });
+    }));
+    baby = { idx: idx % BABY_PICTURES.length, pic, cells, sel: null };
+    mode = 'baby';
+    document.body.classList.add('baby');
+    document.body.classList.remove('guided');
+    for (const id of ['tab-free', 'tab-guided']) $(id).classList.remove('active');
+    $('tab-baby').classList.add('active');
+    for (const id of ['stepPanel', 'picker', 'result', 'babyPicker', 'babyDone']) $(id).classList.add('hidden');
+    $('babyPanel').classList.remove('hidden');
+    hover = null;
+    // 相机：正对画面，稍微俯视，让格子大一点
+    cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.2; cam.target.set(0, 0.3, 0);
+    cam.r = Math.max(w, h) * 1.45 + 6;
+    updateCamera();
+    renderBabyPanel();
+    renderBabySlots();
+    $('babyHint').textContent = '先点一个颜色，再点一样颜色的格子！';
+  }
+  function renderBabyPanel() {
+    const el = $('babyColors');
+    el.innerHTML = '';
+    [...new Set(baby.cells.map(c => c.ci))].forEach(ci => {
+      const d = document.createElement('div');
+      d.className = 'bcolor' + (baby.sel === ci ? ' active' : '');
+      d.style.background = hexCss(COLORS[ci].hex);
+      d.title = COLORS[ci].name;
+      d.onclick = () => { baby.sel = ci; renderBabyPanel(); tone(600 + ci * 40, 0.12); say(COLORS[ci].name); $('babyHint').textContent = '现在点一个' + COLORS[ci].name + '的格子！'; };
+      el.appendChild(d);
+    });
+    $('babyPanel').querySelector('h1').textContent = '🎨 ' + baby.pic.emo + ' ' + baby.pic.name;
+  }
+  function renderBabySlots() {
+    slotGroup.clear();
+    baby.cells.forEach((c, i) => {
+      if (c.done) return;
+      const mat = new THREE.MeshStandardMaterial({ color: COLORS[c.ci].hex, transparent: true, opacity: 0.22, depthWrite: false });
+      const m = meshOf({ w: 1, d: 1, h: 1 }, mat);
+      m.position.set(c.x + 0.5, 0, c.z + 0.5);
+      m.userData.slot = i;
+      slotGroup.add(m);
+    });
+    slotGroup.updateMatrixWorld(true);
+  }
+  function pickBaby(clientX, clientY) {
+    setRay(clientX, clientY);
+    const hits = raycaster.intersectObjects(slotGroup.children, false);
+    if (!hits.length) return null;
+    const i = hits[0].object.userData.slot;
+    return { baby: true, slot: i, cell: baby.cells[i], mesh: hits[0].object };
+  }
+  function updateBabyHighlight() {
+    for (const m of slotGroup.children) m.material.opacity = (hover && hover.mesh === m) ? 0.6 : 0.22;
+  }
+  function placeBaby() {
+    if (!hover) return;
+    const c = hover.cell;
+    if (baby.sel === null) { $('babyHint').textContent = '先点上面一个颜色，再点格子～'; boop(); return; }
+    if (baby.sel !== c.ci) {
+      $('babyHint').textContent = '颜色不对哦，找一找' + COLORS[c.ci].name + '～';
+      boop();
+      const m = hover.mesh; m.scale.set(1.3, 1.3, 1.3); setTimeout(() => m.scale.set(1, 1, 1), 180);
+      return;
+    }
+    c.done = true;
+    addBrick({ x: c.x, y: 0, z: c.z, w: 1, d: 1, h: 1, ci: c.ci, color: COLORS[c.ci].hex, shape: 'plate', dir: 0 });
+    syncBrickMeshes();
+    hover = null;
+    ding();
+    const left = baby.cells.filter(x => !x.done).length;
+    if (left === 0) { finishBaby(); return; }
+    $('babyHint').textContent = '真棒！还剩 ' + left + ' 块';
+    if (left % 5 === 0) say('真棒');
+  }
+  function finishBaby() {
+    slotGroup.clear();
+    fanfare(); confetti(); say('太棒了！你填完啦！');
+    $('babyHint').textContent = '全部填完啦！';
+    setTimeout(() => $('babyDone').classList.remove('hidden'), 600);
+  }
+  $('btn-baby-close').onclick = () => {
+    $('babyPicker').classList.add('hidden');
+    if (mode !== 'baby') { $('tab-baby').classList.remove('active'); $(guided ? 'tab-guided' : 'tab-free').classList.add('active'); }
+  };
+  $('btn-baby-next').onclick = () => startBaby(baby.idx + 1);
+  $('btn-baby-exit').onclick = toFreeMode;
+  $('btn-baby-again').onclick = () => { $('babyDone').classList.add('hidden'); startBaby(baby.idx); };
+  $('btn-baby-new').onclick = () => { $('babyDone').classList.add('hidden'); startBaby(baby.idx + 1); };
+  $('btn-baby-free').onclick = toFreeMode;
+
   // 调试/自动化测试用句柄
   window.__lego = { state, cam, camera, scene, entities, spawn, surfaceAt, pieceGeometry, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
-    pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
+    pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   renderPalette();
   renderSizes();
   renderShapes();
+  $('shapeHint').textContent = SHAPE_HINT.brick;
   syncBrickMeshes();
   buildDemo();
   loop(0);

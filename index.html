@@ -39,6 +39,30 @@
   #status { margin-top: 8px; font-weight: 700; color: #237841; min-height: 16px; font-size: 12px; }
   #status.bad { color: #c4281b; }
   body.guided #btn-demo, body.guided #helpFree { display: none; }
+  body.baby #left, body.baby #right { display: none; }
+  /* 宝宝模式 */
+  #babyPanel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 560px; border-color: #f08ebc; text-align: center; }
+  #babyPanel h1 { font-size: 22px; color: #d63384; margin-bottom: 6px; }
+  #babyColors { display: flex; justify-content: center; gap: 14px; margin: 8px 0 6px; }
+  .bcolor { width: 56px; height: 56px; border-radius: 50%; cursor: pointer; border: 4px solid rgba(0,0,0,.12); transition: transform .1s; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .bcolor:hover { transform: scale(1.1); }
+  .bcolor.active { border-color: #1b1b1b; transform: scale(1.18); box-shadow: 0 0 0 4px #fff, 0 3px 0 rgba(0,0,0,.15); }
+  #babyHint { font-size: 15px; color: #555; min-height: 20px; font-weight: 600; }
+  #babyPanel button, #babyDone button, #babyPicker button { font-size: 15px; padding: 10px 18px; border-radius: 12px; }
+  #babyPanel .btns, #babyDone .btns { justify-content: center; }
+  .card.baby { text-align: center; padding: 14px 8px; }
+  .card.baby .emo { font-size: 44px; line-height: 1.1; }
+  .card.baby h3 { font-size: 17px; margin-top: 4px; }
+  #babyDone { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; z-index: 15; pointer-events: none; padding-bottom: 18px; }
+  #babyDone .panel { pointer-events: auto; width: 420px; border-color: #f5cd2f; }
+  #babyDone h1 { font-size: 30px; color: #d63384; }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; z-index: 14; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  #confirmBox { z-index: 30; }
+  #confirmBox .panel { width: 360px; text-align: center; }
+  #confirmBox p { font-size: 15px; color: #333; margin: 6px 0 12px; }
+  #confirmBox .btns { justify-content: center; }
+  #confirmBox button { font-size: 14px; padding: 9px 18px; }
   body:not(.guided) #btn-models, body:not(.guided) #helpGuided { display: none; }
 
   /* 步骤面板 */
@@ -59,7 +83,7 @@
   /* 弹窗 */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
   .modal { width: 640px; max-height: 92vh; overflow: auto; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 4px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 4px; }
   .card { background: #f7f7f7; border-radius: 10px; padding: 12px; cursor: pointer; border: 2px solid transparent; }
   .card:hover { border-color: #0d69ab; background: #eef5fc; }
   .card h3 { font-size: 15px; color: #222; }
@@ -82,6 +106,7 @@
     <div class="tabs">
       <div class="tab active" data-mode="free" id="tab-free">自由搭建</div>
       <div class="tab" data-mode="guided" id="tab-guided">搭建模型</div>
+      <div class="tab" data-mode="baby" id="tab-baby">宝宝模式</div>
     </div>
     <h2>颜色</h2>
     <div class="colors" id="colors"></div>
@@ -89,8 +114,8 @@
     <div class="sizes" id="sizes"></div>
     <h2>零件</h2>
     <div class="sizes" id="shapes"></div>
+    <div class="btns" style="margin-top:8px"><button id="btn-rotate">旋转 (R)</button><span id="shapeHint" style="font-size:11px;color:#666;align-self:center;flex:1"></span></div>
     <div class="btns">
-      <button id="btn-rotate">旋转 (R)</button>
       <button id="btn-undo" class="gray">撤销 (Ctrl+Z)</button>
       <button id="btn-demo">示例：小别墅 ▸</button>
       <button id="btn-models">换一个模型</button>
@@ -157,6 +182,46 @@
     <div class="btns">
       <button id="btn-again">再搭一个</button>
       <button id="btn-keep" class="gray">自由修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel hidden" id="babyPanel">
+  <h1>🎨 宝宝填色</h1>
+  <div id="babyColors"></div>
+  <div id="babyHint">先点一个颜色，再点一样颜色的格子！</div>
+  <div class="btns">
+    <button id="btn-baby-next">换一张画</button>
+    <button id="btn-baby-exit" class="gray">退出</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="babyPicker">
+  <div class="panel modal">
+    <h1>选一张画来填颜色</h1>
+    <div class="grid" id="babyGrid"></div>
+    <div class="btns"><button id="btn-baby-close" class="gray">取消</button></div>
+  </div>
+</div>
+
+<div id="babyDone" class="hidden">
+  <div class="panel center">
+    <div class="stars">★★★</div>
+    <h1>太棒了！</h1>
+    <div class="btns">
+      <button id="btn-baby-again">再来一次</button>
+      <button id="btn-baby-new">下一张画</button>
+      <button id="btn-baby-free" class="gray">去自由玩</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="confirmBox">
+  <div class="panel">
+    <p id="confirmText"></p>
+    <div class="btns">
+      <button id="btn-confirm-ok">确定</button>
+      <button id="btn-confirm-no" class="gray">取消</button>
     </div>
   </div>
 </div>

@@ -16,6 +16,7 @@ window.LEGO_MODELS = (function () {
   const track = (x, y, z, w, d, ci, dir) => ({ x, y, z, w, d, h: 1, ci, shape: 'track', dir });
   const arch = (x, y, z, w, d, ci, dir) => ({ x, y, z, w, d, h: 3, ci, shape: 'arch', dir });
   const round = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 3, ci, shape: 'round' });
+  const tire = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 1, ci, shape: 'tire' });
   const roundPlate = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 1, ci, shape: 'round' });
 
   // 用 tw x td 的砖铺满一块矩形，边上不够的用小一号的补
@@ -180,7 +181,7 @@ window.LEGO_MODELS = (function () {
   // ---------- 小轿车（车头朝 +x） ----------
   function car() {
     const b = [];
-    for (const [x, z] of [[1, 0], [1, 3], [6, 0], [6, 3]]) b.push(round(x, 0, z, BLACK)); // 轮子
+    for (const [x, z] of [[1, 0], [1, 3], [6, 0], [6, 3]]) for (const y of [0, 1, 2]) b.push(tire(x, y, z, BLACK)); // 轮子：三个轮胎叠起来
     b.push(brick(0, 3, 0, 4, 4, RED), brick(4, 3, 0, 4, 4, RED));                   // 车身：两大块各自压在轮子上
     b.push(brick(0, 6, 0, 2, 4, RED));                                                // 后备箱盖
     b.push(slope(2, 6, 0, 1, 2, LBLUE, 2), slope(2, 6, 2, 1, 2, LBLUE, 2));           // 后挡风玻璃
