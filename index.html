@@ -16,7 +16,7 @@
     pointer-events: auto; border: 2px solid #f5cd2f; }
   .panel h1 { font-size: 17px; color: #c4281b; margin-bottom: 8px; letter-spacing: 1px; }
   .panel h2 { font-size: 12px; color: #555; margin: 8px 0 5px; font-weight: 600; }
-  #left { width: 262px; }
+  #left { width: 262px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; }
   .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
   .tab { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 13px; color: #555; }
   .tab.active { background: #c4281b; color: #fff; }
@@ -92,7 +92,7 @@
     <div class="btns">
       <button id="btn-rotate">旋转 (R)</button>
       <button id="btn-undo" class="gray">撤销 (Ctrl+Z)</button>
-      <button id="btn-demo">示例房子</button>
+      <button id="btn-demo">示例：小别墅 ▸</button>
       <button id="btn-models">换一个模型</button>
       <button id="btn-save">保存</button>
       <button id="btn-load">读取</button>

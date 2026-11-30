@@ -394,6 +394,7 @@
   // ---------- 自由模式：幽灵预览 ----------
   const ghostOk = new THREE.MeshStandardMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostBad = new THREE.MeshStandardMaterial({ color: 0xff3344, transparent: true, opacity: 0.45, depthWrite: false });
+  const ghostFloat = new THREE.MeshStandardMaterial({ color: 0xffaa00, transparent: true, opacity: 0.45, depthWrite: false });   // 橙色 = 会悬空
   let ghost = null;
   let hover = null;        // 自由模式：预览数据；模型模式：{slot, brick, mesh}
   let hoverValid = false;
@@ -471,10 +472,12 @@
         setStatus('点击放下' + shape().name + (shape().id === 'car' ? '，它会沿斜面滑下去' : ''));
         return;
       }
-      ghost = new THREE.Mesh(pieceGeometry(hover.shape, hover.w, hover.d, hover.h, hover.dir), hoverValid ? ghostOk : ghostBad);
+      ghost = new THREE.Mesh(pieceGeometry(hover.shape, hover.w, hover.d, hover.h, hover.dir), hoverValid ? (isSupported(hover) ? ghostOk : ghostFloat) : ghostBad);
       ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H, hover.z + hover.d / 2);
       scene.add(ghost);
-      setStatus(hoverValid ? '' : '❌ 这里放不下（重叠或越界）', !hoverValid);
+      if (!hoverValid) setStatus('❌ 这里放不下（重叠或越界）', true);
+      else if (!isSupported(hover)) setStatus('⚠ 这块底下是空的，会悬空', true);
+      else setStatus('');
       return;
     }
     if (!hover) { setStatus(''); return; }
@@ -799,11 +802,21 @@
     setBricks([]);
     toast('已清空');
   }
-  function buildDemo() {
-    const m = MODELS.find(x => x.id === 'villa');
+  let demoIdx = MODELS.findIndex(x => x.id === 'villa');
+  function buildDemo() {                 // 每点一下换一个模型当示例，9 个轮流看
+    const m = MODELS[demoIdx % MODELS.length];
+    demoIdx++;
     setBricks(modelBricks(m));
     frameBricks(m.bricks);
-    toast('示例小别墅已加载（' + m.bricks.length + ' 块）');
+    $('btn-demo').textContent = '示例：' + m.name + ' ▸';
+    toast('示例「' + m.name + '」已加载（' + m.bricks.length + ' 块），再点一下换一个');
+  }
+  // 这块零件底下有没有东西撑着（地面或别的零件）
+  function isSupported(b) {
+    if (b.y === 0) return true;
+    for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++)
+      if (state.cells.has(key(b.x + x, b.y - 1, b.z + z))) return true;
+    return false;
   }
 
   // ---------- UI ----------
@@ -958,7 +971,7 @@
 
   // 调试/自动化测试用句柄
   window.__lego = { state, cam, camera, scene, entities, spawn, surfaceAt, pieceGeometry, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
-    pickGuidedAt: (x, y) => pickGuided(x, y), showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
+    pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   renderPalette();
   renderSizes();
