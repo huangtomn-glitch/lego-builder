@@ -530,7 +530,8 @@
     syncBrickMeshes();
     renderSlots();
     if (guided.placed.size === guided.steps[guided.si].length) { stepDone(); return; }
-    selectNextPart();
+    // 选中的零件这一步还用得上就保持不动，用完了才自动换下一种
+    if (!guided.steps[guided.si].some((bb, ii) => !guided.placed.has(ii) && selectionMatches(bb))) selectNextPart();
     renderStepPanel();
     setStatus('✔ 放好了！');
   }
@@ -960,7 +961,15 @@
     updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
-    if (e.button === 0 && dragging && !panning && moved < 6) place();
+    // 松开鼠标时按当前位置重新取一次目标：鼠标没动过（上一次放完后 hover 被清空）也要能放下
+    if (e.button === 0 && dragging && !panning && moved < 14) {
+      lastMouse.x = e.clientX; lastMouse.y = e.clientY;
+      hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
+      hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
+      updateHoverVisual();
+      if (mode === 'guided' && guided && guided.locked) toast('稍等，正在进入下一步…');
+      else place();
+    }
     dragging = false; panning = false;
   });
   dom.addEventListener('pointerleave', () => { hover = null; updateHoverVisual(); });
