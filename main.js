@@ -649,10 +649,10 @@
     renderPalette(); renderSizes(); renderShapes();
   }
   const SHAPE_HINT = {
-    brick: '标准砖：点底板放下', plate: '薄板：只有砖三分之一厚', slope: '斜面：按 R 或"转向"换方向，箭头是往下斜的那边',
-    slide: '滑梯：小球/小车会顺着滑下去', track: '轨道：铺在地上，火车放在上面', arch: '拱门：下面有个洞可以穿过',
-    round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 的薄片', tire: '轮胎：固定 1x1，可以叠起来当轮子',
-    ball: '球：点一下底板放出来，会往下滚', car: '小车：点一下放出来，会沿斜面滑',
+    brick: '点底板放下', plate: '薄板，砖的三分之一厚', slope: '按 R 或"转向"换方向，箭头=往下斜的那边',
+    slide: '小球/小车会顺着滑下去', track: '铺在地上，上面放火车', arch: '下面有洞可以穿过',
+    round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 薄片', tire: '固定 1x1，叠起来当轮子',
+    ball: '点底板放出来，会往下滚', car: '点一下放出来，会沿斜面滑',
   };
   function selectShape(i) {
     state.shapeIdx = i;
