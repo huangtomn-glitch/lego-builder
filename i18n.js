@@ -67,7 +67,7 @@ window.LEGO_I18N = (function () {
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     for (const n of nodes) {
-      if (!n.parentNode || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
+      if (!n.parentNode || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || n.parentNode.closest('.lang-toggle')) continue;
       if (!orig.has(n)) orig.set(n, n.nodeValue);
       const o = orig.get(n);
       if (lang !== 'en') { n.nodeValue = o; continue; }

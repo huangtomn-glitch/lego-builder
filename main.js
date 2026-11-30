@@ -923,7 +923,7 @@
   // 中 / EN 切换：翻译静态文字，再重画所有动态面板
   function applyLanguage() {
     I18N.applyDom();
-    $('btn-lang').textContent = I18N.lang === 'en' ? '中文' : 'EN';
+    for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
     renderPalette(); renderSizes(); renderShapes();
     $('shapeHint').textContent = T(SHAPE_HINT[shape().id]) || '';
     if (demoModel) $('btn-demo').textContent = T('示例：') + modelName(demoModel) + ' ▸';
@@ -933,7 +933,7 @@
     if (baby) { renderBabyPanel(); }
     if (!$('babyPicker').classList.contains('hidden')) openBabyPicker();
   }
-  $('btn-lang').onclick = () => { I18N.setLang(I18N.lang === 'en' ? 'zh' : 'en'); applyLanguage(); };
+  for (const el of document.querySelectorAll('.lang-toggle')) el.onclick = () => { I18N.setLang(I18N.lang === 'en' ? 'zh' : 'en'); applyLanguage(); };
   $('btn-pick-close').onclick = () => $('picker').classList.add('hidden');
   $('btn-models').onclick = openPicker;
   $('btn-rotate').onclick = rotate;
@@ -1196,7 +1196,7 @@
   window.__lego = { state, cam, camera, scene, entities, spawn, surfaceAt, pieceGeometry, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
     pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
-  $('btn-lang').textContent = I18N.lang === 'en' ? '中文' : 'EN';
+  for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
   I18N.applyDom();
   renderPalette();
   renderSizes();
