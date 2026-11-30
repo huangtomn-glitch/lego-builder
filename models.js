@@ -133,10 +133,15 @@ window.LEGO_MODELS = (function () {
     const ry = LAYERS * 3;
     const row = (z0, y, dir) => { b.push(slope(0, y, z0, 4, 2, DRED, dir), slope(4, y, z0, 4, 2, DRED, dir), slope(8, y, z0, 2, 2, DRED, dir)); };
     row(-1, ry, 3); row(D - 1, ry, 1);
-    row(1, ry + 3, 3); row(3, ry + 3, 1);
+    // 第二层屋顶在烟囱位置 (x6-7, z2-3) 留一个 2x2 的洞，其余照常铺
+    b.push(slope(0, ry + 3, 1, 4, 2, DRED, 3), slope(4, ry + 3, 1, 2, 2, DRED, 3), slope(8, ry + 3, 1, 2, 2, DRED, 3));
+    b.push(slope(0, ry + 3, 3, 4, 2, DRED, 1), slope(4, ry + 3, 3, 2, 2, DRED, 1), slope(8, ry + 3, 3, 2, 2, DRED, 1));
+    b.push(slope(6, ry + 3, 1, 2, 1, DRED, 3), slope(6, ry + 3, 4, 2, 1, DRED, 1));
     for (const cx of [2, 5, 7]) for (const y of [0, 3, 6, 9]) b.push(brick(cx, y, 3, 1, 1, CREAM)); // 屋里的柱子，撑住阁楼楼板
     tile(b, 0, 1, W, D - 2, ry, CREAM, 2, 4);                   // 阁楼楼板（奶白，山墙从两头看就是它）
-    b.push(brick(6, ry + 6, 2, 2, 2, DGRAY), brick(6, ry + 9, 2, 2, 2, DGRAY), plate(6, ry + 12, 2, 2, 2, DGRAY)); // 烟囱骑在屋脊上
+    // 烟囱：从阁楼楼板往上砌，穿过屋顶的洞，高出屋脊两块
+    for (let i = 0; i < 3; i++) b.push(brick(6, ry + 3 + i * 3, 2, 2, 2, DGRAY));
+    b.push(plate(6, ry + 12, 2, 2, 2, DGRAY));
     b.push(plate(4, 0, D, 2, 1, GRAY), plate(4, 0, D + 1, 2, 1, GRAY));           // 门前台阶和小路
     b.push(round(1, 0, D, DGRAY), round(1, 3, D, DGRAY), roundPlate(1, 6, D, YELLOW)); // 路灯
     for (const x of [7, 8]) b.push(round(x, 0, D, LGREEN), roundPlate(x, 3, D, LGREEN)); // 灌木
