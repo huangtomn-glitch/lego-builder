@@ -51,7 +51,7 @@ window.LEGO_I18N = (function () {
     // 语音
     '先点一个颜色，再点一样颜色的格子': 'Pick a color, then tap a square of the same color',
   };
-  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle' };
+  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle', sailboat: 'Sailboat', airplane: 'Airplane', train: 'Steam Train', trex: 'T-Rex', carousel: 'Carousel', lighthouse: 'Lighthouse' };
   const PIC_EN = { '爱心': 'Heart', '小星星': 'Star', '小黄鸭': 'Duck', '小汽车': 'Car', '蝴蝶': 'Butterfly', '小花': 'Flower', '小鱼': 'Fish', '小房子': 'House', '笑脸': 'Smiley', '小树': 'Tree', '西瓜': 'Watermelon', '彩虹': 'Rainbow' };
 
   let lang = 'zh';

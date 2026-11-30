@@ -15,6 +15,7 @@ for (const m of window.LEGO_MODELS) {
   const badSize = [], floating = [];
   m.bricks.forEach((b, i) => {
     if (!SIZES.some(([w, d]) => (w === b.w && d === b.d) || (w === b.d && d === b.w))) badSize.push([b.x, b.y, b.z, b.w, b.d]);
+    if (!(b.ci >= 0 && b.ci < 24)) badSize.push(['no color', b.x, b.y, b.z]);
     if (b.shape === 'round' && (b.w !== 1 || b.d !== 1)) badSize.push(['round', b.x, b.z]);
     // 支撑：任一格正下方是地面或别的零件
     let ok = false;

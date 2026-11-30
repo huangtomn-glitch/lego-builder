@@ -279,6 +279,113 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
+
+  // ---------- 帆船（船头朝 +x） ----------
+  function sailboat() {
+    const b = [];
+    tile(b, -1, 0, 14, 4, 0, DRED, 2, 4);                  // 船底
+    for (const x of [-1, 0]) b.push(slope(x, 3, 0, 1, 2, WHITE, 2), slope(x, 3, 2, 1, 2, WHITE, 2));   // 船尾两级收尖
+    tile(b, 2, 0, 8, 4, 3, WHITE, 2, 4);                   // 船身
+    for (const x of [10, 11]) b.push(slope(x, 3, 0, 1, 2, WHITE, 0), slope(x, 3, 2, 1, 2, WHITE, 0)); // 船头两级收尖
+    tileP(b, 2, 0, 8, 4, 6, TAN, 2, 4);                    // 甲板
+    b.push(brick(2, 7, 1, 2, 2, WHITE), plate(2, 10, 1, 2, 2, LBLUE));        // 船舱
+    for (const y of [7, 10, 13, 16, 19]) b.push(round(6, y, 1, WHITE));       // 桅杆
+    b.push(brick(7, 7, 1, 2, 1, WHITE), brick(7, 10, 1, 2, 1, WHITE), brick(7, 13, 1, 2, 1, WHITE), brick(7, 16, 1, 1, 1, WHITE)); // 主帆
+    b.push(brick(4, 7, 1, 2, 1, WHITE), brick(4, 10, 1, 2, 1, WHITE), brick(4, 13, 1, 1, 1, WHITE)); // 前帆
+    b.push(roundPlate(6, 22, 1, RED));                     // 小旗
+    return b;
+  }
+
+  // ---------- 飞机（机头朝 +x） ----------
+  function airplane() {
+    const b = [];
+    for (let x = 0; x < 12; x += 2) b.push(brick(x, 0, 1, 2, 2, WHITE));       // 机身（2 格宽）
+    b.push(brick(3, 0, -3, 4, 2, BLUE), brick(3, 0, -1, 4, 1, BLUE));          // 左机翼
+    b.push(brick(3, 0, 3, 4, 1, BLUE), brick(3, 0, 4, 4, 2, BLUE));            // 右机翼
+    b.push(brick(0, 0, -2, 2, 2, BLUE), brick(0, 0, 3, 2, 2, BLUE));           // 尾翼
+    b.push(brick(0, 3, 1, 2, 2, WHITE), brick(2, 3, 1, 2, 2, WHITE), brick(4, 3, 1, 2, 2, WHITE)); // 机身上层
+    b.push(brick(6, 3, 1, 2, 2, LBLUE));                     // 驾驶舱
+    b.push(slope(8, 3, 1, 1, 2, LBLUE, 0), slope(9, 3, 1, 1, 2, WHITE, 0), slope(10, 3, 1, 1, 2, RED, 0)); // 机头收尖
+    b.push(brick(0, 6, 1, 1, 1, RED), brick(0, 9, 1, 1, 1, RED), slope(0, 12, 1, 1, 1, RED, 2)); // 垂直尾翼
+    b.push(plate(0, 3, -2, 2, 2, WHITE), plate(0, 3, 3, 2, 2, WHITE));         // 尾翼上面的板
+    return b;
+  }
+
+  // ---------- 霸王龙（头朝 +x） ----------
+  function trex() {
+    const b = [];
+    // 两条 3 块高的腿，脚掌往前伸
+    for (const x of [1, 5]) { b.push(brick(x, 0, 1, 2, 2, LGREEN), brick(x, 3, 1, 2, 2, LGREEN), brick(x, 6, 1, 2, 2, LGREEN)); }
+    b.push(plate(3, 0, 1, 1, 2, LGREEN), plate(7, 0, 1, 1, 2, LGREEN));
+    // 尾巴从地面立起来，越往尖上越窄越矮
+    b.push(brick(-5, 0, 1, 1, 1, LGREEN), slope(-5, 3, 1, 1, 1, LGREEN, 2));
+    b.push(brick(-4, 0, 1, 2, 1, LGREEN), brick(-4, 3, 1, 2, 1, LGREEN), brick(-4, 6, 1, 2, 1, LGREEN));
+    b.push(brick(-2, 0, 1, 2, 2, LGREEN), brick(-2, 3, 1, 2, 2, LGREEN), brick(-2, 6, 1, 2, 2, LGREEN), brick(-2, 9, 1, 2, 2, LGREEN));
+    tile(b, 0, 1, 8, 4, 9, LGREEN, 2, 4);                      // 身体（架在腿上）
+    tile(b, 0, 1, 8, 4, 12, LGREEN, 2, 4);
+    for (const x of [0, 2]) b.push(slope(x, 15, 2, 1, 1, LGREEN, 2));   // 背上的骨板
+    b.push(brick(4, 15, 1, 2, 2, LGREEN));                      // 脖子：只有 2x2，让头看起来是单独的
+    b.push(brick(3, 18, 0, 2, 2, LGREEN), brick(5, 18, 0, 1, 2, WHITE), brick(3, 18, 2, 2, 2, LGREEN), brick(5, 18, 2, 1, 2, WHITE)); // 头下层，前排是白牙齿
+    b.push(brick(3, 21, 0, 2, 1, LGREEN), brick(5, 21, 0, 1, 1, BLACK), brick(3, 21, 3, 2, 1, LGREEN), brick(5, 21, 3, 1, 1, BLACK)); // 眼睛
+    b.push(brick(3, 21, 1, 2, 2, LGREEN));                      // 头上层
+    b.push(slope(5, 21, 1, 1, 1, LGREEN, 0), slope(5, 21, 2, 1, 1, LGREEN, 0));    // 吻部往前收
+    return b;
+  }
+
+  // ---------- 旋转木马 ----------
+  function carousel() {
+    const b = [];
+    b.push(plate(0, 0, 0, 4, 4, RED));                         // 底盘
+    const seats = [[0, 0, YELLOW, RED], [3, 0, PINK, WHITE], [0, 3, LBLUE, WHITE], [3, 3, LGREEN, WHITE]];
+    for (const [x, z, c1, c2] of seats) b.push(round(x, 1, z, c1), roundPlate(x, 4, z, c2)); // 四个座位
+    for (const y of [1, 4, 7, 10]) for (const x of [1, 2]) for (const z of [1, 2]) b.push(round(x, y, z, GRAY)); // 2x2 的柱子
+    b.push(brick(0, 13, 0, 4, 4, BLUE));                       // 顶棚底
+    for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) {  // 锥形顶：外圈斜面
+      if (x === 0 || x === 3 || z === 0 || z === 3) {
+        const dir = z === 0 ? 3 : z === 3 ? 1 : x === 0 ? 2 : 0;
+        b.push(slope(x, 16, z, 1, 1, BLUE, dir));
+      }
+    }
+    b.push(brick(1, 16, 1, 2, 2, BLUE));
+    for (const x of [1, 2]) for (const z of [1, 2]) b.push(roundPlate(x, 19, z, WHITE));
+    b.push(round(1, 20, 1, RED), roundPlate(1, 23, 1, YELLOW));
+    return b;
+  }
+
+  // ---------- 灯塔（门朝 +z） ----------
+  function lighthouse() {
+    const b = [];
+    b.push(brick(0, 0, 0, 2, 6, RED), brick(4, 0, 0, 2, 6, RED), brick(2, 0, 0, 2, 4, RED), brick(2, 0, 4, 2, 1, RED));
+    b.push(brick(2, 0, 5, 2, 1, DBROWN));                      // 门
+    b.push(brick(0, 3, 0, 2, 6, WHITE), brick(2, 3, 0, 2, 6, WHITE), brick(4, 3, 0, 2, 6, WHITE));
+    b.push(brick(1, 6, 1, 4, 4, RED), brick(1, 9, 1, 4, 4, WHITE), brick(1, 12, 1, 4, 4, RED), brick(1, 15, 1, 4, 4, WHITE)); // 红白条纹
+    b.push(brick(1, 18, 1, 4, 4, LBLUE), brick(1, 21, 1, 4, 4, DGRAY));   // 灯室 + 顶
+    for (let x = 1; x < 5; x++) for (let z = 1; z < 5; z++) {  // 尖顶
+      if (x === 1 || x === 4 || z === 1 || z === 4) {
+        const dir = z === 1 ? 3 : z === 4 ? 1 : x === 1 ? 2 : 0;
+        b.push(slope(x, 24, z, 1, 1, DGRAY, dir));
+      }
+    }
+    b.push(brick(2, 24, 2, 2, 2, DGRAY), round(2, 27, 2, DGRAY), roundPlate(2, 30, 2, RED));
+    b.push(plate(2, 0, 6, 2, 1, GRAY));                        // 门口台阶
+    return b;
+  }
+
+  // ---------- 蒸汽小火车（车头朝 +x） ----------
+  function train() {
+    const b = [];
+    for (const [x, z] of [[1, 0], [1, 3], [6, 0], [6, 3]]) for (const y of [0, 1, 2]) b.push(tire(x, y, z, BLACK)); // 轮子
+    b.push(brick(0, 3, 0, 4, 4, RED), brick(4, 3, 0, 4, 4, RED));                   // 车架
+    b.push(brick(0, 6, 0, 2, 4, BLUE));                                            // 驾驶室
+    b.push(brick(0, 9, 0, 1, 4, BLUE), brick(1, 9, 0, 1, 4, LBLUE));               // 驾驶室上层，前面是窗
+    b.push(plate(0, 12, 0, 2, 4, DGRAY));                                          // 驾驶室顶
+    b.push(brick(2, 6, 0, 2, 4, GREEN), brick(4, 6, 0, 2, 4, GREEN));              // 锅炉
+    b.push(slope(6, 6, 0, 1, 2, RED, 0), slope(6, 6, 2, 1, 2, RED, 0));            // 车头
+    for (let x = 2; x <= 4; x++) for (const z of [1, 2]) b.push(round(x, 9, z, GREEN)); // 锅炉顶是圆的
+    for (const y of [9, 12]) for (const z of [1, 2]) b.push(round(5, y, z, DGRAY)); // 烟囱
+    return b;
+  }
+
   const list = [
     { id: 'duck', name: '小黄鸭', cat: '动物', build: duck },
     { id: 'dog', name: '柴犬', cat: '动物', build: dog },
@@ -289,6 +396,12 @@ window.LEGO_MODELS = (function () {
     { id: 'station', name: '火车站', cat: '交通', build: station },
     { id: 'villa', name: '小别墅', cat: '建筑', build: villa },
     { id: 'castle', name: '城堡', cat: '建筑', build: castle },
+    { id: 'sailboat', name: '帆船', cat: '交通', build: sailboat },
+    { id: 'airplane', name: '飞机', cat: '交通', build: airplane },
+    { id: 'train', name: '蒸汽小火车', cat: '交通', build: train },
+    { id: 'trex', name: '霸王龙', cat: '动物', build: trex },
+    { id: 'carousel', name: '旋转木马', cat: '游乐', build: carousel },
+    { id: 'lighthouse', name: '灯塔', cat: '建筑', build: lighthouse },
   ];
   for (const m of list) {
     m.bricks = center(m.build());
