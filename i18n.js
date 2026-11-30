@@ -1,0 +1,87 @@
+// 中英双语：所有界面文字以中文为 key，这里给出英文；切到英文时按 key 翻译
+window.LEGO_I18N = (function () {
+  const KEY = 'lego-builder-lang';
+  const EN = {
+    // 标签页 / 面板
+    '自由搭建': 'Free Build', '搭建模型': 'Build a Model', '宝宝模式': 'Toddler Mode',
+    '颜色': 'Colors', '尺寸': 'Size', '零件': 'Parts', '旋转 (R)': 'Rotate (R)', '撤销 (Ctrl+Z)': 'Undo (Ctrl+Z)',
+    '示例：': 'Demo: ', '示例：小别墅 ▸': 'Demo: Little Villa ▸', '换一个模型': 'Other models', '保存': 'Save', '读取': 'Load', '清空': 'Clear',
+    '操作说明': 'How to play',
+    '鼠标移动 → 预览位置': 'Move mouse → preview position', '左键点击 → 放零件': 'Left click → place a part',
+    '左键拖动 → 旋转视角': 'Left drag → orbit camera', '右键点击 → 删除': 'Right click → delete',
+    '滚轮 → 缩放 · Shift+拖动 → 平移': 'Wheel → zoom · Shift+drag → pan', 'R → 斜面/滑梯/轨道转向': 'R → turn slopes / slides / tracks',
+    '球 / 小车': 'Ball / Car', '：点一下放出来，会沿斜面滚动': ': click to drop one, it rolls down slopes',
+    '搭建规则': 'Rules', '1. 看"本步需要"的零件': '1. Look at the parts needed this step', '2. 点零件把它选中': '2. Click a part to select it',
+    '3. 点闪烁的高亮位置放下': '3. Click a glowing slot to place it', '选错零件算一次失误': 'Wrong part = one mistake', '0 次失误 = ★★★': '0 mistakes = ★★★',
+    '左键拖动 / 滚轮 → 视角': 'Left drag / wheel → camera', '块积木': 'pieces',
+    '重新开始': 'Restart', '帮我放这一步': 'Auto-place this step', '预览成品': 'Preview result', '关闭预览': 'Hide preview', '退出': 'Exit',
+    '选一个模型，按步骤搭出来': 'Pick a model and build it step by step', '取消': 'Cancel', '完成！': 'Done!', '再搭一个': 'Build another', '自由修改': 'Keep & edit',
+    '🎨 宝宝填色': '🎨 Baby Coloring', '先点一个颜色，再点一样颜色的格子！': 'Pick a color, then tap a square of the same color!',
+    '换一张画': 'Another picture', '选一张画来填颜色': 'Pick a picture to color', '太棒了！': 'Awesome!', '再来一次': 'Again', '下一张画': 'Next picture', '去自由玩': 'Free play', '确定': 'OK',
+    // 颜色
+    '红': 'Red', '橙': 'Orange', '黄': 'Yellow', '绿': 'Green', '蓝': 'Blue', '浅蓝': 'Light blue', '紫': 'Purple', '粉': 'Pink', '棕': 'Brown', '白': 'White',
+    '黑': 'Black', '灰': 'Gray', '深灰': 'Dark gray', '米': 'Tan', '青柠': 'Lime', '深蓝': 'Navy', '深棕': 'Dark brown', '金黄': 'Golden', '深绿': 'Dark green',
+    '奶白': 'Cream', '深红': 'Dark red', '草绿': 'Grass green', '浅黄': 'Light yellow', '银灰': 'Silver',
+    // 零件
+    '砖': 'Brick', '板': 'Plate', '斜面': 'Slope', '滑梯': 'Slide', '轨道': 'Track', '拱门': 'Arch', '圆砖': 'Round brick', '圆板': 'Round plate', '轮胎': 'Tire', '球': 'Ball', '小车': 'Car',
+    '点底板放下': 'Click the baseplate to place', '薄板，砖的三分之一厚': 'Thin plate, 1/3 of a brick',
+    '按 R 或"转向"换方向，箭头=往下斜的那边': 'Press R or "Turn" to change direction; the arrow points downhill',
+    '小球/小车会顺着滑下去': 'Balls and cars roll down it', '铺在地上，上面放火车': 'Lay on the ground, put a train on top', '下面有洞可以穿过': 'Has a tunnel you can pass through',
+    '圆砖：固定 1x1': 'Round brick: fixed 1x1', '圆板：固定 1x1 薄片': 'Round plate: fixed 1x1', '固定 1x1，叠起来当轮子': 'Fixed 1x1; stack them into wheels',
+    '点底板放出来，会往下滚': 'Click the baseplate to drop it; it rolls downhill', '点一下放出来，会沿斜面滑': 'Click to drop it; it slides down slopes',
+    '转向 ': 'Turn ', '— 不用转 —': '— no turning —', '朝向 ': 'Facing ', '已旋转 90°': 'Rotated 90°', '已旋转回原方向': 'Rotated back',
+    // 提示
+    '点击放下': 'Click to drop a ', '，它会沿斜面滑下去': ' — it slides down slopes',
+    '❌ 这里放不下（重叠或越界）': '❌ Cannot place here (overlap or out of bounds)', '⚠ 这块底下是空的，会悬空': '⚠ Nothing underneath, it would float',
+    '✔ 点击放下 ': '✔ Click to place ', '这里需要 ': 'This slot needs ', '，点上方零件选中它': ' — pick that part above',
+    '请把零件放到闪烁的高亮位置上': 'Place the part on a glowing slot', '❌ 选错零件了！这里是 ': '❌ Wrong part! This slot needs ', '✔ 放好了！': '✔ Placed!',
+    '✅ 第 ': '✅ Step ', ' 步完成！': ' done!', '按步骤模式下不能删除，可用撤销': 'No deleting in step mode; use Undo instead', '没有可撤销的操作': 'Nothing to undo',
+    '第 ': 'Step ', ' 步': '', '   失误 ': '   Misses ', '总进度 ': 'Progress ', ' 块': ' pcs', '点零件，再点高亮位置': 'Pick a part, then click a glowing slot',
+    ' 搭好了！': ' is done!', '用时 ': 'Time ', '，失误 ': ', misses ', ' 次': '', '，用了"帮我放"': ', used Auto-place', '，完美！': ', perfect!', '，再来一次拿三星？': ', try again for 3 stars?',
+    ' · 难度 ': ' · Level ', ' 块 · ': ' pcs · ', ' 步</div>': ' steps</div>', '最佳 ': 'Best ', '还没搭过': 'Not built yet',
+    '开始搭模型会清空底板上的积木，继续？': 'Building a model clears the baseplate. Continue?',
+    '已保存 ': 'Saved ', ' 块零件': ' parts', '没有存档': 'No saved build', '已读取 ': 'Loaded ', '已经是空的': 'Already empty', '确定清空所有零件？': 'Clear all parts?', '已清空': 'Cleared',
+    '示例「': 'Demo "', '」已加载（': '" loaded (', ' 块），再点一下换一个': ' pcs). Click again for another one',
+    '稍等，正在进入下一步…': 'One moment, next step…',
+    '宝宝模式会清空底板上的积木，继续？': 'Toddler mode clears the baseplate. Continue?',
+    '现在点一个': 'Now tap a ', '的格子！': ' square!', '先点上面一个颜色，再点格子～': 'Pick a color above first, then tap a square',
+    '颜色不对哦，找一找': 'Not this color — look for ', '～': ' ~', '真棒！还剩 ': 'Great! ', '真棒': 'Great job', '太棒了！你填完啦！': 'Awesome! You finished it!', '全部填完啦！': 'All done!',
+    // 分类
+    '动物': 'Animals', '自然': 'Nature', '交通': 'Vehicles', '游乐': 'Playground', '建筑': 'Buildings',
+    // 语音
+    '先点一个颜色，再点一样颜色的格子': 'Pick a color, then tap a square of the same color',
+  };
+  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle' };
+  const PIC_EN = { '爱心': 'Heart', '小星星': 'Star', '小黄鸭': 'Duck', '小汽车': 'Car', '蝴蝶': 'Butterfly', '小花': 'Flower', '小鱼': 'Fish', '小房子': 'House', '笑脸': 'Smiley', '小树': 'Tree', '西瓜': 'Watermelon', '彩虹': 'Rainbow' };
+
+  let lang = 'zh';
+  try { lang = localStorage.getItem(KEY) || 'zh'; } catch (e) { /* ignore */ }
+  const orig = new WeakMap();     // 文本节点 -> 原始中文
+  const tr = (s) => (lang === 'en' && s && EN[s] !== undefined) ? EN[s] : s;
+  const modelEn = (id) => MODEL_EN[id] || id;
+  const picEn = (name) => PIC_EN[name] || name;
+
+  // 把页面里所有中文文本节点翻成当前语言（动态文本由 main.js 自己用 tr 生成）
+  function applyDom(root) {
+    const walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      if (!n.parentNode || /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
+      if (!orig.has(n)) orig.set(n, n.nodeValue);
+      const o = orig.get(n);
+      if (lang !== 'en') { n.nodeValue = o; continue; }
+      const trimmed = o.trim();
+      if (EN[trimmed] !== undefined) n.nodeValue = o.replace(trimmed, EN[trimmed]);   // 整句先匹配
+      else n.nodeValue = o.split(/(\s+)/).map(part => EN[part] !== undefined ? EN[part] : part).join('');  // 再按词匹配
+    }
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = lang === 'en' ? 'LEGO Builder Workshop' : '乐高积木 搭建工坊';
+  }
+  function setLang(l) {
+    lang = l;
+    try { localStorage.setItem(KEY, l); } catch (e) { /* ignore */ }
+    applyDom();
+  }
+  return { get lang() { return lang; }, tr, setLang, applyDom, modelEn, picEn };
+})();

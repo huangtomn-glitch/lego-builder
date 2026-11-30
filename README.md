@@ -6,6 +6,24 @@
 
 两种玩法：**自由搭建**沙盒（含会滚动的小球/小车），和**搭建模型**——按说明书一步步把动物 / 建筑 / 游乐场搭出来。
 
+
+## English
+
+**LEGO Builder Workshop** — a zero-dependency 3D brick game that runs in the browser (double-click `index.html`, or play online at https://huangtomn-glitch.github.io/lego-builder/).
+
+Three modes (中文 / EN toggle at the bottom-right):
+
+| Mode | What it is |
+|---|---|
+| **Free Build** | Sandbox with 11 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, tires…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
+| **Build a Model** | Step-by-step instructions for 9 models (rubber duck, shiba dog, tree, car, rocket, slide playground, train station, villa, castle). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
+| **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
+
+Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
+
+Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translations), `tools/check-models.js` (no floating / overlapping pieces check).
+
+---
 ## 零件
 
 | 零件 | 说明 |
