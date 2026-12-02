@@ -393,10 +393,10 @@ window.LEGO_MODELS = (function () {
   const list = [
     { id: 'duck', name: '小黄鸭', cat: '动物', build: duck },
     { id: 'dog', name: '柴犬', cat: '动物', build: dog },
-    { id: 'tree', name: '大树花园', cat: '自然', build: tree },
+    { id: 'tree', name: '大树花园', cat: '自然', build: tree, groups: 5 },   // 主树 + 4 棵独立的小树
     { id: 'car', name: '小轿车', cat: '交通', build: car },
     { id: 'rocket', name: '小火箭', cat: '交通', build: rocket },
-    { id: 'playground', name: '滑梯乐园', cat: '游乐', build: playground },
+    { id: 'playground', name: '滑梯乐园', cat: '游乐', build: playground, groups: 4 },   // 主体 + 独立的灌木
     { id: 'station', name: '火车站', cat: '交通', build: station },
     { id: 'villa', name: '小别墅', cat: '建筑', build: villa },
     { id: 'castle', name: '城堡', cat: '建筑', build: castle },
