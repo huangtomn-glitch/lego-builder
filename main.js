@@ -37,6 +37,17 @@
     { id: 'round', name: '圆砖', h: 3, dirs: 1, size: 0 },
     { id: 'roundplate', name: '圆板', h: 1, dirs: 1, size: 0 },
     { id: 'wheel', name: '车轮', h: 5, dirs: 4, size: 1 },                   // 立着的车轮：黑色轮胎 + 灰色轮毂，2x1 占地、2 格高
+    // ---- 仿乐高的基础零件（真实乐高套装里常见的装饰/结构件）----
+    { id: 'jumper', name: '跳板', h: 1, dirs: 2, size: 1 },                  // 1x2 薄板，中间只有 1 个凸点：能在半格位置上接零件
+    { id: 'cone', name: '圆锥', h: 3, dirs: 1, size: 0 },                    // 1x1 圆锥：底是圆柱、顶上收成尖
+    { id: 'fence', name: '栅栏', h: 3, dirs: 4, size: 3 },                   // 1x4 矮栅栏：两根立柱 + 两条横杆 + 中间竖条
+    { id: 'grille', name: '百叶板', h: 1, dirs: 2, size: 1 },                // 1x2 光面板，表面有几条平行的条
+    { id: 'flag', name: '旗子', h: 12, dirs: 4, size: 0 },                   // 1x1：细杆 + 一面旗，4 块砖高
+    { id: 'bush', name: '灌木', h: 3, dirs: 1, size: 0 },                    // 1x1 的绿色圆球
+    { id: 'trafficcone', name: '交通锥', h: 3, dirs: 1, size: 0 },           // 1x1 橙色锥体 + 白色条
+    { id: 'rooftile', name: '屋顶瓦', h: 1, dirs: 2, size: 1 },              // 1x2 薄板，表面是半个圆柱（弧形）
+    { id: 'roundtile', name: '圆光面板', h: 1, dirs: 1, size: 0 },           // 1x1 带孔的圆光面板
+    { id: 'handle', name: '把手板', h: 1, dirs: 2, size: 1 },                // 1x2 带把手的光面板
     // ---- 仿乐高的成品零件（固定尺寸；窗户/门/小树/小花/小人是多颜色的，不跟随所选颜色）----
     { id: 'curved', name: '圆弧斜面', h: 3, dirs: 4, minLen: 1, size: 7 },   // 顶面是弧形的斜面，做流线型的车头、屋顶
     { id: 'stairs', name: '台阶', h: 6, dirs: 4, size: 5 },                 // 2 级台阶，2x2
@@ -239,6 +250,7 @@
     const parts = [];
     const alongX = dir % 2 === 0;                 // 斜面/滑梯/轨道/拱门 的"长度"方向
     const L = alongX ? w : d, W = alongX ? d : w;
+    const alongX2 = w > d;                        // 只能左右翻转的 1x2 零件（跳板/百叶板/屋顶瓦/把手板）：朝向 1 时 w/d 已对调，长边在 x
     // 小工具：盒子 / 圆柱（已平移到位）、给子部件上色（多颜色零件）、整体按朝向旋转
     const box = (bw, bh, bd, x, y, z) => { const g = new THREE.BoxGeometry(bw, bh, bd); g.translate(x, y, z); return g; };
     const cyl = (r, h, x, y, z) => { const g = new THREE.CylinderGeometry(r, r, h, 24); g.translate(x, y, z); return g; };
@@ -262,6 +274,82 @@
       parts.push(paint(axle(dia / 2 * 0.58, thick + 0.06, 24), 0xcfd4d6));   // 灰色轮毂
       parts.push(paint(axle(0.16, thick + 0.16, 12), 0xf5cd2f));             // 黄色轴心
       turn();
+    } else if (shape === 'jumper') {
+      // 跳板：1x2 薄板，正中间只有一个凸点（落在两个格子的交界上，不在格子角上）。
+      // dirs=2 的零件不整体旋转：朝向 1 时 w/d 已经对调，直接按 w/d 画就是转好的样子
+      parts.push(box(w - GAP, H - GAP, d - GAP, 0, H / 2, 0));
+      parts.push(studPart(0, H + 0.09 - GAP / 2, 0));
+    } else if (shape === 'cone') {
+      // 圆锥：下半截是圆柱，上半截收成尖顶（和圆砖一样占 1 格、3 板高）
+      const base = new THREE.CylinderGeometry(0.46, 0.46, H * 0.5, 24);
+      base.translate(0, H * 0.25, 0);
+      const tip = new THREE.ConeGeometry(0.46, H * 0.5 + 0.02, 24);
+      tip.translate(0, H * 0.75, 0);
+      parts.push(base, tip);
+    } else if (shape === 'fence') {
+      // 栅栏：1x4 矮栅栏（1 块砖高）：长边方向两根立柱 + 上下两条横杆 + 中间一根竖条，按朝向整体旋转
+      const t = 0.18, hh = H - GAP, px = L / 2 - t / 2 - GAP / 2;
+      for (const s of [-1, 1]) parts.push(box(t, hh, t, s * px, hh / 2, 0));         // 两根立柱
+      for (const y of [hh * 0.18, hh * 0.82]) parts.push(box(L - GAP, 0.12, 0.12, 0, y, 0));   // 两条横杆
+      parts.push(box(0.12, hh - 0.24, 0.12, 0, hh / 2, 0));                           // 中间竖条
+      turn();
+    } else if (shape === 'grille') {
+      // 百叶板：1x2 光面板（没有凸点），表面沿长边有几条平行的凸条，凸条不高过板面
+      parts.push(box(w - GAP, H - GAP, d - GAP, 0, H / 2, 0));
+      const n = 4, span = 0.7;                                        // 凸条分布在短边方向
+      for (let i = 0; i < n; i++) {
+        const off = -span / 2 + span * i / (n - 1), len = (alongX2 ? w : d) - 0.3;
+        parts.push(alongX2 ? box(len, 0.06, 0.1, 0, H - GAP / 2, off) : box(0.1, 0.06, len, off, H - GAP / 2, 0));
+      }
+    } else if (shape === 'flag') {
+      // 旗子：1x1 占位，细杆 4 块砖高 + 一面旗；旗面收在占位范围内。杆和旗用 paint 固定颜色
+      const hh = H - GAP;
+      parts.push(paint(cyl(0.06, hh, 0, hh / 2, 0), 0x8a8f93));                     // 灰色旗杆
+      const fw = 0.42, fh = 0.6, fy = hh - fh - 0.1;                                // 旗面从杆身向 +x 展开，不超出格子
+      parts.push(paint(box(fw, fh, 0.05, fw / 2 + 0.06, fy + fh / 2, 0), 0xd01012)); // 红色旗面
+      const knob = new THREE.SphereGeometry(0.09, 12, 8);
+      knob.translate(0, hh - 0.02, 0);
+      parts.push(paint(knob, 0xf5cd2f));                                            // 黄色杆顶
+      turn();
+    } else if (shape === 'bush') {
+      // 灌木：1x1 的绿色圆球，稍微压扁
+      const ball = new THREE.SphereGeometry(0.46, 20, 14);
+      ball.scale(1, 0.85, 1);
+      ball.translate(0, H * 0.55, 0);
+      parts.push(paint(ball, 0x2f8f3e));
+    } else if (shape === 'trafficcone') {
+      // 交通锥：橙色方底座 + 橙色锥体 + 一圈白色条（用 paint 固定颜色）
+      const ORANGE = 0xd67923, WHITE = 0xf4f4f4, baseH = 0.12, coneH = H - GAP - baseH;
+      parts.push(paint(box(0.9, baseH, 0.9, 0, baseH / 2, 0), ORANGE));                 // 方形底座
+      const cone = new THREE.ConeGeometry(0.34, coneH, 24);
+      cone.translate(0, baseH + coneH / 2, 0);
+      parts.push(paint(cone, ORANGE));
+      const band = new THREE.CylinderGeometry(0.21, 0.25, 0.16, 24);                     // 白色条：卡在锥体中段
+      band.translate(0, baseH + coneH * 0.5, 0);
+      parts.push(paint(band, WHITE));
+    } else if (shape === 'rooftile') {
+      // 屋顶瓦：1x2 薄板，表面是半个圆柱（弧顶），轴向沿长边；半径 = 板厚，弧顶刚好到占位顶面
+      const r = H - GAP;
+      const half = new THREE.CylinderGeometry(r, r, L - GAP, 24, 1, false, 0, Math.PI);
+      half.rotateZ(Math.PI / 2);                 // 圆柱轴向变成 x
+      if (!alongX2) half.rotateY(Math.PI / 2);   // 长边在 z 时再转 90°
+      half.translate(0, GAP / 2, 0);             // 圆心落在板底，上半圆凸出
+      parts.push(half);
+    } else if (shape === 'roundtile') {
+      // 圆光面板：1x1 圆形光面板，中间一个浅浅的圆孔（用深色小圆柱表示）
+      const body = new THREE.CylinderGeometry(0.46, 0.46, H - GAP, 24);
+      body.translate(0, H / 2, 0);
+      parts.push(body);
+      const hole = new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16);
+      hole.translate(0, H - GAP / 2 - 0.02, 0);
+      parts.push(paint(hole, 0x3a3a3a));
+    } else if (shape === 'handle') {
+      // 把手板：1x2 光面板，顶上一个横向的把手（两条腿 + 一根横杆）；板做薄一点，把手整体不超出占位高度
+      const bh = H * 0.5;                                                 // 板体只占下半，给把手留出高度
+      parts.push(box(w - GAP, bh, d - GAP, 0, bh / 2, 0));
+      const t = 0.14, legH = H - bh - 0.1, legY = bh + legH / 2, barY = H - 0.05;   // 横杆顶面 = H - 0.05 + 0.05
+      for (const s of [-1, 1]) parts.push(alongX2 ? box(0.14, legH, t, s * 0.3, legY, 0) : box(t, legH, 0.14, 0, legY, s * 0.3));
+      parts.push(alongX2 ? box(0.74, 0.1, t, 0, barY, 0) : box(t, 0.1, 0.74, 0, barY, 0));
     } else if (shape === 'tire') {
       const t = new THREE.TorusGeometry(0.3, 0.17, 10, 24);
       t.rotateX(Math.PI / 2);
@@ -793,6 +881,11 @@
     curved: '顶面圆滑的斜面，按 R 换朝向；适合做流线型的车头、屋顶', stairs: '2x2 的两级台阶，按 R 换朝向（高的一边在箭头尾部）',
     window: '固定 1 格宽、2 块砖高；按 R 转方向；白色窗框不跟随所选颜色', door: '固定 1 格宽、3 块砖高；按 R 转方向',
     ladder: '4 块砖高的梯子，按 R 转方向', tree: '固定 2x2；棕色树干、绿色树冠', flower: '固定 1x1 的小花', minifig: '4 块砖高的小人，按 R 转方向',
+    jumper: '1x2 薄板，中间只有 1 个凸点：能卡在两个零件的中间位置上', cone: '圆锥：固定 1x1，1 块砖高',
+    fence: '1x4 的矮栅栏，1 块砖高；按 R 转方向', grille: '1x2 光面板，表面有几条平行的条；按 R 旋转',
+    flag: '旗子：固定 1x1，4 块砖高；按 R 转方向，旗面朝箭头指的那边', bush: '灌木：固定 1x1 的绿色圆球',
+    trafficcone: '交通锥：固定 1x1，橙色锥体 + 白色条', rooftile: '1x2 薄板，表面是弧形；按 R 旋转',
+    roundtile: '圆光面板：固定 1x1 的圆形薄片，中间有个孔', handle: '1x2 光面板，顶上带一个把手；按 R 旋转',
     ball: '点底板放出来，会往下滚', car: '点一下放出来，会沿斜面滑',
   };
   function selectShape(i) {

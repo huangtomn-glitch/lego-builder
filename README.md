@@ -15,7 +15,7 @@ Three modes (中文 / EN toggle at the bottom-right):
 
 | Mode | What it is |
 |---|---|
-| **Free Build** | Sandbox with 11 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, tires…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
+| **Free Build** | Sandbox with 28 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
 | **Build a Model** | Step-by-step instructions for 15 models (rubber duck, shiba dog, T-rex, tree, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
 
@@ -37,6 +37,16 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 | 拱门 | 中间有拱形洞的砖 |
 | 圆砖 / 圆板 | 圆柱、薄片圆柱 |
 | 车轮 | **立着的**车轮：黑色轮胎 + 灰色轮毂，2x1 占地、约 2 块砖高；按 R 转向让轮子对准要滚的方向 |
+| 跳板 | 1x2 薄板，正中间只有 1 个凸点（不在格子角上），可以把零件接在半格位置；按 R 旋转 |
+| 圆锥 | 固定 1x1，1 块砖高：圆柱底 + 尖顶 |
+| 栅栏 | 1x4 的矮栅栏（1 块砖高）：两根立柱 + 两条横杆 + 中间竖条；按 R 转向 |
+| 百叶板 | 1x2 光面板，表面有几条平行的凸条；按 R 旋转 |
+| 旗子 | 固定 1x1，4 块砖高：灰色旗杆 + 红色旗面（颜色固定）；按 R 让旗面转向 |
+| 灌木 | 固定 1x1 的绿色圆球 |
+| 交通锥 | 固定 1x1：橙色锥体 + 白色条（颜色固定） |
+| 屋顶瓦 | 1x2 薄板，表面是弧形（半圆柱）；按 R 旋转 |
+| 圆光面板 | 固定 1x1 的圆形光面板，中间有一个孔 |
+| 把手板 | 1x2 光面板，顶上带一个把手；按 R 旋转 |
 | 光面板 | 表面没有凸点的薄板，做地板、桌面、屋顶 |
 | 圆弧斜面 | 顶面圆滑的斜面，做流线型的车头、屋顶 |
 | 台阶 | 2x2 的两级台阶 |
