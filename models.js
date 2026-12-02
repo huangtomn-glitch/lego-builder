@@ -300,14 +300,15 @@ window.LEGO_MODELS = (function () {
   function airplane() {
     const b = [];
     for (let x = 0; x < 12; x += 2) b.push(brick(x, 0, 1, 2, 2, WHITE));       // 机身（2 格宽）
-    b.push(brick(3, 0, -3, 4, 2, BLUE), brick(3, 0, -1, 4, 1, BLUE));          // 左机翼
+    // 机翼：左右各伸出 3 格，紧贴机身两侧（机身占 z=1..2；左翼曾经离机身隔了一格，是断开的）
+    b.push(brick(3, 0, -2, 4, 2, BLUE), brick(3, 0, 0, 4, 1, BLUE));           // 左机翼
     b.push(brick(3, 0, 3, 4, 1, BLUE), brick(3, 0, 4, 4, 2, BLUE));            // 右机翼
-    b.push(brick(0, 0, -2, 2, 2, BLUE), brick(0, 0, 3, 2, 2, BLUE));           // 尾翼
+    b.push(brick(0, 0, -1, 2, 2, BLUE), brick(0, 0, 3, 2, 2, BLUE));           // 尾翼
     b.push(brick(0, 3, 1, 2, 2, WHITE), brick(2, 3, 1, 2, 2, WHITE), brick(4, 3, 1, 2, 2, WHITE)); // 机身上层
     b.push(brick(6, 3, 1, 2, 2, LBLUE));                     // 驾驶舱
     b.push(slope(8, 3, 1, 1, 2, LBLUE, 0), slope(9, 3, 1, 1, 2, WHITE, 0), slope(10, 3, 1, 1, 2, RED, 0)); // 机头收尖
     b.push(brick(0, 6, 1, 1, 1, RED), brick(0, 9, 1, 1, 1, RED), slope(0, 12, 1, 1, 1, RED, 2)); // 垂直尾翼
-    b.push(plate(0, 3, -2, 2, 2, WHITE), plate(0, 3, 3, 2, 2, WHITE));         // 尾翼上面的板
+    b.push(plate(0, 3, -1, 2, 2, WHITE), plate(0, 3, 3, 2, 2, WHITE));         // 尾翼上面的板
     return b;
   }
 
