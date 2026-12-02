@@ -126,6 +126,11 @@
   function updateCamera() {
     cam.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, cam.phi));
     cam.r = Math.max(5, Math.min(100, cam.r));
+    // 注视点最多到底板中部为止：平移/缩放时底板中心不会被带出画面，变成一片空白
+    // （想看底板边缘时通常已经放大了，这个范围足够；找不到画面时点「回到积木」）
+    const TRAVEL = HALF - 6;
+    cam.target.x = Math.max(-TRAVEL, Math.min(TRAVEL, cam.target.x));
+    cam.target.z = Math.max(-TRAVEL, Math.min(TRAVEL, cam.target.z));
     const sp = Math.sin(cam.phi);
     camera.position.set(
       cam.target.x + cam.r * sp * Math.sin(cam.theta),
@@ -969,6 +974,13 @@
   };
   $('btn-rotate-m').onclick = rotate;
   $('btn-undo-m').onclick = undo;
+  // 「回到积木」：一键把镜头拉回底板中央（画面被平移/缩放到空白处时用）
+  function resetView() {
+    if (mode === 'guided' && guided) frameBricks(guided.model.bricks);
+    else frameFree();
+    toast(T('已回到积木'));
+  }
+  for (const id of ['btn-home', 'btn-home-d']) $(id).onclick = resetView;
   $('btn-del').onclick = () => {
     delMode = !delMode;
     $('btn-del').classList.toggle('on', delMode);
