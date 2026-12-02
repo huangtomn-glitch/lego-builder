@@ -987,6 +987,43 @@
     cam.target.z -= (dx * fx + dy * fz) * s;
   }
   // 双指手势结束（或只剩一根手指）：之后这根手指抬起不再当成"点击放零件"
+  // 屏幕坐标 → 底板平面(y=0)上的世界坐标；手指指着天空时返回 null
+  const zoomPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function screenToGround(x, y) {
+    setRay(x, y);
+    const p = new THREE.Vector3();
+    // 指到地平线附近时交点极远，拿它做锚点会抖动 → 当作"指着天空"处理
+    if (!raycaster.ray.intersectPlane(zoomPlane, p) || p.distanceTo(camera.position) > cam.r * 4) return null;
+    return p;
+  }
+  // 把世界点重新投影回屏幕坐标
+  function toScreen(p) {
+    const v = p.clone().project(camera);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+  }
+  // 按屏幕像素平移：内容在屏幕上移动 (dx, dy) 像素（手指往哪拖，画面就跟到哪）。
+  // 横向 = 地面上的"屏幕右"方向；纵向 = 地面上"远离镜头"的方向，要除以 cos(phi)，
+  // 因为镜头是俯视的，沿地面走 1 单位在屏幕上只显示 cos(phi)。
+  function panScreen(dx, dy) {
+    const s = 2 * cam.r * Math.tan(camera.fov * Math.PI / 360) / window.innerHeight;   // 镜头距离处 1 像素对应的世界长度
+    const rx = Math.cos(cam.theta), rz = -Math.sin(cam.theta);     // 屏幕右（地面方向）
+    const hx = -Math.sin(cam.theta), hz = -Math.cos(cam.theta);    // 地面上远离镜头的方向
+    const v = dy * s / Math.max(0.2, Math.cos(cam.phi));
+    cam.target.x += -dx * s * rx + v * hx;
+    cam.target.z += -dx * s * rz + v * hz;
+  }
+  // 让世界点 anchor 出现在屏幕 (sx, sy) 上：投影差多少就按屏幕像素平移多少，迭代几次收敛。
+  // 用平移量修正而不是直接改 cam.target，这样不会连带改变旋转中心以外的量。
+  function movePointToScreen(anchor, sx, sy) {
+    for (let i = 0; i < 4; i++) {
+      const s = toScreen(anchor);
+      // 画面内容需要在屏幕上移动 (sx - s.x, sy - s.y)
+      const dx = sx - s.x, dy = sy - s.y;
+      if (Math.abs(dx) + Math.abs(dy) < 0.25) break;
+      panScreen(dx, dy);
+      updateCamera();
+    }
+  }
   function endTouch(e) {
     touches.delete(e.pointerId);
     if (pinch) {
@@ -1027,10 +1064,14 @@
       // 双指：两指间距变化 = 缩放，两指中点移动 = 平移
       const [a, b] = [...touches.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      // 缩放锚点：缩放前两指中点正下方的那块地面。缩放后把它挪回两指中点，
+      // 这样"手指捏哪里就围着哪里缩放"，而不是围着屏幕正中的固定点。
+      const anchor = pinch.anchor || (pinch.anchor = screenToGround(pinch.mx, pinch.my));
       cam.r *= pinch.dist / dist;
-      panBy(mx - pinch.mx, my - pinch.my);
-      pinch = { dist, mx, my };
+      panScreen(mx - pinch.mx, my - pinch.my);
       updateCamera();
+      if (anchor) movePointToScreen(anchor, mx, my);
+      pinch = { dist, mx, my, anchor };
       return;
     }
     if (dragging) {
