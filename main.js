@@ -1038,15 +1038,21 @@
     cam.target.x -= (dx * fz + dy * fx) * s;
     cam.target.z -= (dx * fx + dy * fz) * s;
   }
-  // 双指手势结束（或只剩一根手指）：之后这根手指抬起不再当成"点击放零件"
-  // 屏幕坐标 → 底板平面(y=0)上的世界坐标；手指指着天空时返回 null
+  // 缩放锚点：屏幕坐标正下方"看得见的那个点"。
+  // 优先取积木/小球表面上的点（鼠标指着高楼时，锚点就在楼顶，而不是楼底下的地面），
+  // 其次取地面(y=0)上的点，再不行取与镜头目标点同高的平面上的点。指着天空（交点极远）时返回 null。
   const zoomPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const zoomPlaneHigh = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);   // 使用时设为 y = cam.target.y
   function screenToGround(x, y) {
     setRay(x, y);
-    const p = new THREE.Vector3();
-    // 指到地平线附近时交点极远，拿它做锚点会抖动 → 当作"指着天空"处理
-    if (!raycaster.ray.intersectPlane(zoomPlane, p) || p.distanceTo(camera.position) > cam.r * 4) return null;
-    return p;
+    const hit = raycaster.intersectObjects([groundPlane, ...brickGroup.children, ...entityGroup.children], false)[0];
+    if (hit) return hit.point.clone();
+    zoomPlaneHigh.constant = -cam.target.y;
+    for (const plane of [zoomPlane, zoomPlaneHigh]) {
+      const q = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(plane, q) && q.distanceTo(camera.position) <= cam.r * 4) return q;
+    }
+    return null;
   }
   // 把世界点重新投影回屏幕坐标
   function toScreen(p) {
@@ -1076,6 +1082,7 @@
       updateCamera();
     }
   }
+  // 双指手势结束（或只剩一根手指）：之后这根手指抬起不再当成"点击放零件"
   function endTouch(e) {
     touches.delete(e.pointerId);
     if (pinch) {
@@ -1184,7 +1191,14 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   dom.addEventListener('pointerleave', () => { if (carrying) dropCarried(true); hover = null; updateHoverVisual(); });
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
-  dom.addEventListener('wheel', (e) => { e.preventDefault(); cam.r *= e.deltaY > 0 ? 1.1 : 0.9; updateCamera(); }, { passive: false });
+  // 滚轮缩放：围着鼠标指着的位置缩放（指着的那个点在屏幕上不动），而不是围着屏幕正中
+  dom.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const anchor = screenToGround(e.clientX, e.clientY);
+    cam.r *= e.deltaY > 0 ? 1.1 : 0.9;
+    updateCamera();
+    if (anchor) movePointToScreen(anchor, e.clientX, e.clientY);
+  }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
