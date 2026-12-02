@@ -16,7 +16,7 @@ window.LEGO_MODELS = (function () {
   const track = (x, y, z, w, d, ci, dir) => ({ x, y, z, w, d, h: 1, ci, shape: 'track', dir });
   const arch = (x, y, z, w, d, ci, dir) => ({ x, y, z, w, d, h: 3, ci, shape: 'arch', dir });
   const round = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 3, ci, shape: 'round' });
-  const tire = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 1, ci, shape: 'tire' });
+  const wheel = (x, z) => ({ x, y: 0, z, w: 2, d: 1, h: 5, ci: BLACK, shape: 'wheel', dir: 1 });   // 车轮：立着的，轴向沿 z（车身横向），占地 2x1、2 块砖不到的高度
   const roundPlate = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 1, ci, shape: 'round' });
 
   // 用 tw x td 的砖铺满一块矩形，边上不够的用小一号的补
@@ -186,17 +186,19 @@ window.LEGO_MODELS = (function () {
   // ---------- 小轿车（车头朝 +x） ----------
   function car() {
     const b = [];
-    for (const [x, z] of [[1, 0], [1, 3], [6, 0], [6, 3]]) for (const y of [0, 1, 2]) b.push(tire(x, y, z, BLACK)); // 轮子：三个轮胎叠起来
-    b.push(brick(0, 3, 0, 4, 4, RED), brick(4, 3, 0, 4, 4, RED));                   // 车身：两大块各自压在轮子上
-    b.push(brick(0, 6, 0, 2, 4, RED));                                                // 后备箱盖
-    b.push(slope(2, 6, 0, 1, 2, LBLUE, 2), slope(2, 6, 2, 1, 2, LBLUE, 2));           // 后挡风玻璃
-    b.push(brick(3, 6, 0, 1, 4, LBLUE), brick(4, 6, 0, 1, 4, LBLUE));                 // 车窗
-    b.push(slope(5, 6, 0, 1, 2, LBLUE, 0), slope(5, 6, 2, 1, 2, LBLUE, 0));           // 前挡风玻璃
-    b.push(brick(6, 6, 0, 2, 4, RED));                                                // 引擎盖
-    b.push(brick(3, 9, 0, 2, 4, RED));                                                // 车顶
-    b.push(roundPlate(7, 9, 0, YELLOW), roundPlate(7, 9, 3, YELLOW));                 // 前灯
-    b.push(roundPlate(0, 9, 0, ORANGE), roundPlate(0, 9, 3, ORANGE));                 // 尾灯
-    b.push(plate(-1, 0, 0, 1, 4, GRAY), plate(8, 0, 0, 1, 4, GRAY));                  // 保险杠
+    for (const [x, z] of [[1, 0], [1, 3], [5, 0], [5, 3]]) b.push(wheel(x, z));         // 四个立着的车轮，伸出车身两侧
+    for (const x of [1, 5]) b.push(brick(x, 0, 1, 2, 2, DGRAY), plate(x, 3, 1, 2, 2, DGRAY), plate(x, 4, 1, 2, 2, DGRAY)); // 车轴：连接左右车轮，上面架车身
+    b.push(brick(0, 5, 1, 4, 2, RED), brick(4, 5, 1, 4, 2, RED));                   // 车身（2 格宽，车轮露在外面）
+    b.push(brick(0, 8, 1, 2, 2, RED));                                                // 后备箱盖
+    b.push(slope(2, 8, 1, 1, 2, LBLUE, 2));                                           // 后挡风玻璃
+    b.push(brick(3, 8, 1, 1, 2, LBLUE), brick(4, 8, 1, 1, 2, LBLUE));                 // 车窗
+    b.push(slope(5, 8, 1, 1, 2, LBLUE, 0));                                           // 前挡风玻璃
+    b.push(brick(6, 8, 1, 2, 2, RED));                                                // 引擎盖
+    b.push(brick(3, 11, 1, 2, 2, RED));                                               // 车顶
+    b.push(roundPlate(7, 11, 1, YELLOW), roundPlate(7, 11, 2, YELLOW));               // 前灯
+    b.push(roundPlate(0, 11, 1, ORANGE), roundPlate(0, 11, 2, ORANGE));               // 尾灯
+    b.push(plate(-1, 0, 1, 1, 2, GRAY), plate(0, 0, 1, 1, 2, GRAY));                  // 后保险杠 + 连接板
+    b.push(plate(7, 0, 1, 1, 2, GRAY), plate(8, 0, 1, 1, 2, GRAY));                   // 连接板 + 前保险杠
     return b;
   }
 
@@ -375,15 +377,16 @@ window.LEGO_MODELS = (function () {
   // ---------- 蒸汽小火车（车头朝 +x） ----------
   function train() {
     const b = [];
-    for (const [x, z] of [[1, 0], [1, 3], [6, 0], [6, 3]]) for (const y of [0, 1, 2]) b.push(tire(x, y, z, BLACK)); // 轮子
-    b.push(brick(0, 3, 0, 4, 4, RED), brick(4, 3, 0, 4, 4, RED));                   // 车架
-    b.push(brick(0, 6, 0, 2, 4, BLUE));                                            // 驾驶室
-    b.push(brick(0, 9, 0, 1, 4, BLUE), brick(1, 9, 0, 1, 4, LBLUE));               // 驾驶室上层，前面是窗
-    b.push(plate(0, 12, 0, 2, 4, DGRAY));                                          // 驾驶室顶
-    b.push(brick(2, 6, 0, 2, 4, GREEN), brick(4, 6, 0, 2, 4, GREEN));              // 锅炉
-    b.push(slope(6, 6, 0, 1, 2, RED, 0), slope(6, 6, 2, 1, 2, RED, 0));            // 车头
-    for (let x = 2; x <= 4; x++) for (const z of [1, 2]) b.push(round(x, 9, z, GREEN)); // 锅炉顶是圆的
-    for (const y of [9, 12]) for (const z of [1, 2]) b.push(round(5, y, z, DGRAY)); // 烟囱
+    for (const [x, z] of [[1, -1], [1, 4], [5, -1], [5, 4]]) b.push(wheel(x, z));         // 四个立着的车轮，伸出车架两侧
+    for (const x of [1, 5]) b.push(brick(x, 0, 0, 2, 4, DGRAY), plate(x, 3, 0, 2, 4, DGRAY), plate(x, 4, 0, 2, 4, DGRAY)); // 车轴：连接左右车轮，上面架车架
+    b.push(brick(0, 5, 0, 4, 4, RED), brick(4, 5, 0, 4, 4, RED));                   // 车架（架在车轴上）
+    b.push(brick(0, 8, 0, 2, 4, BLUE));                                            // 驾驶室
+    b.push(brick(0, 11, 0, 1, 4, BLUE), brick(1, 11, 0, 1, 4, LBLUE));               // 驾驶室上层，前面是窗
+    b.push(plate(0, 14, 0, 2, 4, DGRAY));                                          // 驾驶室顶
+    b.push(brick(2, 8, 0, 2, 4, GREEN), brick(4, 8, 0, 2, 4, GREEN));              // 锅炉
+    b.push(slope(6, 8, 0, 1, 2, RED, 0), slope(6, 8, 2, 1, 2, RED, 0));            // 车头
+    for (let x = 2; x <= 4; x++) for (const z of [1, 2]) b.push(round(x, 11, z, GREEN)); // 锅炉顶是圆的
+    for (const y of [11, 14]) for (const z of [1, 2]) b.push(round(5, y, z, DGRAY)); // 烟囱
     return b;
   }
 

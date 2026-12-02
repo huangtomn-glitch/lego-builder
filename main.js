@@ -20,18 +20,32 @@
     { name: '奶白', hex: 0xf6d7b0 }, { name: '深红', hex: 0x7b2e2e }, { name: '草绿', hex: 0x4b9f4a },
     { name: '浅黄', hex: 0xfbe89a }, { name: '银灰', hex: 0xcfd4d6 },
   ];
-  const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1]];
+  // 零件尺寸（w × d，短边在前）。UNIQUE 是不重复的规格；最后 3 项是 [2,4]/[1,2]/[1,4] 转了 90° 的摆法，
+  // 只对"方向有意义"的零件（斜面/滑梯/轨道/拱门）才是另一种零件 —— 砖和板会自己按朝向旋转，用不到它们
+  const SIZES_UNIQUE = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [1, 8], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [2, 10],
+    [4, 4], [4, 6], [4, 8], [4, 10], [6, 6], [6, 8], [8, 8]];
+  const SIZES = [...SIZES_UNIQUE, [4, 2], [2, 1], [4, 1]];
   // 零件种类：dirs=2 左右翻转，dirs=4 四个朝向；fixed 固定尺寸；minLen 长边至少几格；dyn 是会动的东西
   const SHAPES = [
     { id: 'brick', name: '砖', h: 3, dirs: 2 },
     { id: 'plate', name: '板', h: 1, dirs: 2 },
+    { id: 'tile', name: '光面板', h: 1, dirs: 2 },     // 表面没有凸点的薄板
     { id: 'slope', name: '斜面', h: 3, dirs: 4 },
     { id: 'slide', name: '滑梯', h: 3, dirs: 4, minLen: 2, size: 7 },   // 默认 2x4
     { id: 'track', name: '轨道', h: 1, dirs: 4, minLen: 2, size: 15 },
     { id: 'arch', name: '拱门', h: 3, dirs: 4, size: 14 },
     { id: 'round', name: '圆砖', h: 3, dirs: 1, size: 0 },
     { id: 'roundplate', name: '圆板', h: 1, dirs: 1, size: 0 },
-    { id: 'tire', name: '轮胎', h: 1, dirs: 1, size: 0 },
+    { id: 'wheel', name: '车轮', h: 5, dirs: 4, size: 1 },                   // 立着的车轮：黑色轮胎 + 灰色轮毂，2x1 占地、2 格高
+    // ---- 仿乐高的成品零件（固定尺寸；窗户/门/小树/小花/小人是多颜色的，不跟随所选颜色）----
+    { id: 'curved', name: '圆弧斜面', h: 3, dirs: 4, minLen: 1, size: 7 },   // 顶面是弧形的斜面，做流线型的车头、屋顶
+    { id: 'stairs', name: '台阶', h: 6, dirs: 4, size: 5 },                 // 2 级台阶，2x2
+    { id: 'window', name: '窗户', h: 6, dirs: 4, size: 0 },                 // 1 格宽 2 块砖高，带浅蓝色玻璃
+    { id: 'door', name: '门', h: 9, dirs: 4, size: 0 },                     // 1 格宽 3 块砖高，门框 + 棕色门板 + 上方玻璃
+    { id: 'ladder', name: '梯子', h: 12, dirs: 4, size: 0 },                // 4 块砖高
+    { id: 'tree', name: '小树', h: 9, dirs: 1, size: 5 },                   // 2x2，棕色树干 + 绿色树冠
+    { id: 'flower', name: '小花', h: 3, dirs: 1, size: 0 },
+    { id: 'minifig', name: '小人', h: 12, dirs: 4, size: 0 },               // 4 块砖高
     { id: 'ball', name: '球', dyn: true },
     { id: 'car', name: '小车', dyn: true },
   ];
@@ -195,11 +209,15 @@
   // ---------- 零件几何（按 种类|尺寸|厚度|朝向 缓存，合并成一个 BufferGeometry） ----------
   function mergeParts(parts) {
     const pos = [], nor = [], idx = [];
+    // 多颜色零件：子部件可以带 color 属性（顶点色），没带的按白色处理（= 用零件本身的颜色）
+    const painted = parts.some(p => p.attributes.color);
+    const col = [];
     let base = 0;
     parts.forEach(p => {
-      const pa = p.attributes.position.array, na = p.attributes.normal.array;
+      const pa = p.attributes.position.array, na = p.attributes.normal.array, ca = painted && p.attributes.color ? p.attributes.color.array : null;
       for (let i = 0; i < pa.length; i++) { pos.push(pa[i]); nor.push(na[i]); }
       const n = p.attributes.position.count;
+      if (painted) for (let i = 0; i < n; i++) { col.push(ca ? ca[i * 3] : 1, ca ? ca[i * 3 + 1] : 1, ca ? ca[i * 3 + 2] : 1); }
       if (p.index) { const ia = p.index.array; for (let i = 0; i < ia.length; i++) idx.push(ia[i] + base); }
       else for (let i = 0; i < n; i++) idx.push(i + base);
       base += n;
@@ -207,6 +225,7 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (painted) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
     g.computeBoundingSphere();
     return g;
@@ -220,15 +239,29 @@
     const parts = [];
     const alongX = dir % 2 === 0;                 // 斜面/滑梯/轨道/拱门 的"长度"方向
     const L = alongX ? w : d, W = alongX ? d : w;
-    if (shape === 'brick' || shape === 'plate') {
+    // 小工具：盒子 / 圆柱（已平移到位）、给子部件上色（多颜色零件）、整体按朝向旋转
+    const box = (bw, bh, bd, x, y, z) => { const g = new THREE.BoxGeometry(bw, bh, bd); g.translate(x, y, z); return g; };
+    const cyl = (r, h, x, y, z) => { const g = new THREE.CylinderGeometry(r, r, h, 24); g.translate(x, y, z); return g; };
+    const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    const turn = () => parts.forEach(p => p.rotateY(-dir * Math.PI / 2));
+    if (shape === 'brick' || shape === 'plate' || shape === 'tile') {
       const body = new THREE.BoxGeometry(w - GAP, H - GAP, d - GAP);
       body.translate(0, H / 2, 0);
       parts.push(body);
-      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) parts.push(studPart(i - (w - 1) / 2, H + 0.09 - GAP / 2, j - (d - 1) / 2));
+      if (shape !== 'tile') for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) parts.push(studPart(i - (w - 1) / 2, H + 0.09 - GAP / 2, j - (d - 1) / 2));
     } else if (shape === 'round' || shape === 'roundplate') {
       const c = new THREE.CylinderGeometry(0.46, 0.46, H - GAP, 24);
       c.translate(0, H / 2, 0);
       parts.push(c, studPart(0, H + 0.09 - GAP / 2, 0));
+    } else if (shape === 'wheel') {
+      // 车轮：轮胎轴向沿 x、直径沿 z（长边），再按朝向整体旋转。
+      // 直径 = 占位长边，高度占 5 个板厚(2.0)，正好把车轮包在自己的格子里，上面可以继续放车身
+      const dia = W - 0.06, thick = Math.max(0.4, Math.min(L, 1.2) - 0.3), y0 = dia / 2;
+      const axle = (r, t, seg) => { const g = new THREE.CylinderGeometry(r, r, t, seg); g.rotateZ(Math.PI / 2); g.translate(0, y0, 0); return g; };
+      parts.push(paint(axle(dia / 2, thick, 36), 0x1b1b1b));                 // 黑色轮胎
+      parts.push(paint(axle(dia / 2 * 0.58, thick + 0.06, 24), 0xcfd4d6));   // 灰色轮毂
+      parts.push(paint(axle(0.16, thick + 0.16, 12), 0xf5cd2f));             // 黄色轴心
+      turn();
     } else if (shape === 'tire') {
       const t = new THREE.TorusGeometry(0.3, 0.17, 10, 24);
       t.rotateX(Math.PI / 2);
@@ -247,14 +280,17 @@
       // 滑道从零件一端(x=-L/2)的顶面降到另一端(x=+L/2)的底面，必须落在零件自己的占位范围内
       // （物理计算 pieceSurface 就是按这个位置算的；以前这里整体偏了 L/2，滑道伸出零件外悬空）
       const drop = H - 0.2, ang = Math.atan2(drop, L), len = Math.hypot(L, drop);
-      const ramp = new THREE.BoxGeometry(len, 0.25, W - GAP);
-      ramp.rotateZ(-ang); ramp.translate(0, (H + 0.2) / 2 - 0.125, 0);
-      parts.push(ramp);
+      // U 形滑道：有厚度的底板 + 两侧挡板 + 顶端一小段平台（球/小车先落稳再往下滑）
+      const onRamp = (g) => { g.rotateZ(-ang); g.translate(0, (H + 0.2) / 2 - 0.11, 0); return g; };
+      parts.push(onRamp(new THREE.BoxGeometry(len, 0.22, W - GAP)));
       for (const s of [-1, 1]) {
-        const rail = new THREE.BoxGeometry(len, 0.22, 0.12);
-        rail.rotateZ(-ang); rail.translate(0, (H + 0.2) / 2 + 0.1, s * (W / 2 - 0.06));
-        parts.push(rail);
+        const wall = new THREE.BoxGeometry(len, 0.5, 0.2);
+        wall.translate(0, 0.3, s * (W / 2 - 0.1));
+        parts.push(onRamp(wall));
       }
+      const lip = new THREE.BoxGeometry(0.5, 0.22, W - GAP);
+      lip.translate(-L / 2 + 0.25, H - 0.11, 0);
+      parts.push(lip);
       // 朝向为奇数时零件的"长度"在 z 方向：和斜面一样绕 y 轴转 90°
       if (dir % 2 === 1) for (const p of parts) p.rotateY(-dir * Math.PI / 2);
     } else if (shape === 'track') {
@@ -271,6 +307,66 @@
       g.translate(-L / 2 + GAP / 2, 0, -(W - GAP) / 2);
       g.rotateY(-dir * Math.PI / 2);
       parts.push(g);
+    } else if (shape === 'curved') {
+      // 圆弧斜面：侧面是四分之一椭圆（顶端竖直、底端水平），顶面圆滑
+      const shp = new THREE.Shape();
+      shp.moveTo(-L / 2, 0); shp.lineTo(L / 2 - GAP, 0);
+      for (let i = 0; i <= 10; i++) { const t = (1 - i / 10) * Math.PI / 2; shp.lineTo(-L / 2 + L * (1 - Math.cos(t)), (H - GAP) * Math.cos(t)); }
+      shp.closePath();
+      const g = new THREE.ExtrudeGeometry(shp, { depth: W - GAP, bevelEnabled: false });
+      g.translate(0, 0, -(W - GAP) / 2);
+      parts.push(g);
+      turn();
+    } else if (shape === 'stairs') {
+      // 2 级台阶：靠 -x 的一级有 2 块砖高，靠 +x 的一级有 1 块砖高
+      const half = L / 2;
+      parts.push(box(half - GAP / 2, H - GAP, W - GAP, -half / 2 - GAP / 4, (H - GAP) / 2, 0));
+      parts.push(box(half - GAP / 2, H / 2 - GAP, W - GAP, half / 2 + GAP / 4, (H / 2 - GAP) / 2, 0));
+      turn();
+    } else if (shape === 'window' || shape === 'door') {
+      const t = 0.18, ow = L - GAP, oh = H - GAP;
+      const WHITE = 0xf4f4f4, GLASS = 0xbfe6f7, BROWN = 0x7b3a1a;
+      const bar = (bw, bh, bd, x, y, hex) => parts.push(paint(box(bw, bh, bd, x, y, 0), hex));
+      bar(t, oh, 0.5, -ow / 2 + t / 2, oh / 2, WHITE);                 // 左右门/窗框
+      bar(t, oh, 0.5, ow / 2 - t / 2, oh / 2, WHITE);
+      bar(ow - 2 * t, t, 0.5, 0, oh - t / 2, WHITE);                   // 上下横框
+      bar(ow - 2 * t, t, 0.5, 0, t / 2, WHITE);
+      if (shape === 'window') {
+        bar(ow - 2 * t, 0.1, 0.5, 0, oh / 2, WHITE);                   // 中间横档
+        bar(ow - 2 * t, oh - 2 * t, 0.06, 0, oh / 2, GLASS);           // 玻璃
+      } else {
+        const dh = oh * 0.62;                                           // 门板占下方约 3/5
+        bar(ow - 2 * t - 0.04, dh - t, 0.22, 0, t + (dh - t) / 2, BROWN);
+        bar(ow - 2 * t, oh - dh - t, 0.06, 0, dh + (oh - dh - t) / 2, GLASS);
+        bar(0.1, 0.1, 0.1, ow / 2 - t - 0.14, dh * 0.55, 0xf5cd2f);     // 门把手
+      }
+      turn();
+    } else if (shape === 'ladder') {
+      const hh = H - GAP;
+      parts.push(box(0.14, hh, 0.24, -0.3, hh / 2, 0), box(0.14, hh, 0.24, 0.3, hh / 2, 0));   // 两根立杆
+      for (let y = 0.4; y < hh; y += 0.7) parts.push(box(0.46, 0.1, 0.12, 0, y, 0));          // 横档
+      turn();
+    } else if (shape === 'tree') {
+      parts.push(paint(cyl(0.3, 1.3, 0, 0.65, 0), 0x7b3f1d));                                   // 树干
+      parts.push(paint(cyl(0.95, 0.9, 0, 1.5, 0), 0x2f8f3e));                                   // 树冠（三层）
+      parts.push(paint(cyl(0.7, 0.85, 0, 2.375, 0), 0x37a347));
+      parts.push(paint(cyl(0.42, 0.7, 0, 3.15, 0), 0x3fb350));
+    } else if (shape === 'flower') {
+      parts.push(paint(cyl(0.08, 0.7, 0, 0.35, 0), 0x2f8f3e));                                   // 茎
+      parts.push(paint(cyl(0.42, 0.16, 0, 0.78, 0), 0xe8467c));                                  // 花瓣
+      parts.push(paint(cyl(0.18, 0.2, 0, 0.96, 0), 0xf5cd2f));                                   // 花心
+    } else if (shape === 'minifig') {
+      const B = 0x1e5aa8, R = 0xd01012, Y = 0xf5cd2f, S = 0x5c3a21;
+      for (const x of [-0.2, 0.2]) parts.push(paint(box(0.36, 0.8, 0.5, x, 0.4, 0), B));          // 腿
+      parts.push(paint(box(0.78, 0.22, 0.5, 0, 0.91, 0), B));                                      // 腰
+      parts.push(paint(box(0.78, 0.62, 0.5, 0, 1.33, 0), R));                                      // 身体
+      for (const x of [-0.49, 0.49]) {
+        parts.push(paint(box(0.2, 0.56, 0.44, x, 1.33, 0), R));                                    // 手臂
+        parts.push(paint(box(0.16, 0.16, 0.3, x, 0.98, 0), Y));                                    // 手
+      }
+      parts.push(paint(cyl(0.3, 0.5, 0, 1.89, 0), Y));                                             // 头
+      parts.push(paint(cyl(0.32, 0.16, 0, 2.2, 0), S));                                            // 头发
+      turn();
     }
     const geo = mergeParts(parts);
     geoCache.set(gk, geo);
@@ -281,8 +377,11 @@
     if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.05 }));
     return matCache.get(hex);
   }
-  function meshOf(b, mat) {
-    const m = new THREE.Mesh(pieceGeometry(pieceId(b), b.w, b.d, b.h, b.dir || 0), mat);
+  // 多颜色零件（窗户、门、小树、小花、小人）用的材质：颜色画在几何体的顶点上，材质本身是白色
+  const paintedMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05 });
+  function meshOf(b, mat, allowPaint) {
+    const geo = pieceGeometry(pieceId(b), b.w, b.d, b.h, b.dir || 0);
+    const m = new THREE.Mesh(geo, allowPaint && geo.attributes.color ? paintedMaterial : mat);   // 预览/高亮块仍用传入的半透明材质
     m.position.set(b.x + b.w / 2, b.y * PLATE_H, b.z + b.d / 2);
     return m;
   }
@@ -296,7 +395,7 @@
   function syncBrickMeshes() {
     brickGroup.clear();
     state.bricks.forEach((b, i) => {
-      const m = meshOf(b, brickMaterial(b.color));
+      const m = meshOf(b, brickMaterial(b.color), true);
       m.castShadow = true;
       m.receiveShadow = true;
       m.userData.index = i;
@@ -341,7 +440,7 @@
   function pieceSurface(b, x, z) {
     const base = b.y * PLATE_H;
     const id = pieceId(b);
-    if (id === 'slope' || id === 'slide') {
+    if (id === 'slope' || id === 'slide' || id === 'curved') {
       const dir = b.dir || 0, alongX = dir % 2 === 0;
       const L = alongX ? b.w : b.d, t = alongX ? (x - b.x) / b.w : (z - b.z) / b.d;
       const prog = dir === 0 || dir === 1 ? t : 1 - t;
@@ -688,9 +787,12 @@
     renderPalette(); renderSizes(); renderShapes();
   }
   const SHAPE_HINT = {
-    brick: '点底板放下', plate: '薄板，砖的三分之一厚', slope: '按 R 或"转向"换方向，箭头=往下斜的那边',
+    brick: '点底板放下', plate: '薄板，砖的三分之一厚', tile: '表面没有凸点的薄板，做地板、桌面、屋顶', slope: '按 R 或"转向"换方向，箭头=往下斜的那边',
     slide: '小球/小车会顺着滑下去', track: '铺在地上，上面放火车', arch: '下面有洞可以穿过',
-    round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 薄片', tire: '固定 1x1，叠起来当轮子',
+    round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 薄片', wheel: '立着的车轮：黑色轮胎 + 灰色轮毂；按 R 换朝向，让轮子对准要滚的方向',
+    curved: '顶面圆滑的斜面，按 R 换朝向；适合做流线型的车头、屋顶', stairs: '2x2 的两级台阶，按 R 换朝向（高的一边在箭头尾部）',
+    window: '固定 1 格宽、2 块砖高；按 R 转方向；白色窗框不跟随所选颜色', door: '固定 1 格宽、3 块砖高；按 R 转方向',
+    ladder: '4 块砖高的梯子，按 R 转方向', tree: '固定 2x2；棕色树干、绿色树冠', flower: '固定 1x1 的小花', minifig: '4 块砖高的小人，按 R 转方向',
     ball: '点底板放出来，会往下滚', car: '点一下放出来，会沿斜面滑',
   };
   function selectShape(i) {
@@ -911,15 +1013,23 @@
     const el = $('sizes');
     el.innerHTML = '';
     const sh = shape();
+    // 砖/板/光面板：只列不重复的规格（横竖靠"旋转"切换）；当前选中的若是转了 90° 的那一项，换成等价的常规项
+    if (sh.dirs !== 4 && state.sizeIdx >= SIZES_UNIQUE.length) {
+      const want = looseSize(...SIZES[state.sizeIdx]);
+      state.sizeIdx = SIZES_UNIQUE.findIndex(([w, d]) => looseSize(w, d) === want);
+      state.sizeIdx = Math.max(0, state.sizeIdx);
+    }
+    const list = sh.dirs === 4 ? SIZES.map((_, i) => i) : SIZES_UNIQUE.map((_, i) => i);
     const [cw, cd] = currentSize();
-    SIZES.forEach(([w, d], i) => {
+    for (const i of list) {
+      const [w, d] = SIZES[i];
       const b = document.createElement('div');
       const active = i === state.sizeIdx;
       b.className = 'size' + (active ? ' active' : '');
-      b.textContent = active && sh.dirs === 4 ? cw + 'x' + cd : looseSize(w, d);   // 砖/板不分横竖，统一写短边在前
+      b.textContent = sh.dirs === 4 ? (active ? cw + 'x' + cd : w + 'x' + d) : looseSize(w, d);   // 砖/板不分横竖，统一写短边在前；有方向的零件按实际 w×d 写（2x4 和 4x2 是两种）
       b.onclick = () => { if (sh.dyn || sh.size !== undefined) return; state.sizeIdx = i; state.dir = 0; renderSizes(); afterManualSelect(); };
       el.appendChild(b);
-    });
+    }
     el.classList.toggle('disabled', !!(sh.dyn || sh.size !== undefined));
     $('btn-rotate').textContent = sh.dirs === 4 ? T('转向 ') + DIR_ARROW[state.dir] + ' (R)' : (sh.dirs === 1 || sh.dyn) ? T('— 不用转 —') : T('旋转 (R)');
   }
