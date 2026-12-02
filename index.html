@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>乐高积木 搭建工坊</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -98,6 +98,43 @@
   #toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: rgba(27,27,27,.85); color: #fff;
     padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; }
   #toast.show { opacity: 1; }
+
+  /* ---------- 手机 / 触屏布局 ---------- */
+  /* 画布上的触摸全部交给游戏处理，不让浏览器拿去做页面滚动 / 双击放大 */
+  canvas { touch-action: none; }
+  button, .tab, .swatch, .size, .card, .bcolor, .part { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #toolbar, #helpMobile { display: none; }
+  @media (max-width: 860px), (pointer: coarse) {
+    /* 左侧面板 → 底部抽屉：默认收到底下，点工具栏「零件」才滑出来，不挡画面 */
+    #ui { top: auto; bottom: calc(62px + env(safe-area-inset-bottom)); left: 8px; right: 8px; padding: 0; display: block; }
+    #left { position: fixed; left: 8px; right: 8px; bottom: calc(62px + env(safe-area-inset-bottom)); width: auto; max-height: 58vh;
+      overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(255,255,255,0.97);
+      transform: translateY(calc(100% + 90px)); transition: transform .22s ease; }
+    body.drawer-open #left { transform: translateY(0); }
+    #right, #btn-lang, body.guided #btn-del { display: none; }
+    #helpMobile { display: block; margin-top: 8px; font-size: 12px; color: #666; line-height: 1.6; }
+    /* z-index 5：低于弹窗遮罩层(10)，弹窗打开时工具栏退到遮罩下面，不压住弹窗的按钮 */
+    #toolbar { display: flex; position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); gap: 6px; z-index: 5; }
+    #toolbar button { flex: 1; padding: 12px 4px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+    #toolbar button.on { background: #c4281b; }
+    body.baby #toolbar { display: none; }
+    /* 手指比鼠标粗：把可点的目标放大 */
+    .swatch { width: 34px; height: 34px; }
+    .size, .tab { padding: 9px 6px; font-size: 13px; }
+    .part { padding: 9px 10px; font-size: 13px; }
+    #stepPanel button, .modal button, #babyPanel button { padding: 10px 12px; font-size: 13px; }
+    /* 固定像素宽度的面板 / 弹窗 → 跟随屏幕宽度 */
+    #stepPanel { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; transform: none; max-height: 38vh; overflow-y: auto; }
+    .modal, #result .panel, #babyDone .panel, #confirmBox .panel { width: calc(100vw - 16px); }
+    #result .panel { max-width: none; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+    /* 弹窗里的最后一行按钮（取消）固定在弹窗底部，不用把卡片列表滚到底 */
+    .modal > .btns { position: sticky; bottom: -12px; z-index: 1; background: #fff; padding: 8px 14px 10px; margin: 6px -14px -12px; }
+    #babyPanel { top: calc(8px + env(safe-area-inset-top)); width: calc(100vw - 16px); }
+    #babyColors { flex-wrap: wrap; gap: 10px; }
+    .bcolor { width: 48px; height: 48px; }
+    #toast { bottom: calc(70px + env(safe-area-inset-bottom)); width: calc(100vw - 40px); text-align: center; }
+  }
 </style>
 </head>
 <body>
@@ -123,6 +160,12 @@
       <button id="btn-save">保存</button>
       <button id="btn-load">读取</button>
       <button id="btn-clear" class="red">清空</button>
+    </div>
+    <div id="helpMobile">
+      单指拖动 → 转视角<br />
+      双指捏合 → 缩放 · 双指拖动 → 平移<br />
+      点一下 → 放零件<br />
+      「删除」打开后，点积木把它拿掉
     </div>
     <div id="status"></div>
   </div>
@@ -227,6 +270,12 @@
   </div>
 </div>
 
+<div id="toolbar">
+  <button id="btn-drawer">零件 ▲</button>
+  <button id="btn-rotate-m" class="gray">旋转</button>
+  <button id="btn-del" class="gray">删除</button>
+  <button id="btn-undo-m" class="gray">撤销</button>
+</div>
 <button id="btn-lang" class="lang-toggle" style="position:fixed;right:16px;bottom:16px;z-index:25;background:#5b6770;font-size:14px;padding:8px 14px">EN</button>
 <div id="toast"></div>
 

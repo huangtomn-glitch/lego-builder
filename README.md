@@ -21,6 +21,8 @@ Three modes (中文 / EN toggle at the bottom-right):
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
 
+**Phone / tablet (touch):** one-finger drag = orbit · pinch = zoom · two-finger drag = pan · tap = place. The parts palette lives in a bottom drawer (tap **零件 ▲**); **删除** turns on erase mode (tap a brick to remove it), **撤销** = undo.
+
 Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translations), `tools/check-models.js` (no floating / overlapping pieces check).
 
 ---
@@ -54,6 +56,20 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 小球/小车只是简单物理：没有零件间碰撞以外的效果，球滚到平地会慢慢停住。
 想试：加载「滑梯乐园」模型后点"退出"回到自由模式，选"球"点在滑梯顶上。
+
+## 手机 / 平板上玩
+
+屏幕宽度 ≤ 860px 或是触屏设备时自动切换成手机布局：左侧面板收进底部抽屉，不再挡住画面。
+
+| 操作 | 功能 |
+|---|---|
+| 底部「零件 ▲」 | 打开 / 收起抽屉（模式切换、颜色、尺寸、零件、保存读取都在里面）；点一下画面也会收起 |
+| 单指拖动 | 旋转视角 |
+| 双指捏合 | 缩放 |
+| 双指拖动 | 平移 |
+| 点一下画面 | 放零件（在闪烁位置上点 = 放到该步的位置） |
+| 底部「删除」 | 打开删除模式：点亮后，点一下积木就把它拿掉（代替鼠标右键） |
+| 底部「旋转」「撤销」 | 同桌面端的旋转 (R) 和撤销 (Ctrl+Z) |
 
 ## 宝宝模式（3-5 岁）
 

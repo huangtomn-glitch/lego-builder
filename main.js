@@ -68,6 +68,7 @@
   let mode = 'free';     // 'free' | 'guided'
   let guided = null;
   let baby = null;       // 宝宝模式的状态
+  let delMode = false;   // 触屏「删除」开关（代替鼠标右键删除）
 
   function cellsOf(b) {
     const out = [];
@@ -111,7 +112,17 @@
   scene.fog = new THREE.Fog(0x87ceeb, 70, 160);
 
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 500);
-  const cam = { theta: Math.PI / 4, phi: Math.PI / 3.6, r: 36, target: new THREE.Vector3(0, 6, 0) };
+  // 竖屏（手机）时水平视野只有竖屏比例那么宽，同样距离下模型会被左右裁掉。
+  // 这里不把镜头拉远（远了会被雾遮住），而是按比例加大竖直视角，保住水平视野。
+  function fitFov() {
+    const a = camera.aspect;
+    camera.fov = a >= 1 ? 50 : Math.min(95, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / Math.pow(a, 0.85))));
+    camera.updateProjectionMatrix();
+  }
+  fitFov();
+  // 竖屏时底板近端两角快贴到屏幕边了，初始镜头稍微拉远一点
+  const FREE_R = camera.aspect < 1 ? 42 : 36;
+  const cam = { theta: Math.PI / 4, phi: Math.PI / 3.6, r: FREE_R, target: new THREE.Vector3(0, 6, 0) };
   function updateCamera() {
     cam.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, cam.phi));
     cam.r = Math.max(5, Math.min(100, cam.r));
@@ -123,7 +134,7 @@
     camera.lookAt(cam.target);
     camera.updateMatrixWorld(true);
   }
-  function frameFree() { cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6; cam.r = 36; cam.target.set(0, 6, 0); updateCamera(); }
+  function frameFree() { cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6; cam.r = FREE_R; cam.target.set(0, 6, 0); updateCamera(); }
   function frameBricks(bricks) {
     const xs = bricks.map(b => [b.x, b.x + b.w]), zs = bricks.map(b => [b.z, b.z + b.d]);
     const maxY = Math.max(...bricks.map(b => (b.y + b.h) * PLATE_H));
@@ -938,6 +949,18 @@
   $('btn-models').onclick = openPicker;
   $('btn-rotate').onclick = rotate;
   $('btn-undo').onclick = undo;
+  // 触屏底部工具栏（桌面端不显示）
+  $('btn-drawer').onclick = () => {
+    const open = document.body.classList.toggle('drawer-open');
+    $('btn-drawer').classList.toggle('on', open);
+  };
+  $('btn-rotate-m').onclick = rotate;
+  $('btn-undo-m').onclick = undo;
+  $('btn-del').onclick = () => {
+    delMode = !delMode;
+    $('btn-del').classList.toggle('on', delMode);
+    toast(delMode ? T('删除模式：点一下积木把它拿掉') : T('删除模式已关闭'));
+  };
   $('btn-demo').onclick = buildDemo;
   $('btn-save').onclick = save;
   $('btn-load').onclick = load;
@@ -953,8 +976,43 @@
   const dom = renderer.domElement;
   const lastMouse = { x: 0, y: 0 };
   let dragging = false, panning = false, moved = 0, lx = 0, ly = 0;
+  // 触屏：要同时跟踪每根手指，才能区分"单指拖动"和"双指捏合 / 平移"
+  const touches = new Map();
+  let pinch = null;
+  const closeDrawer = () => { document.body.classList.remove('drawer-open'); $('btn-drawer').classList.remove('on'); };
+  function panBy(dx, dy) {
+    const s = cam.r * 0.0025;
+    const fx = Math.cos(cam.theta), fz = -Math.sin(cam.theta);
+    cam.target.x -= (dx * fz + dy * fx) * s;
+    cam.target.z -= (dx * fx + dy * fz) * s;
+  }
+  // 双指手势结束（或只剩一根手指）：之后这根手指抬起不再当成"点击放零件"
+  function endTouch(e) {
+    touches.delete(e.pointerId);
+    if (pinch) {
+      if (touches.size < 2) pinch = null;
+      dragging = false; panning = false; moved = 999;
+      hover = null; updateHoverVisual();
+      return true;
+    }
+    return false;
+  }
 
   dom.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      closeDrawer();
+      if (touches.size >= 2) {
+        // 第二根手指落下：取消单指的拖动 / 点击，改做双指手势
+        dragging = false; panning = false; moved = 999;
+        hover = null; updateHoverVisual();
+        const [a, b] = [...touches.values()];
+        pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+        return;
+      }
+      dragging = true; panning = false; moved = 0; lx = e.clientX; ly = e.clientY;
+      return;
+    }
     if (e.button === 0) {
       dragging = true; panning = e.shiftKey; moved = 0; lx = e.clientX; ly = e.clientY;
     } else if (e.button === 2) {
@@ -964,16 +1022,23 @@
   });
   dom.addEventListener('pointermove', (e) => {
     lastMouse.x = e.clientX; lastMouse.y = e.clientY;
+    if (e.pointerType === 'touch' && touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size >= 2) {
+      // 双指：两指间距变化 = 缩放，两指中点移动 = 平移
+      const [a, b] = [...touches.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      cam.r *= pinch.dist / dist;
+      panBy(mx - pinch.mx, my - pinch.my);
+      pinch = { dist, mx, my };
+      updateCamera();
+      return;
+    }
     if (dragging) {
       const dx = e.clientX - lx, dy = e.clientY - ly;
       moved += Math.abs(dx) + Math.abs(dy);
       lx = e.clientX; ly = e.clientY;
-      if (panning) {
-        const s = cam.r * 0.0025;
-        const fx = Math.cos(cam.theta), fz = -Math.sin(cam.theta);
-        cam.target.x -= (dx * fz + dy * fx) * s;
-        cam.target.z -= (dx * fx + dy * fz) * s;
-      } else {
+      if (panning) panBy(dx, dy);
+      else {
         cam.theta -= dx * 0.008;
         cam.phi -= dy * 0.006;
       }
@@ -986,9 +1051,16 @@
     updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch' && endTouch(e)) return;
     // 松开鼠标时按当前位置重新取一次目标：鼠标没动过（上一次放完后 hover 被清空）也要能放下
     if (e.button === 0 && dragging && !panning && moved < 14) {
       lastMouse.x = e.clientX; lastMouse.y = e.clientY;
+      // 触屏删除模式：点一下 = 拿掉这块积木（对应桌面的右键）
+      if (e.pointerType === 'touch' && delMode) {
+        removeAt(e.clientX, e.clientY);
+        dragging = false; panning = false;
+        return;
+      }
       hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
       hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
       updateHoverVisual();
@@ -997,6 +1069,10 @@
     }
     dragging = false; panning = false;
   });
+  // 浏览器接管了这次触摸（如来电、系统手势）：按取消处理，绝不当成点击
+  dom.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch') endTouch(e); dragging = false; panning = false; });
+  // iOS Safari 自己的页面捏合缩放
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
   dom.addEventListener('pointerleave', () => { hover = null; updateHoverVisual(); });
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   dom.addEventListener('wheel', (e) => { e.preventDefault(); cam.r *= e.deltaY > 0 ? 1.1 : 0.9; updateCamera(); }, { passive: false });
@@ -1010,6 +1086,7 @@
   });
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
+    fitFov();
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });

@@ -18,6 +18,11 @@ window.LEGO_I18N = (function () {
     '选一个模型，按步骤搭出来': 'Pick a model and build it step by step', '取消': 'Cancel', '完成！': 'Done!', '再搭一个': 'Build another', '自由修改': 'Keep & edit',
     '🎨 宝宝填色': '🎨 Baby Coloring', '先点一个颜色，再点一样颜色的格子！': 'Pick a color, then tap a square of the same color!',
     '换一张画': 'Another picture', '选一张画来填颜色': 'Pick a picture to color', '太棒了！': 'Awesome!', '再来一次': 'Again', '下一张画': 'Next picture', '去自由玩': 'Free play', '确定': 'OK',
+    // 触屏工具栏 / 提示
+    '旋转': 'Rotate', '删除': 'Erase', '撤销': 'Undo',
+    '单指拖动 → 转视角': 'One-finger drag → orbit camera', '双指捏合 → 缩放 · 双指拖动 → 平移': 'Pinch → zoom · two-finger drag → pan',
+    '点一下 → 放零件': 'Tap → place a part', '「删除」打开后，点积木把它拿掉': 'With "Erase" on, tap a brick to remove it',
+    '删除模式：点一下积木把它拿掉': 'Erase mode: tap a brick to remove it', '删除模式已关闭': 'Erase mode off',
     // 颜色
     '红': 'Red', '橙': 'Orange', '黄': 'Yellow', '绿': 'Green', '蓝': 'Blue', '浅蓝': 'Light blue', '紫': 'Purple', '粉': 'Pink', '棕': 'Brown', '白': 'White',
     '黑': 'Black', '灰': 'Gray', '深灰': 'Dark gray', '米': 'Tan', '青柠': 'Lime', '深蓝': 'Navy', '深棕': 'Dark brown', '金黄': 'Golden', '深绿': 'Dark green',
