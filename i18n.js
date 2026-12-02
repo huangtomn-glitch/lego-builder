@@ -36,6 +36,13 @@ window.LEGO_I18N = (function () {
     '奶白': 'Cream', '深红': 'Dark red', '草绿': 'Grass green', '浅黄': 'Light yellow', '银灰': 'Silver',
     // 零件
     '砖': 'Brick', '板': 'Plate', '光面板': 'Smooth tile', '圆弧斜面': 'Curved slope', '台阶': 'Steps', '窗户': 'Window', '门': 'Door', '梯子': 'Ladder', '小树': 'Tree', '小花': 'Flower', '小人': 'Minifigure',
+    '跳板': 'Jumper plate', '圆锥': 'Cone', '栅栏': 'Fence', '百叶板': 'Grille tile', '旗子': 'Flag', '灌木': 'Bush', '交通锥': 'Traffic cone', '屋顶瓦': 'Roof tile', '圆光面板': 'Round tile', '把手板': 'Handle plate',
+    '1x2 薄板，中间只有 1 个凸点：能卡在两个零件的中间位置上': 'A 1x2 plate with a single stud in the middle - it lets you attach parts half a stud over',
+    '圆锥：固定 1x1，1 块砖高': 'Cone: fixed 1x1, one brick tall', '1x4 的矮栅栏，1 块砖高；按 R 转方向': 'A low 1x4 fence, one brick tall; press R to turn it',
+    '1x2 光面板，表面有几条平行的条；按 R 旋转': 'A 1x2 smooth tile with parallel ridges; press R to rotate', '旗子：固定 1x1，4 块砖高；按 R 转方向，旗面朝箭头指的那边': 'Flag: fixed 1x1, four bricks tall; press R to turn it - the cloth points the way the arrow points',
+    '灌木：固定 1x1 的绿色圆球': 'Bush: a fixed 1x1 green ball', '交通锥：固定 1x1，橙色锥体 + 白色条': 'Traffic cone: fixed 1x1, orange cone with a white band',
+    '1x2 薄板，表面是弧形；按 R 旋转': 'A 1x2 plate with a rounded top; press R to rotate', '圆光面板：固定 1x1 的圆形薄片，中间有个孔': 'Round tile: a fixed 1x1 round plate with a hole in the middle',
+    '1x2 光面板，顶上带一个把手；按 R 旋转': 'A 1x2 smooth tile with a handle on top; press R to rotate',
     '顶面圆滑的斜面，按 R 换朝向；适合做流线型的车头、屋顶': 'Slope with a rounded top; press R to turn it - good for streamlined fronts and roofs',
     '2x2 的两级台阶，按 R 换朝向（高的一边在箭头尾部）': '2x2 two-step stairs; press R to turn it',
     '固定 1 格宽、2 块砖高；按 R 转方向；白色窗框不跟随所选颜色': 'Fixed 1 stud wide, 2 bricks tall; press R to turn it; the white frame ignores the chosen colour',
