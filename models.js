@@ -528,11 +528,11 @@ window.LEGO_MODELS = (function () {
     for (const y of [8, 9, 12, 13]) b.push(plate(1, y, 1, 2, 2, LBLUE), plate(3, y, 1, 2, 2, LBLUE), plate(5, y, 1, 1, 2, LBLUE));
     for (const y of [10, 11]) b.push(plate(1, y, 1, 2, 2, LBLUE), plate(4, y, 1, 2, 2, LBLUE), plate(3, y, 1, 1, 1, LBLUE));
     b.push(roundPlate(3, 10, 2, YELLOW), roundPlate(3, 11, 2, YELLOW));             // 胸口：亮黄圆板贴在 z=2 那面
-    // 手臂：x=0 和 x=6 各 1 格宽、z=1..2，竖直叠 2 块 1x2 砖（y=8..13）贴住身体侧面；下面一根细柱从地面撑到 y=6，手用 1x1 圆板收在 y=7
+    // 手臂：x=0 和 x=6 各 1 格宽、z=1..2，从肩膀 y=8 往下垂到 y=7（不落地，这样两条手臂和两条腿之间是空的，
+    // 剪影能看出是"人形"而不是一堵墙；悬臂由 list 里的 allowCantilever 放行）
     for (const x of [0, 6]) {
-      b.push(brick(x, 0, 1, 1, 2, DGRAY), brick(x, 3, 1, 1, 2, DGRAY), plate(x, 6, 1, 1, 2, DGRAY));
-      b.push(roundPlate(x, 7, 1, YELLOW), roundPlate(x, 7, 2, YELLOW));
-      b.push(brick(x, 8, 1, 1, 2, LBLUE), brick(x, 11, 1, 1, 2, LBLUE));
+      b.push(brick(x, 5, 1, 1, 2, LBLUE), brick(x, 8, 1, 1, 2, LBLUE), brick(x, 11, 1, 1, 2, LBLUE));
+      b.push(roundPlate(x, 4, 1, YELLOW), roundPlate(x, 4, 2, YELLOW));              // 手
     }
     // 头：x=2..3、z=1..2、y=14..19（两砖高），白色
     b.push(brick(2, 14, 1, 2, 2, WHITE), brick(2, 17, 1, 2, 2, WHITE));
@@ -590,7 +590,7 @@ window.LEGO_MODELS = (function () {
     { id: 'helicopter', name: '直升机', cat: '交通', build: helicopter, diff: 3 },
     { id: 'firetruck', name: '消防车', cat: '交通', build: firetruck, diff: 3 },
     { id: 'ferriswheel', name: '摩天轮', cat: '游乐', build: ferriswheel, diff: 3, allowCantilever: true },   // 轮圈/辐条/吊舱是真正的悬臂
-    { id: 'robot', name: '机器人', cat: '科幻', build: robot, diff: 3 },
+    { id: 'robot', name: '机器人', cat: '科幻', build: robot, diff: 3, allowCantilever: true },   // 手臂是垂下来的悬臂
     { id: 'windmill', name: '风车', cat: '建筑', build: windmill, diff: 3 },
   ];
   for (const m of list) {
