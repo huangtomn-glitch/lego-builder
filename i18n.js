@@ -72,11 +72,11 @@ window.LEGO_I18N = (function () {
     '现在点一个': 'Now tap a ', '的格子！': ' square!', '先点上面一个颜色，再点格子～': 'Pick a color above first, then tap a square',
     '颜色不对哦，找一找': 'Not this color — look for ', '～': ' ~', '真棒！还剩 ': 'Great! ', '真棒': 'Great job', '太棒了！你填完啦！': 'Awesome! You finished it!', '全部填完啦！': 'All done!',
     // 分类
-    '动物': 'Animals', '自然': 'Nature', '交通': 'Vehicles', '游乐': 'Playground', '建筑': 'Buildings',
+    '动物': 'Animals', '自然': 'Nature', '交通': 'Vehicles', '游乐': 'Playground', '建筑': 'Buildings', '科幻': 'Sci-Fi',
     // 语音
     '先点一个颜色，再点一样颜色的格子': 'Pick a color, then tap a square of the same color',
   };
-  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle', sailboat: 'Sailboat', airplane: 'Airplane', train: 'Steam Train', trex: 'T-Rex', carousel: 'Carousel', lighthouse: 'Lighthouse' };
+  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle', sailboat: 'Sailboat', airplane: 'Airplane', train: 'Steam Train', trex: 'T-Rex', carousel: 'Carousel', lighthouse: 'Lighthouse', helicopter: 'Helicopter', firetruck: 'Fire Truck', ferriswheel: 'Ferris Wheel', robot: 'Robot', windmill: 'Windmill' };
   const PIC_EN = { '爱心': 'Heart', '小星星': 'Star', '小黄鸭': 'Duck', '小汽车': 'Car', '蝴蝶': 'Butterfly', '小花': 'Flower', '小鱼': 'Fish', '小房子': 'House', '笑脸': 'Smiley', '小树': 'Tree', '西瓜': 'Watermelon', '彩虹': 'Rainbow' };
 
   let lang = 'zh';
