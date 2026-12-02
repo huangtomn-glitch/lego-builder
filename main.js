@@ -239,18 +239,23 @@
       g.rotateY(-dir * Math.PI / 2);
       parts.push(g);
     } else if (shape === 'slide') {
+      // 滑道从零件一端(x=-L/2)的顶面降到另一端(x=+L/2)的底面，必须落在零件自己的占位范围内
+      // （物理计算 pieceSurface 就是按这个位置算的；以前这里整体偏了 L/2，滑道伸出零件外悬空）
       const drop = H - 0.2, ang = Math.atan2(drop, L), len = Math.hypot(L, drop);
       const ramp = new THREE.BoxGeometry(len, 0.25, W - GAP);
-      ramp.rotateZ(-ang); ramp.translate(L / 2, (H + 0.2) / 2 - 0.125, 0);
+      ramp.rotateZ(-ang); ramp.translate(0, (H + 0.2) / 2 - 0.125, 0);
       parts.push(ramp);
       for (const s of [-1, 1]) {
         const rail = new THREE.BoxGeometry(len, 0.22, 0.12);
-        rail.rotateZ(-ang); rail.translate(L / 2, (H + 0.2) / 2 + 0.1, s * (W / 2 - 0.06));
+        rail.rotateZ(-ang); rail.translate(0, (H + 0.2) / 2 + 0.1, s * (W / 2 - 0.06));
         parts.push(rail);
       }
+      // 朝向为奇数时零件的"长度"在 z 方向：和斜面一样绕 y 轴转 90°
+      if (dir % 2 === 1) for (const p of parts) p.rotateY(-dir * Math.PI / 2);
     } else if (shape === 'track') {
       for (const s of [-1, 1]) { const r = new THREE.BoxGeometry(L - GAP, 0.3, 0.18); r.translate(0, 0.15, s * 0.34); parts.push(r); }
       for (let i = 0; i < L; i++) { const t = new THREE.BoxGeometry(0.26, 0.12, W - GAP); t.translate(-L / 2 + i + 0.5, 0.06, 0); parts.push(t); }
+      if (dir % 2 === 1) for (const p of parts) p.rotateY(-dir * Math.PI / 2);
     } else if (shape === 'arch') {
       const sh = new THREE.Shape();
       sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, H - GAP); sh.lineTo(0, H - GAP); sh.closePath();
@@ -415,6 +420,7 @@
   const ghostBad = new THREE.MeshStandardMaterial({ color: 0xff3344, transparent: true, opacity: 0.45, depthWrite: false });
   const ghostFloat = new THREE.MeshStandardMaterial({ color: 0xffaa00, transparent: true, opacity: 0.45, depthWrite: false });   // 橙色 = 会悬空
   let ghost = null;
+  let carrying = null;    // 长按拿在手里的积木：{ brick, from: {x,y,z} }（见输入部分的 beginCarry）
   let hover = null;        // 自由模式：预览数据；模型模式：{slot, brick, mesh}
   let hoverValid = false;
 
@@ -437,15 +443,16 @@
     raycaster.setFromCamera(mouse, camera);
   }
 
-  function pickFree(clientX, clientY) {
+  function pickFree(clientX, clientY, tpl) {
+    // tpl：可选的"模板积木"。不传 = 用当前选中的零件；传了 = 按这块已有积木的尺寸/形状/颜色来算位置（长按移动时用）
     setRay(clientX, clientY);
     const hits = raycaster.intersectObjects([groundPlane, ...brickGroup.children], false);
     if (!hits.length) return null;
     const hit = hits[0];
     const p = hit.point.clone();
-    if (shape().dyn) return { dyn: true, x: p.x, y: p.y, z: p.z };
-    const [w, d] = currentSize();
-    const h = shape().h;
+    if (!tpl && shape().dyn) return { dyn: true, x: p.x, y: p.y, z: p.z };
+    const [w, d] = tpl ? [tpl.w, tpl.d] : currentSize();
+    const h = tpl ? tpl.h : shape().h;
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
     let y;
     if (hit.object === groundPlane) {
@@ -463,7 +470,8 @@
     let z = Math.round(p.z - d / 2);
     x = Math.max(-HALF, Math.min(HALF - w, x));
     z = Math.max(-HALF, Math.min(HALF - d, z));
-    return { x, y, z, w, d, h, ci: state.colorIdx, color: COLORS[state.colorIdx].hex, shape: shape().id, dir: state.dir };
+    return { x, y, z, w, d, h, ci: tpl ? tpl.ci : state.colorIdx, color: tpl ? tpl.color : COLORS[state.colorIdx].hex,
+      shape: tpl ? pieceId(tpl) : shape().id, dir: tpl ? (tpl.dir || 0) : state.dir };
   }
 
   function pickGuided(clientX, clientY) {
@@ -493,9 +501,11 @@
         return;
       }
       ghost = new THREE.Mesh(pieceGeometry(hover.shape, hover.w, hover.d, hover.h, hover.dir), hoverValid ? (isSupported(hover) ? ghostOk : ghostFloat) : ghostBad);
-      ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H, hover.z + hover.d / 2);
+      // 长按拿着的积木：预览略微抬高，看起来像"被拿在手里"
+      ghost.position.set(hover.x + hover.w / 2, hover.y * PLATE_H + (carrying ? 0.5 : 0), hover.z + hover.d / 2);
       scene.add(ghost);
       if (!hoverValid) setStatus(T('❌ 这里放不下（重叠或越界）'), true);
+      else if (carrying) setStatus(T('松手放到这里'));
       else if (!isSupported(hover)) setStatus(T('⚠ 这块底下是空的，会悬空'), true);
       else setStatus('');
       return;
@@ -607,6 +617,9 @@
         guided.placed.delete(a.slot);
         renderSlots(); renderStepPanel(); selectNextPart();
       }
+    } else if (a.type === 'move') {
+      // 长按移动过：这块积木还在的话，放回原来的位置
+      if (state.bricks.includes(a.brick)) Object.assign(a.brick, a.from);
     } else {
       state.bricks.splice(a.index, 0, a.brick);
     }
@@ -979,6 +992,44 @@
   // 触屏：要同时跟踪每根手指，才能区分"单指拖动"和"双指捏合 / 平移"
   const touches = new Map();
   let pinch = null;
+  // ---------- 长按拿起一块已有积木并移动（自由模式） ----------
+  let pressTimer = 0;
+  function armLongPress() { clearTimeout(pressTimer); pressTimer = setTimeout(beginCarry, 380); }
+  function beginCarry() {
+    // 手指已经拖动过 / 在平移 / 不在自由模式 / 删除模式 → 不算长按
+    if (moved > 8 || panning || carrying || mode !== 'free' || delMode) return;
+    setRay(lastMouse.x, lastMouse.y);
+    const hits = raycaster.intersectObjects(brickGroup.children, false);
+    if (!hits.length) return;                     // 按在空地上：什么都不做，之后的抬手仍按"点击放零件"处理
+    const idx = hits[0].object.userData.index, b = state.bricks[idx];
+    carrying = { brick: b, from: { x: b.x, y: b.y, z: b.z } };
+    state.bricks.splice(idx, 1);                  // 先从底板上拿起来：原位置空出来，也能用它自己的尺寸算新位置
+    rebuildCells(); syncBrickMeshes();
+    dragging = false; panning = false; moved = 999;   // 这次按压不再当成"拖动转视角"或"点击放零件"
+    updateCarry(lastMouse.x, lastMouse.y);
+    toast(T('已拿起积木，拖到新位置后松手'));
+  }
+  function updateCarry(x, y) {
+    hover = carrying ? pickFree(x, y, carrying.brick) : null;
+    hoverValid = hover ? canPlace(hover) : false;
+    updateHoverVisual();
+  }
+  function putBrickBack(b) {
+    state.bricks.push(b);
+    cellsOf(b).forEach(([x, y, z]) => state.cells.set(key(x, y, z), state.bricks.length - 1));
+  }
+  function dropCarried(cancelled) {
+    const c = carrying; carrying = null;
+    const ok = !cancelled && !!hover && hoverValid;
+    if (ok) Object.assign(c.brick, { x: hover.x, y: hover.y, z: hover.z });   // 只改位置，形状/颜色/朝向都不变
+    else Object.assign(c.brick, c.from);                                      // 放不下或被中断：回到原处
+    putBrickBack(c.brick);
+    if (ok) state.undo.push({ type: 'move', brick: c.brick, from: c.from });
+    rebuildCells(); syncBrickMeshes();
+    hover = null; updateHoverVisual();
+    if (!cancelled) toast(ok ? T('已移动') : T('这里放不下，已放回原处'));
+    dragging = false; panning = false;
+  }
   const closeDrawer = () => { document.body.classList.remove('drawer-open'); $('btn-drawer').classList.remove('on'); };
   function panBy(dx, dy) {
     const s = cam.r * 0.0025;
@@ -1036,6 +1087,7 @@
   }
 
   dom.addEventListener('pointerdown', (e) => {
+    lastMouse.x = e.clientX; lastMouse.y = e.clientY;   // 按下就记下位置：长按不移动时也要能按这个位置找积木
     if (e.pointerType === 'touch') {
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       closeDrawer();
@@ -1043,15 +1095,18 @@
         // 第二根手指落下：取消单指的拖动 / 点击，改做双指手势
         dragging = false; panning = false; moved = 999;
         hover = null; updateHoverVisual();
+        if (carrying) dropCarried(true);          // 拿着积木时又按下第二根手指：先把积木放回原处
         const [a, b] = [...touches.values()];
         pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
         return;
       }
       dragging = true; panning = false; moved = 0; lx = e.clientX; ly = e.clientY;
+      armLongPress();
       return;
     }
     if (e.button === 0) {
       dragging = true; panning = e.shiftKey; moved = 0; lx = e.clientX; ly = e.clientY;
+      if (!panning) armLongPress();
     } else if (e.button === 2) {
       removeAt(e.clientX, e.clientY);
       hover = null; updateHoverVisual();
@@ -1060,6 +1115,7 @@
   dom.addEventListener('pointermove', (e) => {
     lastMouse.x = e.clientX; lastMouse.y = e.clientY;
     if (e.pointerType === 'touch' && touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (carrying) { updateCarry(e.clientX, e.clientY); return; }     // 拿着积木：预览跟着手指走
     if (pinch && touches.size >= 2) {
       // 双指：两指间距变化 = 缩放，两指中点移动 = 平移
       const [a, b] = [...touches.values()];
@@ -1077,6 +1133,7 @@
     if (dragging) {
       const dx = e.clientX - lx, dy = e.clientY - ly;
       moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 8) clearTimeout(pressTimer);       // 手指拖起来了：不再是长按
       lx = e.clientX; ly = e.clientY;
       if (panning) panBy(dx, dy);
       else {
@@ -1092,6 +1149,9 @@
     updateHoverVisual();
   });
   dom.addEventListener('pointerup', (e) => {
+    clearTimeout(pressTimer);
+    if (e.pointerType === 'touch') touches.delete(e.pointerId);   // 先注销这根手指，下面的提前返回不能跳过它（否则下一次按下会被当成双指）
+    if (carrying) { dropCarried(false); return; }    // 拿着积木松手：放到预览的位置（放不下则回原处）
     if (e.pointerType === 'touch' && endTouch(e)) return;
     // 松开鼠标时按当前位置重新取一次目标：鼠标没动过（上一次放完后 hover 被清空）也要能放下
     if (e.button === 0 && dragging && !panning && moved < 14) {
@@ -1111,10 +1171,14 @@
     dragging = false; panning = false;
   });
   // 浏览器接管了这次触摸（如来电、系统手势）：按取消处理，绝不当成点击
-  dom.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch') endTouch(e); dragging = false; panning = false; });
+  dom.addEventListener('pointercancel', (e) => {
+    clearTimeout(pressTimer);
+    if (carrying) dropCarried(true);
+    if (e.pointerType === 'touch') endTouch(e); dragging = false; panning = false;
+  });
   // iOS Safari 自己的页面捏合缩放
   document.addEventListener('gesturestart', (e) => e.preventDefault());
-  dom.addEventListener('pointerleave', () => { hover = null; updateHoverVisual(); });
+  dom.addEventListener('pointerleave', () => { if (carrying) dropCarried(true); hover = null; updateHoverVisual(); });
   dom.addEventListener('contextmenu', (e) => e.preventDefault());
   dom.addEventListener('wheel', (e) => { e.preventDefault(); cam.r *= e.deltaY > 0 ? 1.1 : 0.9; updateCamera(); }, { passive: false });
 

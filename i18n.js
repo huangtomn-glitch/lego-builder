@@ -23,6 +23,11 @@ window.LEGO_I18N = (function () {
     '单指拖动 → 转视角': 'One-finger drag → orbit camera', '双指捏合 → 缩放 · 双指拖动 → 平移': 'Pinch → zoom · two-finger drag → pan',
     '点一下 → 放零件': 'Tap → place a part', '「删除」打开后，点积木把它拿掉': 'With "Erase" on, tap a brick to remove it',
     '删除模式：点一下积木把它拿掉': 'Erase mode: tap a brick to remove it', '删除模式已关闭': 'Erase mode off',
+    // 长按移动
+    '已拿起积木，拖到新位置后松手': 'Brick picked up - drag it to a new spot and let go', '松手放到这里': 'Let go to place it here',
+    '已移动': 'Moved', '这里放不下，已放回原处': 'No room here - put back where it was',
+    '按住一块积木不松手': 'Press and hold a brick', '：拿起来移动，松手放下': ': pick it up and move it, let go to place',
+    '拿起来移动，松手放下': 'to pick it up and move it, let go to place',
     // 颜色
     '红': 'Red', '橙': 'Orange', '黄': 'Yellow', '绿': 'Green', '蓝': 'Blue', '浅蓝': 'Light blue', '紫': 'Purple', '粉': 'Pink', '棕': 'Brown', '白': 'White',
     '黑': 'Black', '灰': 'Gray', '深灰': 'Dark gray', '米': 'Tan', '青柠': 'Lime', '深蓝': 'Navy', '深棕': 'Dark brown', '金黄': 'Golden', '深绿': 'Dark green',
