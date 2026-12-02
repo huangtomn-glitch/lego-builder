@@ -462,7 +462,8 @@ window.LEGO_MODELS = (function () {
     // 引擎盖（斜面）+ 前灯 + 保险杠
     b.push(slope(11, 8, 0, 1, 4, RED, 0));
     b.push(roundPlate(11, 11, 0, YELLOW), roundPlate(11, 11, 3, YELLOW));
-    b.push(plate(12, 0, 0, 1, 4, GRAY), plate(-1, 0, 0, 1, 4, GRAY));
+    b.push(brick(12, 0, 0, 1, 4, GRAY), plate(12, 3, 0, 1, 4, GRAY), plate(11, 4, 0, 2, 4, GRAY)); // 前保险杠：最上层横跨到车架下面
+    b.push(brick(-1, 0, 0, 1, 4, GRAY), plate(-1, 3, 0, 1, 4, GRAY), plate(-1, 4, 0, 2, 4, GRAY)); // 后保险杠：最上层横跨到车架下面
     return b;
   }
 
