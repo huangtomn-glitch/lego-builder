@@ -466,75 +466,78 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 摩天轮（轮面在 z=1 这一层的竖直平面内：空心圆环 + 轮毂辐条，两侧 A 形支架在 z=0 和 z=2） ----------
+  // ---------- 摩天轮（从 +z 看是一条细竖直圆环：轮子只在 z=0 这一层，圆心 (0,12)、半径 6；两侧阶梯支架在 z=-1 / z=1） ----------
+  // 轮圈、辐条、吊舱都是真正的悬臂，靠两侧支架夹住轮轴固定；list 里用 allowCantilever: true 跳过"脚下必须有东西"
   function ferriswheel() {
     const b = [];
-    const CY = 12, Z = 1;                                      // 轮心 (0,12)，轮面 z=1
-    const r = (x, y, ci) => b.push(round(x, y, Z, ci));         // 1x1 圆砖（3 板）
+    const CY = 12, Z = 0;                                      // 轮心 (0,12)，轮面 z=0
     const rp = (x, y, ci) => b.push(roundPlate(x, y, Z, ci));   // 1x1 圆板
-    const pl = (x, y, w, ci) => b.push(plate(x, y, Z, w, 1, ci));
-    // 两侧 A 形支架（z=0 和 z=2）：两条阶梯柱从 (±7,0) 收到轮心高度，顶部横梁托住轮轴；脚下横梁把两条柱连起来
-    for (const z of [0, 2]) {
-      b.push(plate(-7, 0, z, 6, 1, GRAY), plate(-1, 0, z, 6, 1, GRAY), plate(5, 0, z, 3, 1, GRAY));   // 底部横梁 x=-7..7
-      b.push(brick(-8, 1, z, 3, 1, DGRAY), brick(6, 1, z, 3, 1, DGRAY));         // 柱脚
-      b.push(brick(-7, 4, z, 3, 1, DGRAY), brick(5, 4, z, 3, 1, DGRAY));
-      b.push(brick(-6, 7, z, 4, 1, DGRAY), brick(3, 7, z, 4, 1, DGRAY));
-      b.push(plate(-3, 10, z, 6, 1, DGRAY), plate(3, 10, z, 1, 1, DGRAY));       // 顶部横梁 x=-3..3（两层板）
-      b.push(plate(-3, 11, z, 6, 1, DGRAY), plate(3, 11, z, 1, 1, DGRAY));
-      b.push(brick(-4, 12, z, 3, 1, DGRAY), brick(2, 12, z, 3, 1, DGRAY));       // 顶点两侧夹住轮轴
-      b.push(plate(-1, 15, z, 3, 1, DGRAY));                                     // 顶点盖板
+    const pl = (x, y, ci) => b.push(plate(x, y, Z, 1, 1, ci));  // 1x1 薄板
+    // 圆环：每 12° 取一点 (round(6cosθ), 12+round(6sinθ))；相邻两点之间补上 4 邻接的过渡格（每步只动 x 或 y 一格），
+    // 否则 12° 采样在对角方向会"跳格"（例如 (5,16)→(3,17)），整圈连不成一体。只在第一象限补，再按 (0,12) 镜像到四象限，
+    // 得到一圈 4 连通、完全对称的细环（48 格），全部 1x1 圆板
+    const ring = new Set();
+    const q1 = [];
+    for (let d = 0; d <= 90; d += 12) {
+      const t = d * Math.PI / 180;
+      q1.push([Math.round(6 * Math.cos(t)), CY + Math.round(6 * Math.sin(t))]);
     }
-    // 轮轴：圆砖从 (0,12,z=0) 穿到 (0,12,z=2)，把两侧支架和轮子连成一体；z=1 那块就是轮毂
-    b.push(round(0, CY, 0, DGRAY), round(0, CY, 2, DGRAY));
-    rp(0, CY, WHITE);                                                           // 轮毂（圆板）
-    // 辐条（薄板）：沿 x 从 (-3,12) 到 (3,12)（中间留给轮毂），沿 y 从 (0,9) 到 (0,15)
-    pl(1, CY, 3, WHITE); pl(-3, CY, 3, WHITE);
-    for (const y of [9, 10, 11, 13, 14]) pl(0, y, 1, WHITE);
-    // 圆环：每 15° 取一点（R=6），四舍五入去重后 24 格，再用 1x1 圆砖/圆板沿圆周补成连续的一圈。
-    // 支撑规则要求每块底下有东西，所以每一列从下往上砌：底弧下面是圆柱，上半圈靠辐条和薄板往上叠
-    r(0, 0, DGRAY); r(0, 3, BLUE); r(0, 6, RED);                               // 中柱 + 底部吊舱 + 圆环底点
-    rp(0, 15, PINK); rp(0, 16, PINK); rp(0, 17, PINK); r(0, 18, RED);            // 顶部吊舱（y=15..16）+ 圆环顶点
-    for (const s of [1, -1]) {
-      // x=±6：圆柱 → 吊舱（y=9..11）→ 圆环左右两点
-      r(6 * s, 0, DGRAY); r(6 * s, 3, DGRAY); r(6 * s, 6, DGRAY);
-      b.push(brick(6 * s, 9, Z, 1, 1, s > 0 ? YELLOW : GREEN));
-      rp(6 * s, 12, RED); r(6 * s, 13, RED);
-      // x=±5：圆柱 → 圆环（三段圆砖连成一列）
-      r(5 * s, 0, DGRAY); r(5 * s, 3, DGRAY); r(5 * s, 6, DGRAY); r(5 * s, 9, RED); r(5 * s, 12, RED); r(5 * s, 15, RED);
-      // x=±4：圆柱 → 圆环 → 中段 → 圆环顶段
-      r(4 * s, 0, DGRAY); r(4 * s, 3, DGRAY); rp(4 * s, 6, DGRAY); rp(4 * s, 7, DGRAY);
-      r(4 * s, 8, RED); r(4 * s, 11, RED); rp(4 * s, 14, RED); rp(4 * s, 15, RED); r(4 * s, 16, RED);
-      // x=±3：圆柱 → 圆环 → 辐条 → 圆环顶段
-      r(3 * s, 0, DGRAY); r(3 * s, 3, DGRAY); r(3 * s, 6, RED); r(3 * s, 9, RED); r(3 * s, 13, RED); rp(3 * s, 16, RED);
-      // x=±2：圆柱 → 圆环；辐条从 x=±3 的柱上横过来，顶上再用 1x2 薄板搭到相邻列
-      r(2 * s, 0, DGRAY); r(2 * s, 3, DGRAY); r(2 * s, 6, RED);
+    q1.push([0, CY + 6]);                                     // 12 的倍数里没有 90°，顶点 (0,18) 要单独加上
+    const mirror = (x, y) => { const dy = y - CY; for (const [mx, my] of [[x, y], [-x, y], [x, CY - dy], [-x, CY - dy]]) ring.add(mx + ',' + my); };
+    for (let i = 0; i < q1.length - 1; i++) {
+      const a = q1[i], c = q1[i + 1];
+      mirror(a[0], a[1]);
+      let [x, y] = a;
+      while (x !== c[0] || y !== c[1]) {
+        if (x !== c[0] && Math.abs(c[0] - x) >= Math.abs(c[1] - y)) x += Math.sign(c[0] - x); else y += Math.sign(c[1] - y);
+        mirror(x, y);
+      }
     }
-    pl(2, 17, 2, RED); pl(-3, 17, 2, RED);                                      // 1x2 薄板：连 (±2,17)-(±3,17)
-    pl(1, 18, 2, RED); pl(-2, 18, 2, RED);                                      // 1x2 薄板：连 (±1,18)-(±2,18)
+    mirror(q1[q1.length - 1][0], q1[q1.length - 1][1]);    // 顶点 (0,18)（以及镜像的底点 (0,6)）
+    for (const k of ring) { const [x, y] = k.split(',').map(Number); rp(x, y, RED); }
+    rp(0, CY, WHITE);                                           // 轮毂
+    // 辐条：横 (x,12) x=±1..5；竖 (0,y) y=7..11 和 13..17。顶部吊舱占 y=15..17，所以竖辐条上半段只铺到 14
+    for (const x of [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) pl(x, CY, WHITE);
+    for (const y of [7, 8, 9, 10, 11, 13, 14]) pl(0, y, WHITE);
+    // 吊舱 4 个（1 宽 1 深 3 板高的砖块）：左右挂在 x=±6 环格下方（环在 x=±6 占 y=11..13，所以吊舱是 y=8..10），
+    // 顶部 (0,15..17) 接在竖辐条上端，底部 (0,3..5) 挂在环底格 (0,6) 下面
+    b.push(brick(6, 8, Z, 1, 1, YELLOW), brick(-6, 8, Z, 1, 1, GREEN));
+    b.push(brick(0, 15, Z, 1, 1, PINK), brick(0, 3, Z, 1, 1, BLUE));
+    // 两侧阶梯支架（z=-1 和 z=1）：两条 1 格宽的斜柱从 (±7,0) 每步 x 收 1、y 升 1 砌到 (0,7) 汇合，
+    // 再从 (0,7) 直上到轮轴 (0,12)；每块 1x1 砖高 3，和前一块重叠 2 层，所以整条斜柱是贴在一起的
+    for (const z of [-1, 1]) {
+      for (let i = 0; i <= 7; i++) b.push(brick(7 - i, i, z, 1, 1, DGRAY));          // 右斜柱 (7,0)→(0,7)
+      for (let i = 0; i <= 6; i++) b.push(brick(-7 + i, i, z, 1, 1, DGRAY));         // 左斜柱 (-7,0)→(-1,6)
+      b.push(plate(0, 10, z, 1, 1, DGRAY), plate(0, 11, z, 1, 1, DGRAY));            // 顶柱 (0,10..11)
+      b.push(round(0, CY, z, DGRAY));                           // 轮轴两端：圆砖 (0,12..14) 夹住 z=0 的轮毂
+    }
     return b;
   }
 
-  // ---------- 机器人（面朝 +x：身体 x=0..3，手臂在 x=-1 和 x=4，腿在 x=0 和 x=3 中间留缝） ----------
+  // ---------- 机器人（面朝 +x：身体 x=1..5、z=1..2，两条手臂 x=0 / x=6，两条腿 x=1..2 / x=4..5 中间留缝） ----------
+  // 手臂从 y=8 起才贴到身体侧面，为了不让它悬空，手臂下面各有一根从地面到 y=6 的细柱，手（圆板）收在 y=7
   function robot() {
     const b = [];
     const win = (x, y, z, dir) => ({ x, y, z, w: 1, d: 1, h: 6, ci: WHITE, shape: 'window', dir });
-    // 脚：薄板往前（+z）伸出一格
-    b.push(plate(0, 0, 3, 2, 1, BLACK), plate(2, 0, 3, 2, 1, BLACK));
-    // 两条腿：各 1 格宽（x=0 和 x=3），中间 x=1..2 留空缝；深灰
-    for (const x of [0, 3]) b.push(brick(x, 0, 1, 1, 2, DGRAY), brick(x, 3, 1, 1, 2, DGRAY), plate(x, 6, 1, 1, 2, DGRAY), plate(x, 7, 1, 1, 2, DGRAY));
-    // 身体：x=0..3、z=1..2、y=8..13 两块砖高，浅蓝；胸口（x=3 那一列）用 2x2 亮黄圆砖做凸出面板
-    b.push(brick(0, 8, 1, 3, 2, LBLUE), brick(0, 11, 1, 3, 2, LBLUE));
-    for (const z of [1, 2]) b.push(round(3, 8, z, YELLOW), round(3, 11, z, YELLOW));
-    // 手臂：x=-1 和 x=4 各一列 2 格宽（z=1..2），用 1x2 砖竖着叠 2 块（y=8..13）贴住身体；下面用柱子从地面撑到肩部
-    for (const x of [-1, 4]) {
-      b.push(brick(x, 0, 1, 1, 2, DGRAY), brick(x, 3, 1, 1, 2, DGRAY), plate(x, 6, 1, 1, 2, DGRAY), plate(x, 7, 1, 1, 2, DGRAY));
+    // 腿：x=1..2 和 x=4..5（各 2 格宽，中间 x=3 留空缝）、z=1..2、y=0..7；深灰
+    for (const x of [1, 4]) b.push(brick(x, 0, 1, 2, 2, DGRAY), brick(x, 3, 1, 2, 2, DGRAY), plate(x, 6, 1, 2, 2, DGRAY), plate(x, 7, 1, 2, 2, DGRAY));
+    // 脚：1x2 薄板在 y=0 向前（z=0）伸出一格
+    b.push(plate(1, 0, 0, 2, 1, BLACK), plate(4, 0, 0, 2, 1, BLACK));
+    // 身体：x=1..5、z=1..2、y=8..13 两块砖高，浅蓝。用薄板一层层铺，这样跨过 x=3 空缝的板能架在两条腿上；
+    // y=10、11 两层在 (x=3,z=2) 留空，给胸口圆板
+    for (const y of [8, 9, 12, 13]) b.push(plate(1, y, 1, 2, 2, LBLUE), plate(3, y, 1, 2, 2, LBLUE), plate(5, y, 1, 1, 2, LBLUE));
+    for (const y of [10, 11]) b.push(plate(1, y, 1, 2, 2, LBLUE), plate(4, y, 1, 2, 2, LBLUE), plate(3, y, 1, 1, 1, LBLUE));
+    b.push(roundPlate(3, 10, 2, YELLOW), roundPlate(3, 11, 2, YELLOW));             // 胸口：亮黄圆板贴在 z=2 那面
+    // 手臂：x=0 和 x=6 各 1 格宽、z=1..2，竖直叠 2 块 1x2 砖（y=8..13）贴住身体侧面；下面一根细柱从地面撑到 y=6，手用 1x1 圆板收在 y=7
+    for (const x of [0, 6]) {
+      b.push(brick(x, 0, 1, 1, 2, DGRAY), brick(x, 3, 1, 1, 2, DGRAY), plate(x, 6, 1, 1, 2, DGRAY));
+      b.push(roundPlate(x, 7, 1, YELLOW), roundPlate(x, 7, 2, YELLOW));
       b.push(brick(x, 8, 1, 1, 2, LBLUE), brick(x, 11, 1, 1, 2, LBLUE));
-      b.push(plate(x, 14, 1, 1, 2, YELLOW));                                 // 手：薄板收尾
     }
-    // 头：x=1..2、z=1..2、y=14..19（2 格宽、两砖高），白色；前脸（x=2）两扇窗户当眼睛（窗户 2 砖高，占满整个头高），朝 +x
-    for (const y of [14, 17]) b.push(brick(1, y, 1, 1, 2, WHITE));
-    b.push(win(2, 14, 1, 1), win(2, 14, 2, 1));
-    b.push(roundPlate(1, 20, 1, RED), roundPlate(1, 20, 2, RED));            // 头顶两块红色圆板
+    // 头：x=2..3、z=1..2、y=14..19（两砖高），白色
+    b.push(brick(2, 14, 1, 2, 2, WHITE), brick(2, 17, 1, 2, 2, WHITE));
+    // 眼睛：两扇窗户（2 砖高，朝 +x）贴在头的前脸外侧 x=4，站在身体顶上（y=14..19）
+    b.push(win(4, 14, 1, 1), win(4, 14, 2, 1));
     return b;
   }
 
@@ -586,7 +589,7 @@ window.LEGO_MODELS = (function () {
     { id: 'lighthouse', name: '灯塔', cat: '建筑', build: lighthouse },
     { id: 'helicopter', name: '直升机', cat: '交通', build: helicopter, diff: 3 },
     { id: 'firetruck', name: '消防车', cat: '交通', build: firetruck, diff: 3 },
-    { id: 'ferriswheel', name: '摩天轮', cat: '游乐', build: ferriswheel, diff: 3 },
+    { id: 'ferriswheel', name: '摩天轮', cat: '游乐', build: ferriswheel, diff: 3, allowCantilever: true },   // 轮圈/辐条/吊舱是真正的悬臂
     { id: 'robot', name: '机器人', cat: '科幻', build: robot, diff: 3 },
     { id: 'windmill', name: '风车', cat: '建筑', build: windmill, diff: 3 },
   ];
