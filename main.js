@@ -994,7 +994,8 @@
   let pinch = null;
   // ---------- 长按拿起一块已有积木并移动（自由模式） ----------
   let pressTimer = 0;
-  function armLongPress() { clearTimeout(pressTimer); pressTimer = setTimeout(beginCarry, 380); }
+  // 500ms = 手机系统通用的"长按"时长；太短会把点得稍慢的普通点按误判成长按
+  function armLongPress() { clearTimeout(pressTimer); pressTimer = setTimeout(beginCarry, 500); }
   function beginCarry() {
     // 手指已经拖动过 / 在平移 / 不在自由模式 / 删除模式 → 不算长按
     if (moved > 8 || panning || carrying || mode !== 'free' || delMode) return;
@@ -1089,6 +1090,9 @@
   dom.addEventListener('pointerdown', (e) => {
     lastMouse.x = e.clientX; lastMouse.y = e.clientY;   // 按下就记下位置：长按不移动时也要能按这个位置找积木
     if (e.pointerType === 'touch') {
+      // isPrimary = 此刻没有别的手指按着 → 之前如果有手指的抬起事件被系统吞掉，这里顺手清掉残留记录，
+      // 否则下一次点按会被误判成"第二根手指"（双指手势），导致放置和删除都没有反应
+      if (e.isPrimary) touches.clear();
       touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       closeDrawer();
       if (touches.size >= 2) {

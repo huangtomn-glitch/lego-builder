@@ -27,6 +27,7 @@ window.LEGO_I18N = (function () {
     '已拿起积木，拖到新位置后松手': 'Brick picked up - drag it to a new spot and let go', '松手放到这里': 'Let go to place it here',
     '已移动': 'Moved', '这里放不下，已放回原处': 'No room here - put back where it was',
     '按住一块积木不松手': 'Press and hold a brick', '：拿起来移动，松手放下': ': pick it up and move it, let go to place',
+    '按住一块积木约半秒': 'Press and hold a brick for about half a second',
     '拿起来移动，松手放下': 'to pick it up and move it, let go to place',
     // 颜色
     '红': 'Red', '橙': 'Orange', '黄': 'Yellow', '绿': 'Green', '蓝': 'Blue', '浅蓝': 'Light blue', '紫': 'Purple', '粉': 'Pink', '棕': 'Brown', '白': 'White',
