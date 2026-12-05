@@ -1,79 +1,286 @@
 // 猜一猜 —— 给 3 岁孩子：看 3 条特征，猜是哪个东西（3 选 1）
 // 单文件：图标 + 题库 + 出题 + 界面。main.js 只负责挂一个标签页和提供一个 LEGO_FX 音频接口。
 window.LEGO_CARDS_DATA = (function () {
-  const STROKE = '#2b2b2b';
-  const W = (inner) => '<svg viewBox="0 0 100 100" fill="none" stroke="' + STROKE +
-    '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">' + inner + '</svg>';
-  const dot = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 4) + '" fill="' + (c || '#333') + '" stroke="none"/>';
+  const W = (inner) => '<svg viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">' + inner + '</svg>';
+  const shadow = '<ellipse cx="50" cy="90" rx="31" ry="5" fill="#2b2b2b" opacity=".10"/>';
+  const eye = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 4) + '" fill="' + (c || '#2b2b2b') + '"/>' +
+    '<circle cx="' + (x + (r || 4) * 0.35) + '" cy="' + (y - (r || 4) * 0.4) + '" r="' + (r || 4) * 0.34 + '" fill="#fff"/>';
 
-  // ---------- 36 个特征图标 ----------
-  // 每条特征 = 一张图 + 一句话。同一条特征可以被多个物品共用（例如"圆圆的"）。
+  // ---------- 特征图标 ----------
+  // 每条特征 = 一张图 + 一句话。同一个图标可以被多个物品共用（"圆圆的"）。
   const ICONS = {
-    round: W('<circle cx="50" cy="50" r="30" fill="#fff"/>'),
-    long:  W('<rect x="12" y="38" width="76" height="26" rx="13" fill="#fff"/>'),
-    red:   W('<path d="M50 14c15 0 27 12 27 27 0 17-13 28-27 36C36 69 23 58 23 41c0-15 12-27 27-27Z" fill="#e63946"/>'),
-    yellow:W('<path d="M50 14c15 0 27 12 27 27 0 17-13 28-27 36C36 69 23 58 23 41c0-15 12-27 27-27Z" fill="#f5cd2f"/>'),
-    green: W('<path d="M50 14c15 0 27 12 27 27 0 17-13 28-27 36C36 69 23 58 23 41c0-15 12-27 27-27Z" fill="#4caf50"/>'),
-    orange:W('<path d="M50 14c15 0 27 12 27 27 0 17-13 28-27 36C36 69 23 58 23 41c0-15 12-27 27-27Z" fill="#f4931e"/>'),
-    white: W('<rect x="10" y="10" width="80" height="80" rx="12" fill="#c8cfd6" stroke="none"/><path d="M50 20c13 0 23 10 23 23 0 14-11 24-23 31C38 67 27 57 27 43c0-13 10-23 23-23Z" fill="#fff"/>'),
-    wheel: W('<circle cx="50" cy="50" r="30" fill="#333"/><circle cx="50" cy="50" r="12" fill="#b8c0c7"/>'),
-    window:W('<rect x="16" y="22" width="68" height="56" rx="6" fill="#bfe3f7"/><path d="M50 22v56M16 50h68"/>'),
-    legs:  W('<path d="M18 52c0-14 12-22 34-22 20 0 32 8 32 20 0 6-4 8-10 8H26c-5 0-8-2-8-6Z" fill="#c8a06a"/><path d="M26 58v22M44 58v22M64 58v22M80 58v22" stroke-width="9"/><path d="M18 82h16M36 82h16M56 82h16M72 82h16" stroke-width="8"/><path d="M18 34c-6-6-6-12-2-16 4 4 8 8 10 14" fill="#c8a06a" stroke="none"/>'),
-    tail:  W('<path d="M28 40c-14 6-16 22-8 34 6 8 18 10 26 4" fill="#c8a06a"/><path d="M40 52c6-16 18-26 32-28" stroke="#c8a06a" stroke-width="14"/><circle cx="76" cy="20" r="13" fill="#e8d3b5"/>'),
-    wing:  W('<path d="M20 62c22-28 50-32 66-24-8 20-32 32-56 30Z" fill="#fff"/><path d="M12 78h20M8 68h12" stroke="#9aa4ad"/>'),
-    fur:   W('<path d="M24 68c-11 0-15-13-6-19-2-13 11-19 19-15 4-10 21-10 25 0 13-4 21 8 15 19 9 6 5 19-6 19Z" fill="#fff"/><path d="M36 46l4 6M50 42l4 6M64 46l4 6" stroke="#9aa4ad" stroke-width="5"/>'),
-    whisker:W('<circle cx="50" cy="56" r="17" fill="#fff"/><path d="M33 50H8M33 60H8M67 50h25M67 60h25" stroke-width="5"/>'),
-    trunk: W('<circle cx="60" cy="34" r="22" fill="#b8c0c7"/><path d="M46 46c-7 14-8 27 2 35 10 8 19 0 14-11" stroke="#b8c0c7" stroke-width="13"/><path d="M40 26c-11 2-15 12-11 21" stroke="#9aa4ad" stroke-width="9"/>' + dot(66, 28)),
-    'ear-pointy': W('<path d="M18 62L16 22l26 18" fill="#fff"/><path d="M82 62l2-40-26 18" fill="#fff"/><path d="M18 62c0 18 14 28 32 28s32-10 32-28" fill="none"/>'),
-    'ear-long': W('<path d="M38 86c-12-18-12-46 0-62 8-12 16-6 14 10-3 16-5 36-5 52" fill="#fff"/><path d="M62 86c12-18 12-46 0-62-8-12-16-6-14 10 3 16 5 36 5 52" fill="#fff"/>'),
-    water: W('<path d="M10 54c8-8 16-8 24 0s16 8 24 0 16-8 24 0" stroke="#3aa0d8" stroke-width="8"/><path d="M10 74c8-8 16-8 24 0s16 8 24 0 16-8 24 0" stroke="#3aa0d8" stroke-width="8"/>'),
-    fin:   W('<path d="M10 76c8-6 16-6 24 0s16 6 24 0 16-6 24 0" stroke="#3aa0d8" stroke-width="6"/><path d="M30 62c2-20 12-32 22-32 9 0 12 10 8 24-2 6-6 9-10 8" fill="#3aa0d8"/><path d="M36 54l9-4M42 42l8-3" stroke="#fff" stroke-width="3"/>'),
-    seed:  W('<ellipse cx="34" cy="38" rx="6" ry="9" fill="#333" stroke="none" transform="rotate(-20 34 38)"/><ellipse cx="62" cy="34" rx="6" ry="9" fill="#333" stroke="none" transform="rotate(15 62 34)"/><ellipse cx="48" cy="60" rx="6" ry="9" fill="#333" stroke="none" transform="rotate(5 48 60)"/><ellipse cx="72" cy="64" rx="6" ry="9" fill="#333" stroke="none" transform="rotate(-10 72 64)"/><ellipse cx="26" cy="66" rx="6" ry="9" fill="#333" stroke="none" transform="rotate(20 26 66)"/>'),
-    leaf:  W('<path d="M28 72C28 42 54 24 82 22c2 26-20 50-46 52Z" fill="#4caf50"/><path d="M28 72L68 32"/>'),
-    stem:  W('<circle cx="50" cy="64" r="26" fill="#e63946"/><rect x="46" y="14" width="9" height="28" rx="4" fill="#8d5524" stroke="none"/><path d="M55 22c11-6 18-4 21 2-8 6-15 6-21 2" fill="#4caf50" stroke="none"/>'),
-    peel:  W('<path d="M18 20c12 0 20 10 22 24 2 14 6 26 12 34" fill="#f5cd2f"/><path d="M82 20c-12 0-20 10-22 24-2 14-6 26-12 34" fill="#f5cd2f"/><path d="M50 44c8 8 10 20 8 34" fill="#fff3d6" stroke-width="5"/>'),
-    shell: W('<path d="M20 68c0-24 13-40 30-40s30 16 30 40Z" fill="#fff3d6"/><path d="M26 64h48M32 52h36M40 40h20"/>'),
-    sound: W('<path d="M22 38v24h14l16 14V24L36 38Z" fill="#fff"/><path d="M64 38c6 7 6 17 0 24M74 30c12 12 12 28 0 40" stroke="#f4931e" stroke-width="6"/>'),
-    fast:  W('<path d="M12 32h34M8 50h44M12 68h34" stroke="#f4931e" stroke-width="9"/><path d="M64 26l22 24-22 24" stroke="#f4931e" stroke-width="9"/>'),
-    rain:  W('<path d="M26 34l-8 18M50 34l-8 18M74 34l-8 18" stroke="#3aa0d8" stroke-width="9"/><path d="M16 62l-6 16M42 62l-6 16M68 62l-6 16" stroke="#3aa0d8" stroke-width="7"/>'),
-    handle:W('<rect x="18" y="34" width="46" height="52" rx="9" fill="#fff"/><path d="M64 46c16-2 20 8 18 16-2 8-8 12-18 10" stroke-width="9"/>'),
-    roll:  W('<path d="M8 86h80" stroke-width="6"/><circle cx="32" cy="60" r="19" fill="#fff"/><path d="M56 60h24M70 50l10 10-10 10" stroke="#3aa0d8" stroke-width="6"/>'),
-    candle:W('<rect x="42" y="36" width="16" height="46" rx="5" fill="#fff"/><path d="M42 36c0-7 16-7 16 0"/><path d="M50 26c6-6 6-13 0-18-6 5-6 12 0 18Z" fill="#f4931e" stroke="none"/>'),
-    pair:  W('<ellipse cx="26" cy="40" rx="12" ry="17" fill="#fff"/><path d="M14 58c0 12 6 22 12 22s12-10 12-22" fill="#fff"/><ellipse cx="72" cy="40" rx="12" ry="17" fill="#fff"/><path d="M60 58c0 12 6 22 12 22s12-10 12-22" fill="#fff"/>'),
-    foot:  W('<path d="M30 78c-8-10-8-30 4-36 9-5 15 1 15 11 0 8 5 12 13 14 8 2 9 9 3 11Z" fill="#fff"/><path d="M36 40l2 6M46 38l2 6" stroke="#9aa4ad" stroke-width="5"/>'),
-    head:  W('<path d="M62 16c-18-4-36 8-36 28 0 12 8 16 8 24v14h24V66c12-2 20-12 20-24 0-12-8-20-16-26Z" fill="#fff"/><path d="M42 44c0-8 6-12 12-10" fill="#c8a06a" stroke="none"/>' + dot(58, 44) + '<path d="M26 34c8-8 20-10 28-6" stroke="#9aa4ad" stroke-width="4"/>'),
-    sun:   W('<circle cx="50" cy="50" r="16" fill="#f5cd2f"/><path d="M50 14v12M50 74v12M14 50h12M74 50h12M25 25l9 9M66 66l9 9M75 25l-9 9M34 66l-9 9" stroke="#f5cd2f" stroke-width="6"/>'),
-    brush: W('<rect x="28" y="14" width="44" height="32" rx="8" fill="#fff"/><path d="M32 46v28M44 46v32M56 46v32M68 46v28" stroke-width="7"/>'),
-    drop:  W('<path d="M50 16c15 19 24 30 24 41a24 24 0 0 1-48 0c0-11 9-22 24-41Z" fill="#3aa0d8"/>'),
-    bounce:W('<path d="M6 86h88" stroke-width="6"/><circle cx="26" cy="66" r="15" fill="#fff"/><path d="M46 60c8-26 24-34 40-30" stroke="#3aa0d8" stroke-width="6" stroke-dasharray="2 9"/><path d="M72 22l14 8-6 13" stroke="#3aa0d8" stroke-width="6"/>')
+    round: W('<circle cx="50" cy="52" r="30" fill="#fff" stroke="#2b2b2b" stroke-width="6"/>' + shadow),
+    long:  W('<rect x="10" y="40" width="80" height="24" rx="12" fill="#fff" stroke="#2b2b2b" stroke-width="6"/>' + shadow),
+    red:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#e0342b"/>' +
+             '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
+    yellow:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#f5cd2f"/>' +
+             '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
+    green:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#3f9e4a"/>' +
+             '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
+    orange:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#f08a1e"/>' +
+             '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
+    white: W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#fff" stroke="#c8cfd6" stroke-width="5"/>' +
+             '<path d="M28 28c6-6 14-9 22-9" stroke="#eef2f5" stroke-width="7"/>'),
+    wheel: W('<circle cx="50" cy="50" r="31" fill="#2b2b2b"/><circle cx="50" cy="50" r="17" fill="#c8cfd6"/>' +
+             '<circle cx="50" cy="50" r="5" fill="#6b7780"/>' + shadow),
+    window:W('<rect x="14" y="18" width="72" height="64" rx="6" fill="#bfe3f7" stroke="#8a5a2b" stroke-width="7"/>' +
+             '<path d="M50 18v64M14 50h72" stroke="#8a5a2b" stroke-width="7"/>' +
+             '<path d="M20 24h24v20H20Z" fill="#fff" opacity=".45"/>'),
+    legs:  W('<path d="M14 52c0-13 10-20 26-20h24c9 0 13 4 13 9 0 5-5 7-12 7H24c-5 0-10 1-10 4Z" fill="#c98a4b"/>' +
+             '<path d="M24 58v24M40 58v24M60 58v24M76 58v24" stroke="#a86f34" stroke-width="9"/>' +
+             '<path d="M76 46c6-10 16-8 16 2 0 6-6 8-12 6" fill="#c98a4b"/>' +
+             '<path d="M14 44c-4-8-2-16 4-18 4 8 6 14 5 18Z" fill="#c98a4b"/>' + shadow),
+    tail:  W('<ellipse cx="30" cy="60" rx="23" ry="25" fill="#c98a4b"/>' +
+             '<path d="M20 82v10M40 82v10" stroke="#a86f34" stroke-width="11"/>' +
+             '<path d="M48 38c14-9 26-6 33 4" stroke="#c98a4b" stroke-width="13"/>' +
+             '<circle cx="82" cy="46" r="10" fill="#e8cfa8"/>' + shadow),
+    wing:  W('<path d="M18 66C24 40 48 24 74 26c6 0 8 6 4 10-8 8-10 16-22 22-10 6-24 8-38 8Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M36 62c8-10 18-18 30-24M30 70c6-6 12-10 20-13" stroke="#9aa4ad" stroke-width="4"/>' +
+             '<path d="M10 80h18M6 70h12" stroke="#9aa4ad" stroke-width="5"/>'),
+    fur:   W('<path d="M22 66c-11 0-15-13-6-19-2-13 11-19 19-15 4-10 21-10 25 0 13-4 21 8 15 19 9 6 5 19-6 19Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M30 44l-3 7M42 38l-3 7M56 38l-3 7M68 44l-3 7M36 56l-3 6M60 56l-3 6" stroke="#9aa4ad" stroke-width="4"/>' + shadow),
+
+    'ear-pointy': W('<path d="M18 58L14 18l26 18" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M82 58l4-40-26 18" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M18 58c0 19 14 30 32 30s32-11 32-30" fill="none" stroke="#2b2b2b" stroke-width="5"/>'),
+    'ear-long': W('<path d="M36 88c-13-19-13-48-1-64 8-11 16-4 14 11-3 17-5 37-5 53Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 88c13-19 13-48 1-64-8-11-16-4-14 11 3 17 5 37 5 53Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M42 60c-3 8-3 18 0 24M58 60c3 8 3 18 0 24" stroke="#f0b9b9" stroke-width="5"/>'),
+    trunk: W('<ellipse cx="56" cy="34" rx="25" ry="23" fill="#b8c0c7"/>' +
+             '<ellipse cx="34" cy="38" rx="12" ry="17" fill="#9aa4ad"/>' +
+             '<path d="M64 52c5 15 3 27-8 33-9 5-17-2-12-10" stroke="#b8c0c7" stroke-width="13"/>' +
+             '<path d="M44 58c-2 7-7 9-10 7" stroke="#fff" stroke-width="5"/>' +
+             eye(64, 28, 4.5) + shadow),
+    water: W('<path d="M8 44c9-9 18-9 27 0s18 9 27 0 18-9 27 0" stroke="#3aa0d8" stroke-width="9"/>' +
+             '<path d="M8 66c9-9 18-9 27 0s18 9 27 0 18-9 27 0" stroke="#3aa0d8" stroke-width="9"/>' +
+             '<path d="M8 86c9-9 18-9 27 0s18 9 27 0 18-9 27 0" stroke="#3aa0d8" stroke-width="9" opacity=".55"/>'),
+    fin:   W('<path d="M8 74c10-8 18-8 28 0s18 8 28 0 18-8 28 0" stroke="#3aa0d8" stroke-width="7"/>' +
+             '<path d="M46 78c-4-24 6-46 22-56-2 18 2 38 8 56Z" fill="#5b6770"/>' +
+             '<path d="M6 84c10-6 18-6 28 0" stroke="#3aa0d8" stroke-width="5" opacity=".5"/>'),
+    seed:  W('<ellipse cx="30" cy="34" rx="11" ry="15" fill="#2b2b2b" transform="rotate(-18 30 34)"/>' +
+             '<ellipse cx="58" cy="28" rx="11" ry="15" fill="#2b2b2b" transform="rotate(12 58 28)"/>' +
+             '<ellipse cx="74" cy="58" rx="11" ry="15" fill="#2b2b2b" transform="rotate(-8 74 58)"/>' +
+             '<ellipse cx="42" cy="66" rx="11" ry="15" fill="#2b2b2b" transform="rotate(16 42 66)"/>' +
+             '<path d="M26 26c1-3 4-5 7-5M54 20c1-3 4-5 7-5" stroke="#fff" stroke-width="3" opacity=".7"/>'),
+    leaf:  W('<path d="M24 76C24 44 52 24 84 22c3 28-21 56-50 56Z" fill="#3f9e4a"/>' +
+             '<path d="M24 76L72 32M46 54l4 16M60 40l-2 16" stroke="#2c7233" stroke-width="4"/>' + shadow),
+    stem:  W('<path d="M20 70h60" stroke="#a86f34" stroke-width="8" opacity=".35"/>' +
+             '<path d="M50 72V26" stroke="#7a4a1e" stroke-width="9"/>' +
+             '<path d="M50 34c10-10 20-11 26-6-6 10-17 12-26 6Z" fill="#3f9e4a"/>'),
+    peel:  W('<path d="M20 18c13 0 21 11 24 26 3 15 7 28 14 38" fill="#f5cd2f"/>' +
+             '<path d="M80 18c-13 0-21 11-24 26-3 15-7 28-14 38" fill="#f5cd2f"/>' +
+             '<path d="M50 42c9 9 12 22 10 38" fill="#fff3d6"/>' +
+             '<path d="M22 22c4 0 8 4 10 10M78 22c-4 0-8 4-10 10" stroke="#c9a61a" stroke-width="4"/>'),
+    shell: W('<path d="M18 66c0-26 14-42 32-42s32 16 32 42Z" fill="#fff3d6"/>' +
+             '<path d="M24 62h52M30 50h40M38 38h24" stroke="#e3d4b4" stroke-width="4"/>' +
+             '<path d="M18 66h64" stroke="#c8b18a" stroke-width="5"/>' + shadow),
+    sound: W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    fast:  W('<path d="M8 30h36M4 50h46M8 70h36" stroke="#f08a1e" stroke-width="10"/>' +
+             '<path d="M62 24l24 26-24 26" stroke="#e0342b" stroke-width="10"/>'),
+    rain:  W('<path d="M26 28l-9 22M52 20l-9 22M76 28l-9 22" stroke="#3aa0d8" stroke-width="10"/>' +
+             '<path d="M18 62l-7 18M44 56l-7 18M68 62l-7 18" stroke="#3aa0d8" stroke-width="8" opacity=".65"/>'),
+    handle:W('<path d="M18 44h48l8 46H10Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M20 44c0-12 10-20 22-20s22 8 22 20" stroke="#2b2b2b" stroke-width="6"/>' +
+             '<path d="M18 58h48" stroke="#9aa4ad" stroke-width="5"/>' + shadow),
+    roll:  W('<path d="M10 84h80" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<circle cx="48" cy="52" r="24" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M30 32c10-9 27-9 37 1" stroke="#3aa0d8" stroke-width="6" stroke-dasharray="3 8"/>' +
+             '<path d="M58 22l12 9-13 7" stroke="#3aa0d8" stroke-width="6"/>' +
+             '<path d="M22 80h9M42 80h9M62 80h9" stroke="#9aa4ad" stroke-width="4"/>'),
+    candle:W('<rect x="42" y="36" width="16" height="48" rx="5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M42 40h16" stroke="#e0342b" stroke-width="5"/>' +
+             '<path d="M50 30c7-7 7-15 0-21-7 6-7 14 0 21Z" fill="#f5b31e"/><path d="M50 26c3-4 3-8 0-11-3 3-3 7 0 11Z" fill="#fff"/>'),
+    pair:  W('<path d="M14 34c8 0 12 6 12 16v22c0 6-4 8-8 8h-8c-4 0-6-2-6-8V40c0-4 4-6 10-6Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M62 34c8 0 12 6 12 16v22c0 6-4 8-8 8h-8c-4 0-6-2-6-8V40c0-4 4-6 10-6Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M16 62h14M64 62h14" stroke="#e08aa8" stroke-width="5"/>'),
+    foot:  W('<circle cx="30" cy="24" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="44" cy="19" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="57" cy="20" r="6.5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="68" cy="25" r="6" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="77" cy="33" r="5" fill="#fff" stroke="#2b2b2b" stroke-width="3.5"/>' +
+             '<path d="M38 36c16 0 27 12 27 27 0 15-9 25-19 25s-17-8-17-21c0-11-7-19-7-23 0-5 6-8 16-8Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>'),
+    head:  W('<path d="M64 16c-18-5-38 8-38 29 0 12 8 16 8 25v14h26V68c12-3 20-13 20-25 0-13-8-22-16-27Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M30 34c6-10 18-14 28-11" stroke="#7a4a1e" stroke-width="6"/>' +
+             '<path d="M44 46c0-9 6-13 12-11" fill="#e8cfa8"/>' + eye(60, 44, 4)),
+    sun:   W('<circle cx="50" cy="50" r="18" fill="#f5cd2f" stroke="#e0b52c" stroke-width="4"/>' +
+             '<path d="M50 12v13M50 75v13M12 50h13M75 50h13M23 23l9 9M68 68l9 9M77 23l-9 9M32 68l-9 9" stroke="#f5cd2f" stroke-width="7"/>'),
+    brush: W('<rect x="24" y="10" width="52" height="26" rx="8" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M30 40v16M40 40v20M50 40v20M60 40v20M70 40v16" stroke="#3aa0d8" stroke-width="6"/>' +
+             '<rect x="42" y="60" width="16" height="26" rx="6" fill="#3aa0d8"/>'),
+    drop:  W('<path d="M50 14c16 20 25 32 25 44a25 25 0 0 1-50 0c0-12 9-24 25-44Z" fill="#3aa0d8"/>' +
+             '<path d="M36 54c0 8 4 14 10 17" stroke="#fff" stroke-width="6" opacity=".5"/>'),
+    bounce:W('<path d="M6 84h88" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<ellipse cx="28" cy="82" rx="15" ry="4" fill="#2b2b2b" opacity=".2"/>' +
+             '<ellipse cx="28" cy="72" rx="14" ry="10" fill="#fff" stroke="#2b2b2b" stroke-width="4.5"/>' +
+             '<circle cx="56" cy="40" r="13" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M42 58c8-18 22-26 36-22" stroke="#3aa0d8" stroke-width="5" stroke-dasharray="3 8"/>' +
+             '<path d="M84 26l8 8-11 5" stroke="#3aa0d8" stroke-width="5"/>')
+
   };
 
   // ---------- 24 个物品 ----------
   const ART = {
-    dog: W('<ellipse cx="50" cy="54" rx="26" ry="24" fill="#c8a06a"/><path d="M26 40c-11-6-13 5-9 15 4 8 13 8 15 2" fill="#8d5524"/><path d="M74 40c11-6 13 5 9 15-4 8-13 8-15 2" fill="#8d5524"/><ellipse cx="50" cy="66" rx="14" ry="10" fill="#fff3d6"/>' + dot(40, 48) + dot(60, 48) + '<ellipse cx="50" cy="62" rx="5" ry="4" fill="#333" stroke="none"/><path d="M50 66v6M44 74c3 3 9 3 12 0" stroke-width="4"/>'),
-    cat:  W('<path d="M27 36L22 16l18 11" fill="#b8c0c7"/><path d="M73 36l5-20-18 11" fill="#b8c0c7"/><circle cx="50" cy="54" r="24" fill="#b8c0c7"/><path d="M24 54H8M24 62H8M76 54h16M76 62h16" stroke-width="5"/>' + dot(42, 50) + dot(58, 50) + '<path d="M46 62h8l-4 4Z" fill="#e63946" stroke="none"/>'),
-    elephant: W('<ellipse cx="56" cy="48" rx="26" ry="25" fill="#b8c0c7"/><path d="M76 40c10-3 16 4 16 15 0 10-6 17-13 17" stroke="#b8c0c7" stroke-width="13"/><path d="M42 34c-16 0-24 12-22 26 2 12 13 12 15 0 2-14 7-20 15-20Z" fill="#9aa4ad"/>' + dot(54, 40)),
-    fish: W('<path d="M16 52c14-16 34-18 48-8 5 4 5 12 0 16-14 10-34 8-48-8Z" fill="#f4931e"/><path d="M64 44l18-13v38L64 56Z" fill="#f4931e"/>' + dot(32, 46) + '<path d="M34 56c8 5 16 5 24 0" stroke-width="4"/>'),
-    bird: W('<circle cx="44" cy="50" r="21" fill="#3aa0d8"/><path d="M56 42l20-6v14Z" fill="#f4931e"/><path d="M40 44c11 2 17 10 15 19-10 2-19-6-21-13Z" fill="#fff"/><path d="M30 44c-9-2-13-8-11-14" stroke-width="6"/>' + dot(38, 44)),
-    rabbit: W('<circle cx="50" cy="62" r="22" fill="#fff"/><ellipse cx="40" cy="28" rx="8" ry="20" fill="#fff"/><ellipse cx="60" cy="28" rx="8" ry="20" fill="#fff"/>' + dot(43, 58) + dot(57, 58) + '<path d="M46 68h8" stroke="#e63946" stroke-width="5"/>'),
-    apple: W('<path d="M50 32c-15-9-29 2-29 21 0 18 14 35 29 35s29-17 29-35c0-19-14-30-29-21Z" fill="#e63946"/><path d="M50 32V16"/><path d="M50 24c7-9 16-9 21-5-4 9-13 11-21 5Z" fill="#4caf50" stroke="none"/>'),
-    banana: W('<path d="M22 28c0 31 19 48 46 48 13 0 15-9 6-11-17-5-32-17-36-39-2-7-16-6-16 2Z" fill="#f5cd2f"/><path d="M30 32c4 20 17 32 34 37" stroke="#c9a61a" stroke-width="4"/>'),
-    watermelon: W('<path d="M50 24L88 70H12Z" fill="#4caf50"/><path d="M50 36L78 68H22Z" fill="#e63946"/>' + dot(50, 54, 5) + dot(38, 62, 5) + dot(62, 62, 5)),
-    carrot: W('<path d="M50 90L30 40h40Z" fill="#f4931e"/><path d="M38 40l-9-16M50 40V16M62 40l9-16" stroke="#4caf50" stroke-width="8"/><path d="M44 54h12M46 68h8" stroke="#c9751a" stroke-width="4"/>'),
-    egg:  W('<ellipse cx="50" cy="54" rx="26" ry="33" fill="#fff3d6"/>'),
-    cake: W('<rect x="18" y="54" width="64" height="28" rx="7" fill="#f08ebc"/><rect x="23" y="40" width="54" height="16" rx="7" fill="#fff3d6"/><path d="M50 40V28"/><path d="M50 24c6-6 6-13 0-18-6 5-6 12 0 18Z" fill="#f4931e" stroke="none"/>'),
-    car:  W('<path d="M14 64h72l-7-20H36l-10 12H14Z" fill="#e63946"/><path d="M42 48h14v12H36Z" fill="#bfe3f7"/><circle cx="32" cy="72" r="9" fill="#333"/><circle cx="68" cy="72" r="9" fill="#333"/>'),
-    bus:  W('<rect x="12" y="32" width="76" height="36" rx="9" fill="#f5cd2f"/><rect x="20" y="40" width="14" height="11" rx="3" fill="#bfe3f7"/><rect x="40" y="40" width="14" height="11" rx="3" fill="#bfe3f7"/><rect x="60" y="40" width="14" height="11" rx="3" fill="#bfe3f7"/><circle cx="30" cy="72" r="9" fill="#333"/><circle cx="70" cy="72" r="9" fill="#333"/>'),
-    plane: W('<path d="M10 56c0-7 8-11 21-11h39l17-12v34L70 66H31C18 66 10 63 10 56Z" fill="#fff"/><path d="M46 45L30 22h15l19 23Z" fill="#b8c0c7"/><path d="M46 66l-8 14h10l10-14" fill="#b8c0c7"/>' + dot(26, 54, 4, '#3aa0d8')),
-    train: W('<path d="M6 84h88" stroke-width="6"/><rect x="8" y="44" width="34" height="26" rx="6" fill="#e63946"/><rect x="14" y="26" width="13" height="18" rx="3" fill="#333"/><rect x="48" y="48" width="40" height="22" rx="5" fill="#f5cd2f"/><path d="M20 22c0-6 9-6 9-13" stroke="#c8cfd6" stroke-width="5"/><circle cx="18" cy="72" r="7" fill="#333"/><circle cx="32" cy="72" r="7" fill="#333"/><circle cx="56" cy="72" r="7" fill="#333"/><circle cx="78" cy="72" r="7" fill="#333"/>'),
-    bike: W('<circle cx="26" cy="64" r="17" stroke-width="6"/><circle cx="74" cy="64" r="17" stroke-width="6"/><path d="M26 64l15-26h17l16 26M41 38h17"/><path d="M50 38l-4-13h13" stroke-width="6"/>'),
-    ship: W('<path d="M16 60h68l-11 20H27Z" fill="#e63946"/><path d="M50 60V16"/><path d="M50 22l24 30H50Z" fill="#fff"/><path d="M14 88c8-7 15-7 23 0s15 7 23 0 15-7 23 0" stroke="#3aa0d8" stroke-width="6"/>'),
-    umbrella: W('<path d="M12 54c0-23 17-36 38-36s38 13 38 36c-6-7-13-7-19 0-6-7-13-7-19 0-6-7-13-7-19 0-6-7-13-7-19 0Z" fill="#e63946"/><path d="M50 18v56c0 11 14 13 16 2"/>'),
-    toothbrush: W('<rect x="16" y="18" width="50" height="14" rx="7" fill="#fff"/><path d="M20 18v-9M28 18v-9M36 18v-9M44 18v-9M52 18v-9" stroke-width="5"/><path d="M60 32v44h-9V32Z" fill="#3aa0d8"/>'),
-    cup:  W('<path d="M26 32h40v32c0 8-9 14-20 14s-20-6-20-14Z" fill="#fff"/><path d="M66 40c11 0 13 16 2 17" stroke-width="7"/><path d="M34 46h24" stroke="#3aa0d8" stroke-width="6"/><path d="M32 32h28" stroke-width="5"/>'),
-    shoe: W('<path d="M16 64c0-10 9-15 20-15 9 0 11 6 20 9 10 3 22 3 28 9 6 6 3 13-7 13H22c-4 0-6-4-6-16Z" fill="#e63946"/><path d="M34 58c6 4 10 9 10 13" stroke-width="5"/><path d="M16 80h68" stroke-width="8"/>'),
-    ball: W('<circle cx="50" cy="50" r="31" fill="#fff"/><path d="M20 44c20-10 40-10 60 0" stroke="#e63946" stroke-width="8"/><path d="M24 62c16 10 36 10 52 0" stroke="#3aa0d8" stroke-width="8"/>'),
-    hat:  W('<path d="M10 68h80" stroke-width="13"/><path d="M26 68c0-25 9-40 24-40s24 15 24 40" fill="#3aa0d8"/><path d="M24 54h52" stroke="#fff" stroke-width="8"/>')
+    // 动物
+    dog: W('<path d="M24 28c-9 4-11 18-6 30 3 8 10 10 14 4l6-14" fill="#8d5a2b"/>' +
+           '<path d="M74 26c10 3 12 17 7 30-3 8-10 11-14 5l-5-14" fill="#8d5a2b"/>' +
+           '<path d="M50 18c-16 0-27 13-27 28s11 30 27 30 27-15 27-30S66 18 50 18Z" fill="#c98a4b"/>' +
+           '<path d="M50 30c-9 0-15 7-15 15 0 9 7 16 15 16s15-7 15-16c0-8-6-15-15-15Z" fill="#e8cfa8"/>' +
+           eye(41, 40, 4.5) + eye(59, 40, 4.5) +
+           '<ellipse cx="50" cy="46" rx="6" ry="5" fill="#2b2b2b"/>' +
+           '<path d="M50 51v5M50 56c-3 4-8 4-10 0M50 56c3 4 8 4 10 0" stroke="#8d5a2b" stroke-width="3.5"/>' +
+           '<path d="M46 62c2 5 6 5 8 0" fill="#e0607a"/>' + shadow),
+    cat: W('<path d="M26 34L20 12l20 12" fill="#9aa4ad"/><path d="M24 30l-2-12 11 8" fill="#f0b9b9"/>' +
+           '<path d="M74 34l6-22-20 12" fill="#9aa4ad"/><path d="M76 30l2-12-11 8" fill="#f0b9b9"/>' +
+           '<path d="M50 20c-16 0-28 13-28 28s12 28 28 28 28-13 28-28S66 20 50 20Z" fill="#b8c0c7"/>' +
+           '<ellipse cx="50" cy="62" rx="16" ry="12" fill="#e9eef1"/>' +
+           '<ellipse cx="42" cy="44" rx="6" ry="8" fill="#8ecf6b"/><ellipse cx="58" cy="44" rx="6" ry="8" fill="#8ecf6b"/>' +
+           '<ellipse cx="42" cy="44" rx="2" ry="7" fill="#2b2b2b"/><ellipse cx="58" cy="44" rx="2" ry="7" fill="#2b2b2b"/>' +
+           '<path d="M47 55h6l-3 4Z" fill="#e0607a"/>' +
+           '<path d="M50 59v3M50 62c-3 3-7 3-9 0M50 62c3 3 7 3 9 0" stroke="#6b7780" stroke-width="3"/>' +
+           '<path d="M20 54H6M20 62H6M80 54h14M80 62h14" stroke="#6b7780" stroke-width="3.5"/>' + shadow),
+    elephant: W('<path d="M30 76V50c0-16 12-28 28-28s28 12 28 28v26" fill="#b8c0c7"/>' +
+           '<path d="M22 40c-10 2-14 14-12 26 2 10 10 14 16 10l2-8" fill="#9aa4ad"/>' +
+           '<path d="M56 26c12 0 18 10 18 22 0 6-2 10-6 12" fill="#d5dbe0"/>' +
+           '<path d="M46 48c-8 12-10 26-2 34 8 8 20 2 16-10-2-6-6-8-8-10" stroke="#b8c0c7" stroke-width="14"/>' +
+           eye(46, 40, 4.5) +
+           '<path d="M58 64c6 0 10-4 10-10" stroke="#9aa4ad" stroke-width="4"/>' +
+           '<path d="M30 76v10M44 76v10M66 76v10M80 76v10" stroke="#9aa4ad" stroke-width="12"/>' + shadow),
+    fish: W('<path d="M10 52c12-18 34-26 54-20 12 4 18 12 18 20s-6 16-18 20c-20 6-42-2-54-20Z" fill="#f08a1e"/>' +
+           '<path d="M74 46l18-14v36L74 58Z" fill="#e07f1a"/>' +
+           '<path d="M36 32c2-10 10-16 16-14 5 2 5 9 3 16" fill="#e07f1a"/>' +
+           '<path d="M46 70c-6 2-10 0-12-4" fill="#e07f1a"/>' +
+           '<path d="M50 34c-4 10-4 26 0 36M60 36c-3 8-3 22 0 30" stroke="#d9761a" stroke-width="3"/>' +
+           eye(34, 46, 5, '#fff') + '<circle cx="34" cy="46" r="6" fill="#fff"/><circle cx="34" cy="46" r="3" fill="#2b2b2b"/>' +
+           '<path d="M40 62c4 4 10 6 16 5" stroke="#fff" stroke-width="3" opacity=".5"/>' + shadow),
+    bird: W('<path d="M26 58c0-16 12-28 28-28s28 12 28 28-12 26-28 26-28-10-28-26Z" fill="#3aa0d8"/>' +
+           '<path d="M40 50c12-4 22 4 22 16-12 4-22-2-26-8Z" fill="#2a86bb"/>' +
+           '<path d="M26 62l-16 12 20 4" fill="#2a86bb"/>' +
+           '<path d="M68 34c8-6 16-2 16 6 0 6-6 10-14 8Z" fill="#f5b31e"/>' +
+           eye(58, 42, 4.5) +
+           '<path d="M40 84v8M60 84v8" stroke="#e0a11c" stroke-width="4"/>' +
+           '<path d="M34 92h12M54 92h12" stroke="#e0a11c" stroke-width="4"/>' + shadow),
+    rabbit: W('<path d="M32 40c-8-16-6-32 2-34 7-2 12 12 12 28" fill="#fff" stroke="#dcd3c4" stroke-width="3"/>' +
+           '<path d="M68 40c8-16 6-32-2-34-7-2-12 12-12 28" fill="#fff" stroke="#dcd3c4" stroke-width="3"/>' +
+           '<ellipse cx="38" cy="26" rx="5" ry="14" fill="#f0b9b9"/><ellipse cx="62" cy="26" rx="5" ry="14" fill="#f0b9b9"/>' +
+           '<ellipse cx="50" cy="66" rx="24" ry="22" fill="#fff"/>' +
+           '<ellipse cx="50" cy="48" rx="20" ry="18" fill="#fff"/>' +
+           eye(43, 46, 4.5) + eye(57, 46, 4.5) +
+           '<path d="M47 55h6l-3 4Z" fill="#e0607a"/>' +
+           '<path d="M50 59v3M50 62c-3 3-6 3-8 0M50 62c3 3 6 3 8 0" stroke="#c8bfae" stroke-width="3"/>' +
+           '<circle cx="28" cy="76" r="8" fill="#fff"/>' + shadow),
+    // 吃的
+    apple: W('<path d="M50 32c-6-5-14-5-20 1-8 8-8 23-2 33 5 9 13 16 19 16 3 0 2-2 3-2s0 2 3 2c6 0 14-7 19-16 6-10 6-25-2-33-6-6-14-6-20-1Z" fill="#e0342b"/>' +
+           '<path d="M70 32c8 8 8 23 2 33-5 9-13 16-19 16-3 0-2-2-3-2" fill="none" stroke="#b3241e" stroke-width="3"/>' +
+           '<ellipse cx="36" cy="46" rx="7" ry="11" fill="#fff" opacity=".38" transform="rotate(-22 36 46)"/>' +
+           '<path d="M50 32V20" stroke="#7a4a1e" stroke-width="6"/>' +
+           '<path d="M51 26c6-8 14-10 20-7-4 9-13 12-20 7Z" fill="#3f9e4a"/>' + shadow),
+    banana: W('<path d="M22 26c2 27 17 48 44 54 11 2 16-5 10-9-21-9-34-24-40-46-2-7-14-7-14 1Z" fill="#f5cd2f"/>' +
+           '<path d="M26 24c6 24 20 40 42 50" stroke="#d9b120" stroke-width="4"/>' +
+           '<path d="M22 26c0-5 5-7 9-6" stroke="#a9822a" stroke-width="5"/>' +
+           '<path d="M76 80c4 0 5-3 0-5" stroke="#a9822a" stroke-width="5"/>' + shadow),
+    watermelon: W('<path d="M12 30h76c0 24-17 44-38 44S12 54 12 30Z" fill="#3f9e4a"/>' +
+           '<path d="M18 34h64c0 20-14 38-32 38S18 54 18 34Z" fill="#f3f7e4"/>' +
+           '<path d="M23 37h54c0 16-12 30-27 30S23 53 23 37Z" fill="#e8443c"/>' +
+           '<ellipse cx="34" cy="46" rx="3" ry="4.5" fill="#2b2b2b"/><ellipse cx="48" cy="42" rx="3" ry="4.5" fill="#2b2b2b"/>' +
+           '<ellipse cx="62" cy="46" rx="3" ry="4.5" fill="#2b2b2b"/><ellipse cx="42" cy="56" rx="3" ry="4.5" fill="#2b2b2b"/>' +
+           '<ellipse cx="56" cy="56" rx="3" ry="4.5" fill="#2b2b2b"/>' + shadow),
+    carrot: W('<path d="M38 40h24l-6 42c-1 6-11 6-12 0Z" fill="#f08a1e"/>' +
+           '<path d="M44 52l4 1M47 64l5 1M50 76l4 1" stroke="#d9761a" stroke-width="3.5"/>' +
+           '<path d="M38 40c-10-14-10-24-4-28 8 6 12 16 10 28Z" fill="#3f9e4a"/>' +
+           '<path d="M50 40c-2-18 4-28 12-30 2 10-2 22-8 30Z" fill="#4caf50"/>' +
+           '<path d="M62 40c8-12 16-16 22-12-6 10-14 14-20 16Z" fill="#3f9e4a"/>' + shadow),
+    egg: W('<path d="M50 12c13 0 24 20 24 36S62 84 50 84 26 64 26 48 37 12 50 12Z" fill="#fdf6e3"/>' +
+           '<path d="M50 12c13 0 24 20 24 36S62 84 50 84" fill="none" stroke="#e3d4b4" stroke-width="3"/>' +
+           '<ellipse cx="40" cy="40" rx="6" ry="9" fill="#fff" opacity=".9"/>' + shadow),
+    cake: W('<rect x="16" y="56" width="68" height="26" rx="7" fill="#f08ebc"/>' +
+           '<path d="M16 62h68" stroke="#e07aa6" stroke-width="3"/>' +
+           '<path d="M24 56c0-6 6-10 12-10s10 4 12-2c2-6 8-6 10 0s6 2 12 2 12 4 12 10" fill="#fff"/>' +
+           '<rect x="30" y="42" width="40" height="16" rx="6" fill="#f7b3cd"/>' +
+           '<path d="M30 48h40" stroke="#fff" stroke-width="4"/>' +
+           '<rect x="47" y="22" width="6" height="20" rx="3" fill="#fff" stroke="#e3d4b4" stroke-width="2"/>' +
+           '<path d="M50 18c5-5 5-11 0-15-5 4-5 10 0 15Z" fill="#f5b31e"/>' + shadow),
+    // 车和船
+    car: W('<path d="M8 70l2-14c1-7 7-11 14-11h8l11-11h18c8 0 14 5 17 12l4 9c2 5-1 9-6 9H14c-4 0-6-2-6-4Z" fill="#e8422f"/>' +
+           '<path d="M44 44h11l9-9H52Z" fill="#bfe3f7"/><path d="M60 35h8c5 0 8 3 10 7l2 5H62Z" fill="#bfe3f7"/>' +
+           '<path d="M16 56h60" stroke="#b3241e" stroke-width="3"/>' +
+           '<circle cx="30" cy="72" r="11" fill="#2b2b2b"/><circle cx="30" cy="72" r="5" fill="#c8cfd6"/>' +
+           '<circle cx="68" cy="72" r="11" fill="#2b2b2b"/><circle cx="68" cy="72" r="5" fill="#c8cfd6"/>' +
+           '<path d="M10 56h8" stroke="#f5cd2f" stroke-width="5"/>' + shadow),
+    bus: W('<path d="M10 36c0-5 4-8 9-8h62c5 0 9 3 9 8v34c0 4-3 6-7 6H17c-4 0-7-2-7-6Z" fill="#f5cd2f"/>' +
+           '<rect x="16" y="36" width="20" height="18" rx="3" fill="#bfe3f7"/>' +
+           '<rect x="40" y="36" width="20" height="18" rx="3" fill="#bfe3f7"/>' +
+           '<rect x="64" y="36" width="18" height="18" rx="3" fill="#bfe3f7"/>' +
+           '<rect x="64" y="58" width="16" height="18" rx="3" fill="#8fc6de"/>' +
+           '<path d="M10 58h48" stroke="#d9b120" stroke-width="4"/>' +
+           '<circle cx="28" cy="76" r="9" fill="#2b2b2b"/><circle cx="28" cy="76" r="4" fill="#c8cfd6"/>' +
+           '<circle cx="66" cy="76" r="9" fill="#2b2b2b"/><circle cx="66" cy="76" r="4" fill="#c8cfd6"/>' +
+           '<path d="M14 44h4" stroke="#fff" stroke-width="4"/>' + shadow),
+    plane: W('<path d="M70 46l16-28h10l-8 28Z" fill="#3aa0d8"/>' +
+           '<path d="M40 58l-14 28h18l16-28Z" fill="#3aa0d8"/>' +
+           '<path d="M12 55c0-8 7-12 18-12h34c9 0 14 4 16 10l-3 6c-3 4-9 6-16 6H30c-11 0-18-3-18-10Z" fill="#eef3f7" stroke="#9aa4ad" stroke-width="3"/>' +
+           '<path d="M14 48h12l-2 7H13Z" fill="#3aa0d8"/>' +
+           '<circle cx="38" cy="55" r="3.6" fill="#bfe3f7"/><circle cx="49" cy="55" r="3.6" fill="#bfe3f7"/>' +
+           '<circle cx="60" cy="55" r="3.6" fill="#bfe3f7"/>' +
+           '<path d="M26 70l10-12M36 70l10-12" stroke="#2f6d8f" stroke-width="4"/>' + shadow),
+    train: W('<path d="M6 84h88" stroke="#6b7780" stroke-width="5"/>' +
+           '<path d="M12 80l3-26c1-6 5-9 11-9h20l8 8h22c5 0 8 4 8 9v18Z" fill="#e8422f"/>' +
+           '<path d="M58 45h18c4 0 6 3 6 7v16H58Z" fill="#c93a2a"/>' +
+           '<rect x="60" y="50" width="16" height="12" rx="2" fill="#bfe3f7"/>' +
+           '<rect x="18" y="38" width="10" height="16" rx="3" fill="#2b2b2b"/>' +
+           '<rect x="32" y="42" width="18" height="14" rx="2" fill="#bfe3f7"/>' +
+           '<path d="M26 34c-4-6 2-10 0-16M18 30c-4-4 0-8-1-12" stroke="#c8cfd6" stroke-width="4"/>' +
+           '<circle cx="22" cy="74" r="8" fill="#2b2b2b"/><circle cx="42" cy="74" r="8" fill="#2b2b2b"/>' +
+           '<circle cx="70" cy="74" r="8" fill="#2b2b2b"/>' +
+           '<circle cx="22" cy="74" r="3" fill="#c8cfd6"/><circle cx="42" cy="74" r="3" fill="#c8cfd6"/><circle cx="70" cy="74" r="3" fill="#c8cfd6"/>' + shadow),
+    bike: W('<circle cx="24" cy="62" r="19" fill="none" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<circle cx="76" cy="62" r="19" fill="none" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<path d="M24 62h52M24 62l16-30h20M76 62L62 32M40 32h22" stroke="#e8422f" stroke-width="5"/>' +
+           '<path d="M56 32l-6-10h14" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<path d="M34 28c4-3 8-3 10 0" stroke="#2b2b2b" stroke-width="6"/>' +
+           '<circle cx="38" cy="62" r="6" fill="none" stroke="#2b2b2b" stroke-width="4"/>' + shadow),
+    ship: W('<path d="M40 60V22" stroke="#8a5a2b" stroke-width="5"/>' +
+           '<path d="M42 24l26 30H42Z" fill="#fff" stroke="#cfd8de" stroke-width="3"/>' +
+           '<path d="M38 30l-18 24h18Z" fill="#f3f7e4" stroke="#cfd8de" stroke-width="3"/>' +
+           '<path d="M10 58h80l-12 26H22Z" fill="#2f6d8f"/>' +
+           '<path d="M10 58h80" stroke="#fff" stroke-width="5"/>' +
+           '<circle cx="30" cy="70" r="4" fill="#bfe3f7"/><circle cx="44" cy="70" r="4" fill="#bfe3f7"/><circle cx="58" cy="70" r="4" fill="#bfe3f7"/>' +
+           '<path d="M4 90c8-6 14-6 22 0s14 6 22 0 14-6 22 0 14 6 22 0" stroke="#3aa0d8" stroke-width="5"/>' + shadow),
+    // 日用品
+    umbrella: W('<path d="M14 56C14 32 30 16 50 16s36 16 36 40c-5-6-11-6-16 0-5-6-11-6-16 0-5-6-11-6-16 0-5-6-11-6-16 0Z" fill="#e0342b"/>' +
+           '<path d="M14 56c5-6 11-6 16 0 5-6 11-6 16 0 5-6 11-6 16 0 5-6 11-6 16 0" fill="#c92b22" opacity=".55"/>' +
+           '<path d="M50 16v40" stroke="#b3241e" stroke-width="3"/>' +
+           '<path d="M50 16c-8 0-14 6-16 14" stroke="#f5cd2f" stroke-width="4" fill="none"/>' +
+           '<path d="M50 56v24c0 10 14 12 16 2" stroke="#7a4a1e" stroke-width="6"/>' +
+           '<circle cx="50" cy="15" r="4" fill="#7a4a1e"/>' + shadow),
+    toothbrush: W('<path d="M44 34h10l6 46c1 6-4 8-9 8h-4c-5 0-9-3-9-8Z" fill="#3aa0d8"/>' +
+           '<rect x="34" y="12" width="30" height="24" rx="6" fill="#fff" stroke="#9aa4ad" stroke-width="3"/>' +
+           '<path d="M38 16v10M44 16v12M50 16v12M56 16v10" stroke="#3aa0d8" stroke-width="4"/>' +
+           '<path d="M42 56h14" stroke="#fff" stroke-width="4" opacity=".7"/>' +
+           '<path d="M42 66h14" stroke="#fff" stroke-width="4" opacity=".7"/>' + shadow),
+    cup: W('<path d="M20 34h44v30c0 10-9 16-22 16s-22-6-22-16Z" fill="#fff" stroke="#9aa4ad" stroke-width="3"/>' +
+           '<path d="M64 42h6c8 0 10 16 0 18h-6" fill="none" stroke="#9aa4ad" stroke-width="5"/>' +
+           '<ellipse cx="42" cy="34" rx="22" ry="6" fill="#e6eef3"/>' +
+           '<path d="M22 40c12 6 28 6 40 0" fill="#a8642a" opacity=".9"/>' +
+           '<path d="M24 44h36" stroke="#fff" stroke-width="3" opacity=".5"/>' +
+           '<path d="M30 20c-3-6 3-8 1-13M46 20c-3-6 3-8 1-13" stroke="#c8cfd6" stroke-width="4"/>' + shadow),
+    shoe: W('<path d="M12 74c0-5 4-8 9-9l12-3 7-11c3-4 9-2 10 4l2 10 15 4c8 2 12 6 12 11 0 3-2 4-5 4H17c-4 0-5-2-5-10Z" fill="#e8422f"/>' +
+           '<path d="M12 76h76c2 0 3 3 2 6-1 3-3 4-6 4H17c-4 0-5-4-5-10Z" fill="#fff" stroke="#d8cfc0" stroke-width="2"/>' +
+           '<ellipse cx="52" cy="52" rx="9" ry="4" fill="#b3241e"/>' +
+           '<path d="M36 62c6 2 10 5 12 9M44 58c5 2 9 5 11 9" stroke="#fff" stroke-width="4"/>' +
+           '<path d="M14 72c1-6 5-9 11-11" stroke="#b3241e" stroke-width="3"/>' +
+           '<path d="M78 60c3 2 4 6 4 10" stroke="#fff" stroke-width="4"/>' + shadow),
+    ball: W('<circle cx="50" cy="52" r="32" fill="#fff" stroke="#dcd3c4" stroke-width="3"/>' +
+           '<path d="M50 20c-14 8-20 22-20 32s6 24 20 32" fill="#e0342b"/>' +
+           '<path d="M50 20c14 8 20 22 20 32s-6 24-20 32" fill="#3aa0d8"/>' +
+           '<path d="M50 20c8 10 8 54 0 64" fill="#f5cd2f" opacity=".95"/>' +
+           '<ellipse cx="34" cy="34" rx="7" ry="5" fill="#fff" opacity=".6" transform="rotate(-30 34 34)"/>' + shadow),
+    hat: W('<path d="M24 58c0-20 10-34 26-34s26 14 26 34Z" fill="#3aa0d8"/>' +
+           '<path d="M24 52h52" stroke="#fff" stroke-width="8"/>' +
+           '<ellipse cx="50" cy="58" rx="36" ry="10" fill="#2a86bb"/>' +
+           '<ellipse cx="50" cy="55" rx="36" ry="10" fill="#3aa0d8"/>' +
+           '<circle cx="50" cy="24" r="5" fill="#2a86bb"/>' +
+           '<path d="M28 46c2-14 10-22 20-22" stroke="#fff" stroke-width="4" opacity=".45"/>' + shadow)
   };
 
   // ---------- 特征词（图和话分开：同一个图标在不同物品上说法不同） ----------
@@ -91,10 +298,9 @@ window.LEGO_CARDS_DATA = (function () {
     tail:   ['有尾巴', 'a tail'],
     wing:   ['会飞', 'it flies'],
     fur:    ['毛茸茸的', 'fluffy'],
-    whisker:['有胡须', 'whiskers'],
     'ear-pointy': ['尖尖的耳朵', 'pointy ears'],
-    trunk:  ['有长鼻子', 'a long trunk'],
     'ear-long': ['长耳朵', 'long ears'],
+    trunk:  ['有长鼻子', 'a long trunk'],
     water:  ['在水里', 'it is in the water'],
     fin:    ['有鳍', 'fins'],
     seed:   ['有籽', 'seeds inside'],

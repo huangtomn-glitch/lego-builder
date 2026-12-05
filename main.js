@@ -293,15 +293,16 @@
       // 圆锥：下半截是圆柱，上半截收成尖顶（和圆砖一样占 1 格、3 板高）
       const base = new THREE.CylinderGeometry(0.46, 0.46, H * 0.5, 24);
       base.translate(0, H * 0.25, 0);
-      const tip = new THREE.ConeGeometry(0.46, H * 0.5 + 0.02, 24);
-      tip.translate(0, H * 0.75, 0);
-      parts.push(base, tip);
+      const tip = new THREE.CylinderGeometry(0.3, 0.46, H - GAP - H * 0.5, 24);   // 收到和凸点一样粗的平顶
+      tip.translate(0, H * 0.5 + (H - GAP - H * 0.5) / 2, 0);
+      parts.push(base, tip, studPart(0, H + 0.09 - GAP / 2, 0));                    // 真实的 1x1 圆锥顶上有一个凸点
     } else if (shape === 'fence') {
       // 栅栏：1x4 矮栅栏（1 块砖高）：长边方向两根立柱 + 上下两条横杆 + 中间一根竖条，按朝向整体旋转
       const t = 0.18, hh = H - GAP, px = L / 2 - t / 2 - GAP / 2;
       for (const s of [-1, 1]) parts.push(box(t, hh, t, s * px, hh / 2, 0));         // 两根立柱
-      for (const y of [hh * 0.18, hh * 0.82]) parts.push(box(L - GAP, 0.12, 0.12, 0, y, 0));   // 两条横杆
-      parts.push(box(0.12, hh - 0.24, 0.12, 0, hh / 2, 0));                           // 中间竖条
+      parts.push(box(L - GAP, 0.16, 0.44, 0, 0.08, 0));                           // 底梁：插在下面的凸点上（真实栅栏的底座）
+      for (const y of [hh * 0.3, hh * 0.82]) parts.push(box(L - GAP, 0.12, 0.12, 0, y, 0));   // 两条横杆
+      parts.push(box(0.12, hh - 0.4, 0.12, 0, hh / 2 + 0.08, 0));                      // 中间竖条
       turn();
     } else if (shape === 'grille') {
       // 百叶板：1x2 光面板（没有凸点），表面沿长边有几条平行的凸条，凸条不高过板面
@@ -314,7 +315,8 @@
     } else if (shape === 'flag') {
       // 旗子：1x1 占位，细杆 4 块砖高 + 一面旗；旗面收在占位范围内。杆和旗用 paint 固定颜色
       const hh = H - GAP;
-      parts.push(paint(cyl(0.06, hh, 0, hh / 2, 0), 0x8a8f93));                     // 灰色旗杆
+      parts.push(paint(cyl(0.46, 0.3, 0, 0.15, 0), 0x8a8f93));                     // 底座：一块 1x1 圆板，插在下面的凸点上
+      parts.push(paint(cyl(0.06, hh - 0.3, 0, 0.3 + (hh - 0.3) / 2, 0), 0x8a8f93));   // 灰色旗杆
       const fw = 0.42, fh = 0.6, fy = hh - fh - 0.1;                                // 旗面从杆身向 +x 展开，不超出格子
       parts.push(paint(box(fw, fh, 0.05, fw / 2 + 0.06, fy + fh / 2, 0), 0xd01012)); // 红色旗面
       const knob = new THREE.SphereGeometry(0.09, 12, 8);
@@ -323,9 +325,10 @@
       turn();
     } else if (shape === 'bush') {
       // 灌木：1x1 的绿色圆球，稍微压扁
-      const ball = new THREE.SphereGeometry(0.46, 20, 14);
+      parts.push(paint(cyl(0.42, 0.24, 0, 0.12, 0), 0x2f8f3e));                   // 底座：绿色圆台，插在下面的凸点上
+      const ball = new THREE.SphereGeometry(0.44, 20, 14);
       ball.scale(1, 0.85, 1);
-      ball.translate(0, H * 0.55, 0);
+      ball.translate(0, 0.24 + 0.44 * 0.8, 0);
       parts.push(paint(ball, 0x2f8f3e));
     } else if (shape === 'trafficcone') {
       // 交通锥：橙色方底座 + 橙色锥体 + 一圈白色条（用 paint 固定颜色）
@@ -361,16 +364,18 @@
       for (const s of [-1, 1]) parts.push(alongX2 ? box(0.14, legH, t, s * 0.3, legY, 0) : box(t, legH, 0.14, 0, legY, s * 0.3));
       parts.push(alongX2 ? box(0.74, 0.1, t, 0, barY, 0) : box(t, 0.1, 0.74, 0, barY, 0));
     } else if (shape === 'tire') {
+      parts.push(paint(cyl(0.46, 0.3, 0, 0.15, 0), 0xcfd4d6));                   // 底座：灰色 1x1 圆板（轮毂），轮胎套在上面
       const t = new THREE.TorusGeometry(0.3, 0.17, 10, 24);
       t.rotateX(Math.PI / 2);
-      t.translate(0, 0.2, 0);
+      t.translate(0, 0.47, 0);
       const hub = new THREE.CylinderGeometry(0.14, 0.14, 0.34, 16);
-      hub.translate(0, 0.17, 0);
+      hub.translate(0, 0.44, 0);
       parts.push(t, hub);
     } else if (shape === 'lattice') {
       // 下面是一根实心的底梁（看着是"坐在"下层零件上），上面一根细横杆，中间每格一个 X
       const base = new THREE.BoxGeometry(L - GAP, 0.3, 0.44); base.translate(0, 0.15, 0); parts.push(base);
       const top = new THREE.BoxGeometry(L - GAP, 0.16, 0.36); top.translate(0, H - 0.08, 0); parts.push(top);
+      for (let i = 0; i < L; i++) { const st = new THREE.CylinderGeometry(0.24, 0.24, 0.16, 14); st.translate(-L / 2 + i + 0.5, H + 0.08 - GAP / 2, 0); parts.push(st); }   // 顶上一排凸点，上面的零件插在上面
       for (const sgn of [-1, 1]) { const p = new THREE.BoxGeometry(0.24, H - GAP, 0.36); p.translate(sgn * (L / 2 - 0.12), H / 2, 0); parts.push(p); } // 两端立柱
       const inner = H - 0.46, dl = Math.hypot(1, inner), ang = Math.atan2(inner, 1);
       for (let i = 0; i < L; i++) for (const sgn of [-1, 1]) {   // 每一格一个 X
@@ -378,11 +383,13 @@
       }
     } else if (shape === 'slope') {
       const sh = new THREE.Shape();
-      sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, 0.2); sh.lineTo(0, H - GAP); sh.closePath();
+      const f = Math.min(L - GAP - 0.1, Math.max(0.6, L / 2));   // 真实斜面：高处有一小块平面，上面带凸点，然后 45° 斜下去
+      sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, 0.2); sh.lineTo(f, H - GAP); sh.lineTo(0, H - GAP); sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: W - GAP, bevelEnabled: false });
       g.translate(-L / 2 + GAP / 2, 0, -(W - GAP) / 2);
       g.rotateY(-dir * Math.PI / 2);
       parts.push(g);
+      parts.push(studPart(-L / 2 + f / 2, H + 0.09 - GAP / 2, 0).rotateY(-dir * Math.PI / 2));   // 平面上的凸点
     } else if (shape === 'slide') {
       // 滑道从零件一端(x=-L/2)的顶面降到另一端(x=+L/2)的底面，必须落在零件自己的占位范围内
       // （物理计算 pieceSurface 就是按这个位置算的；以前这里整体偏了 L/2，滑道伸出零件外悬空）
@@ -398,6 +405,8 @@
       const lip = new THREE.BoxGeometry(0.5, 0.22, W - GAP);
       lip.translate(-L / 2 + 0.25, H - 0.11, 0);
       parts.push(lip);
+      parts.push(box(0.6, H - 0.22 - GAP / 2, W - GAP, -L / 2 + 0.3 + GAP / 4, (H - 0.22 - GAP / 2) / 2, 0));   // 高的一头下面是实心的支座，踩在下面的零件上
+      for (let j = 0; j < W; j++) parts.push(studPart(-L / 2 + 0.25, H + 0.09 - GAP / 2, j - (W - 1) / 2));   // 顶端平台上的凸点
       // 朝向为奇数时零件的"长度"在 z 方向：和斜面一样绕 y 轴转 90°
       if (dir % 2 === 1) for (const p of parts) p.rotateY(-dir * Math.PI / 2);
     } else if (shape === 'track') {
@@ -414,21 +423,25 @@
       g.translate(-L / 2 + GAP / 2, 0, -(W - GAP) / 2);
       g.rotateY(-dir * Math.PI / 2);
       parts.push(g);
+      for (let i = 0; i < L; i++) parts.push(studPart(-L / 2 + i + 0.5, H + 0.09 - GAP / 2, 0).rotateY(-dir * Math.PI / 2));   // 真实的拱门砖顶上有一排凸点
     } else if (shape === 'curved') {
       // 圆弧斜面：侧面是四分之一椭圆（顶端竖直、底端水平），顶面圆滑
       const shp = new THREE.Shape();
+      const cf = Math.min(L - GAP - 0.1, Math.max(0.6, L / 2));   // 高处留一小块平面放凸点，再从那里弧形滑下来
       shp.moveTo(-L / 2, 0); shp.lineTo(L / 2 - GAP, 0);
-      for (let i = 0; i <= 10; i++) { const t = (1 - i / 10) * Math.PI / 2; shp.lineTo(-L / 2 + L * (1 - Math.cos(t)), (H - GAP) * Math.cos(t)); }
+      for (let i = 0; i <= 10; i++) { const t = (1 - i / 10) * Math.PI / 2; shp.lineTo(-L / 2 + cf + (L - GAP - cf) * (1 - Math.cos(t)), (H - GAP) * Math.cos(t)); }
+      shp.lineTo(-L / 2, H - GAP);                            // 高处的平面
       shp.closePath();
       const g = new THREE.ExtrudeGeometry(shp, { depth: W - GAP, bevelEnabled: false });
       g.translate(0, 0, -(W - GAP) / 2);
-      parts.push(g);
+      parts.push(g, studPart(-L / 2 + cf / 2, H + 0.09 - GAP / 2, 0));   // 平面上的凸点
       turn();
     } else if (shape === 'stairs') {
       // 2 级台阶：靠 -x 的一级有 2 块砖高，靠 +x 的一级有 1 块砖高
       const half = L / 2;
       parts.push(box(half - GAP / 2, H - GAP, W - GAP, -half / 2 - GAP / 4, (H - GAP) / 2, 0));
       parts.push(box(half - GAP / 2, H / 2 - GAP, W - GAP, half / 2 + GAP / 4, (H / 2 - GAP) / 2, 0));
+      for (let i = 0; i < L; i++) for (let j = 0; j < W; j++) parts.push(studPart(-L / 2 + i + 0.5, (i < L / 2 ? H : H / 2) + 0.09 - GAP / 2, j - (W - 1) / 2));   // 每一级台阶面上的凸点
       turn();
     } else if (shape === 'window' || shape === 'door') {
       const t = 0.18, ow = L - GAP, oh = H - GAP;
@@ -454,16 +467,19 @@
       for (let y = 0.4; y < hh; y += 0.7) parts.push(box(0.46, 0.1, 0.12, 0, y, 0));          // 横档
       turn();
     } else if (shape === 'tree') {
-      parts.push(paint(cyl(0.3, 1.3, 0, 0.65, 0), 0x7b3f1d));                                   // 树干
-      parts.push(paint(cyl(0.95, 0.9, 0, 1.5, 0), 0x2f8f3e));                                   // 树冠（三层）
-      parts.push(paint(cyl(0.7, 0.85, 0, 2.375, 0), 0x37a347));
-      parts.push(paint(cyl(0.42, 0.7, 0, 3.15, 0), 0x3fb350));
+      parts.push(paint(box(w - GAP, 0.3, d - GAP, 0, 0.15, 0), 0x6b4a2b));         // 底座：一块薄板，插在下面的凸点上
+      parts.push(paint(cyl(0.3, 1.3, 0, 0.95, 0), 0x7b3f1d));                                   // 树干
+      parts.push(paint(cyl(0.95, 0.9, 0, 1.8, 0), 0x2f8f3e));                                   // 树冠（三层）
+      parts.push(paint(cyl(0.7, 0.85, 0, 2.675, 0), 0x37a347));
+      parts.push(paint(cyl(0.42, 0.7, 0, 3.45, 0), 0x3fb350));
     } else if (shape === 'flower') {
-      parts.push(paint(cyl(0.08, 0.7, 0, 0.35, 0), 0x2f8f3e));                                   // 茎
-      parts.push(paint(cyl(0.42, 0.16, 0, 0.78, 0), 0xe8467c));                                  // 花瓣
-      parts.push(paint(cyl(0.18, 0.2, 0, 0.96, 0), 0xf5cd2f));                                   // 花心
+      parts.push(paint(cyl(0.3, 0.2, 0, 0.1, 0), 0x2f8f3e));                                   // 底座：绿色小圆板
+      parts.push(paint(cyl(0.08, 0.7, 0, 0.55, 0), 0x2f8f3e));                                   // 茎
+      parts.push(paint(cyl(0.42, 0.16, 0, 0.98, 0), 0xe8467c));                                  // 花瓣
+      parts.push(paint(cyl(0.18, 0.2, 0, 1.16, 0), 0xf5cd2f));                                   // 花心
     } else if (shape === 'minifig') {
       const B = 0x1e5aa8, R = 0xd01012, Y = 0xf5cd2f, S = 0x5c3a21;
+      parts.push(paint(box(0.9, 0.2, 0.6, 0, 0.1, 0), 0xcfd4d6));                  // 底座：小人站在一块薄板上
       for (const x of [-0.2, 0.2]) parts.push(paint(box(0.36, 0.8, 0.5, x, 0.4, 0), B));          // 腿
       parts.push(paint(box(0.78, 0.22, 0.5, 0, 0.91, 0), B));                                      // 腰
       parts.push(paint(box(0.78, 0.62, 0.5, 0, 1.33, 0), R));                                      // 身体
