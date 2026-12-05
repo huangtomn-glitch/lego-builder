@@ -16,7 +16,7 @@ const ok = (m) => console.log('✓ ' + m);
 
 const ICONS = D.ICONS, ART = D.ART, FEATS = D.FEATS, ITEMS = D.ITEMS;
 
-if (ITEMS.length !== 24) fail('物品数量 = ' + ITEMS.length + '，应为 24');
+if (ITEMS.length !== 36) fail('物品数量 = ' + ITEMS.length + '，应为 36');
 
 const cats = {};
 for (const it of ITEMS) {
@@ -38,7 +38,7 @@ for (const it of ITEMS) {
   const shapeish = (it.feats || []).filter(f => ['round', 'long', 'red', 'yellow', 'green', 'orange', 'white'].includes(f)).length;
   if (shapeish > 2) fail(it.id + ' 有 ' + shapeish + ' 条形状/颜色特征，太单调');
 }
-for (const [c, n] of Object.entries(cats)) if (n !== 6) fail('分类 ' + c + ' 有 ' + n + ' 个，应为 6');
+for (const [c, n] of Object.entries(cats)) if (n !== 9) fail('分类 ' + c + ' 有 ' + n + ' 个，应为 9');
 if (Object.keys(cats).length !== 4) fail('分类数 = ' + Object.keys(cats).length + '，应为 4');
 
 // 特征组合唯一

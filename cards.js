@@ -97,6 +97,42 @@ window.LEGO_CARDS_DATA = (function () {
     sail:  W('<path d="M48 14v70" stroke="#8a5a2b" stroke-width="7"/>' +
              '<path d="M52 18l24 36H52Z" fill="#fff" stroke="#9aa4ad" stroke-width="4"/>' +
              '<path d="M44 24L26 54h18Z" fill="#f3f7e4" stroke="#9aa4ad" stroke-width="4"/>'),
+    quack: W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    buzz:  W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    stripe:W('<rect x="14" y="26" width="72" height="48" rx="10" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M26 74l16-48M44 74l16-48M62 74l16-48" stroke="#e0342b" stroke-width="8"/>'),
+    bunch: W('<path d="M50 18v14" stroke="#7a4a1e" stroke-width="6"/>' +
+             '<circle cx="38" cy="46" r="10" fill="#7b4bb7"/><circle cx="58" cy="44" r="10" fill="#7b4bb7"/>' +
+             '<circle cx="30" cy="62" r="10" fill="#7b4bb7"/><circle cx="48" cy="60" r="10" fill="#7b4bb7"/>' +
+             '<circle cx="66" cy="60" r="10" fill="#7b4bb7"/>' +
+             '<circle cx="42" cy="76" r="10" fill="#7b4bb7"/>'),
+    cold:  W('<path d="M50 12v76M20 31l60 38M80 31L20 69" stroke="#3aa0d8" stroke-width="6"/>' +
+             '<path d="M50 24l-7 8M50 24l7 8M50 76l-7-8M50 76l7-8M28 40l10 3M28 60l10-3M72 40l-10 3M72 60l-10-3" stroke="#3aa0d8" stroke-width="5"/>'),
+    fly:   W('<path d="M12 78c10-7 18-7 28 0s18 7 28 0 14-7 16 0" stroke="#c8cfd6" stroke-width="5"/>' +
+             '<path d="M50 70V22M38 36l12-14 12 14" stroke="#3aa0d8" stroke-width="7"/>'),
+    ladder:W('<path d="M32 10v80M68 10v80" stroke="#e0b06a" stroke-width="7"/>' +
+             '<path d="M32 26h36M32 44h36M32 62h36M32 80h36" stroke="#e0b06a" stroke-width="6"/>'),
+    helmet:W('<path d="M20 60c0-19 13-32 30-32s30 13 30 32v6H20Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M20 62h60" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M48 32v26" stroke="#2b2b2b" stroke-width="4"/>'),
+    sharp: W('<path d="M50 10l15 42H35Z" fill="#fff3d6" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M50 10v16" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M26 66l-9 9M74 66l9 9M50 72v11" stroke="#f08a1e" stroke-width="5"/>'),
+    write: W('<path d="M12 22h52v60H12Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M20 40h30M20 52h30M20 64h20" stroke="#9aa4ad" stroke-width="4"/>' +
+             '<path d="M68 18l14 14-32 34-16 4 4-16Z" fill="#f5cd2f" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M68 18l14 14" stroke="#2b2b2b" stroke-width="4"/>'),
+    eyes:  W('<ellipse cx="30" cy="52" rx="17" ry="13" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="30" cy="52" r="6" fill="#2b2b2b"/>' +
+             '<ellipse cx="70" cy="52" rx="17" ry="13" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<circle cx="70" cy="52" r="6" fill="#2b2b2b"/>'),
+    back:  W('<path d="M28 86V20h14v66" fill="#c98a4b"/>' +
+             '<path d="M42 26h30v10H42Z" fill="#c98a4b"/>'),
+    basket:W('<path d="M30 54h40l-6 32H36Z" fill="#c98a4b" stroke="#7a4a1e" stroke-width="4"/>' +
+             '<path d="M36 54c0-14 6-20 14-20s14 6 14 20" stroke="#8a5a2b" stroke-width="4"/>' +
+             '<path d="M34 68h32M35 78h30" stroke="#8a5a2b" stroke-width="3"/>'),
     brim:  W('<path d="M14 56c10-6 26-8 42-6 15 2 24 8 26 14-18 8-48 8-68-8Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>'),
     fast:  W('<path d="M8 30h36M4 50h46M8 70h36" stroke="#f08a1e" stroke-width="10"/>' +
              '<path d="M62 24l24 26-24 26" stroke="#e0342b" stroke-width="10"/>'),
@@ -193,6 +229,84 @@ window.LEGO_CARDS_DATA = (function () {
            '<path d="M47 55h6l-3 4Z" fill="#e0607a"/>' +
            '<path d="M50 59v3M50 62c-3 3-6 3-8 0M50 62c3 3 6 3 8 0" stroke="#c8bfae" stroke-width="3"/>' +
            '<circle cx="28" cy="76" r="8" fill="#fff"/>' + shadow),
+    duck: W('<ellipse cx="46" cy="62" rx="30" ry="19" fill="#f5cd2f"/>' +
+           '<path d="M30 52c9-7 18-4 19 5-9 6-18 3-19-5Z" fill="#e0b52c"/>' +
+           '<circle cx="70" cy="40" r="16" fill="#f5cd2f"/>' +
+           '<path d="M84 37c9-2 13 2 13 6s-5 6-13 5Z" fill="#f08a1e"/>' +
+           '<circle cx="76" cy="36" r="3" fill="#2b2b2b"/>' +
+           '<path d="M38 78v8M58 78v8" stroke="#f08a1e" stroke-width="5"/>' +
+           '<path d="M32 86h12M52 86h12" stroke="#f08a1e" stroke-width="5"/>' + shadow),
+    turtle: W('<ellipse cx="52" cy="58" rx="31" ry="23" fill="#3f9e4a"/>' +
+           '<path d="M40 40c0 10 24 10 24 0M34 60h36M40 74c0-8 24-8 24 0" stroke="#2c7233" stroke-width="3"/>' +
+           '<path d="M52 35v46M36 58h32" stroke="#2c7233" stroke-width="3"/>' +
+           '<circle cx="20" cy="58" r="11" fill="#8fd07f"/>' +
+           '<circle cx="16" cy="54" r="2.6" fill="#2b2b2b"/>' +
+           '<path d="M32 78v10M50 80v8M68 78v10M24 84h8M46 86h8M64 84h8" stroke="#8fd07f" stroke-width="8"/>' + shadow),
+    bee:  W('<ellipse cx="48" cy="56" rx="24" ry="17" fill="#f5cd2f"/>' +
+           '<path d="M44 40v32M56 39v34" stroke="#2b2b2b" stroke-width="6"/>' +
+           '<ellipse cx="38" cy="32" rx="19" ry="13" fill="#e8f4fd" stroke="#bfe3f7" stroke-width="3" transform="rotate(-24 38 32)"/>' +
+           '<ellipse cx="60" cy="30" rx="19" ry="13" fill="#e8f4fd" stroke="#bfe3f7" stroke-width="3" transform="rotate(20 60 30)"/>' +
+           '<circle cx="24" cy="54" r="9" fill="#2b2b2b"/>' +
+           '<circle cx="21" cy="51" r="2.4" fill="#fff"/>' +
+           '<path d="M24 44c-4-8-2-13 3-15M30 46c-2-8 3-12 7-13" stroke="#2b2b2b" stroke-width="3"/>' +
+           '<path d="M72 56l9 3-9 4Z" fill="#2b2b2b"/>' + shadow),
+    strawberry: W('<path d="M50 34c16 0 28 12 28 26 0 16-14 30-28 30S22 76 22 60c0-14 12-26 28-26Z" fill="#e0342b"/>' +
+           '<path d="M28 34c6-11 15-15 22-15s16 4 22 15c-8 4-16 2-22-2-6 4-14 6-22 2Z" fill="#3f9e4a"/>' +
+           '<path d="M50 20v-7" stroke="#3f9e4a" stroke-width="5"/>' +
+           '<ellipse cx="38" cy="54" rx="2.6" ry="4" fill="#f5cd2f"/><ellipse cx="52" cy="48" rx="2.6" ry="4" fill="#f5cd2f"/>' +
+           '<ellipse cx="64" cy="56" rx="2.6" ry="4" fill="#f5cd2f"/><ellipse cx="44" cy="68" rx="2.6" ry="4" fill="#f5cd2f"/>' +
+           '<ellipse cx="58" cy="70" rx="2.6" ry="4" fill="#f5cd2f"/>' +
+           '<ellipse cx="34" cy="44" rx="5" ry="7" fill="#fff" opacity=".35"/>' + shadow),
+    grapes: W('<path d="M50 20v12" stroke="#7a4a1e" stroke-width="6"/>' +
+           '<path d="M50 26c8-8 16-9 22-6-4 9-13 12-22 6Z" fill="#3f9e4a"/>' +
+           '<circle cx="40" cy="44" r="10" fill="#7b4bb7"/><circle cx="58" cy="42" r="10" fill="#7b4bb7"/>' +
+           '<circle cx="32" cy="60" r="10" fill="#7b4bb7"/><circle cx="49" cy="58" r="10" fill="#7b4bb7"/>' +
+           '<circle cx="66" cy="58" r="10" fill="#7b4bb7"/><circle cx="43" cy="74" r="10" fill="#7b4bb7"/>' +
+           '<circle cx="57" cy="74" r="10" fill="#7b4bb7"/>' +
+           '<circle cx="36" cy="41" r="3" fill="#fff" opacity=".45"/><circle cx="54" cy="39" r="3" fill="#fff" opacity=".45"/>' + shadow),
+    icecream: W('<path d="M34 54h32l-16 34Z" fill="#e0b06a" stroke="#c08a40" stroke-width="3"/>' +
+           '<path d="M38 62h24M41 70h18" stroke="#c08a40" stroke-width="3"/>' +
+           '<circle cx="50" cy="44" r="18" fill="#f08ebc"/>' +
+           '<circle cx="50" cy="26" r="13" fill="#fff3d6"/>' +
+           '<circle cx="50" cy="14" r="5" fill="#e0342b"/>' +
+           '<path d="M40 36c2-4 6-6 9-6" stroke="#fff" stroke-width="4" opacity=".6"/>' + shadow),
+    balloon: W('<path d="M50 8c17 0 27 15 27 29 0 15-11 25-27 25S23 52 23 37C23 23 33 8 50 8Z" fill="#e0342b"/>' +
+           '<path d="M50 8c-9 6-13 17-13 29s4 21 13 25" stroke="#f5cd2f" stroke-width="7" fill="none"/>' +
+           '<path d="M50 62v8M42 62c0 6 2 8 8 8s8-2 8-8" stroke="#8a5a2b" stroke-width="3"/>' +
+           '<path d="M38 74h24l-4 16H42Z" fill="#c98a4b" stroke="#7a4a1e" stroke-width="3"/>' +
+           '<path d="M42 80h16M41 86h18" stroke="#7a4a1e" stroke-width="3"/>' + shadow),
+    firetruck: W('<rect x="8" y="44" width="56" height="24" rx="6" fill="#e8422f"/>' +
+           '<path d="M64 44h16c6 0 10 4 10 10v14H64Z" fill="#c93a2a"/>' +
+           '<rect x="68" y="48" width="15" height="11" rx="2" fill="#bfe3f7"/>' +
+           '<path d="M16 38h46M22 28v10M34 28v10M46 28v10M56 28v10" stroke="#c8cfd6" stroke-width="4"/>' +
+           '<circle cx="28" cy="72" r="10" fill="#2b2b2b"/><circle cx="28" cy="72" r="4" fill="#c8cfd6"/>' +
+           '<circle cx="72" cy="72" r="10" fill="#2b2b2b"/><circle cx="72" cy="72" r="4" fill="#c8cfd6"/>' +
+           '<path d="M10 56h46" stroke="#b3241e" stroke-width="3"/>' + shadow),
+    motorcycle: W('<circle cx="26" cy="68" r="17" fill="none" stroke="#2b2b2b" stroke-width="6"/>' +
+           '<circle cx="76" cy="68" r="17" fill="none" stroke="#2b2b2b" stroke-width="6"/>' +
+           '<path d="M26 68l16-20h20l14 20" stroke="#e8422f" stroke-width="7"/>' +
+           '<path d="M40 46h20l4-9H44Z" fill="#2b2b2b"/>' +
+           '<path d="M64 38l12-8" stroke="#9aa4ad" stroke-width="6"/>' +
+           '<path d="M46 60h16" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<rect x="44" y="52" width="16" height="12" rx="3" fill="#5b6770"/>' +
+           '<path d="M60 62h14l4 5" stroke="#9aa4ad" stroke-width="5"/>' +
+           '<circle cx="62" cy="44" r="4" fill="#f5cd2f"/>' + shadow),
+    chair: W('<path d="M26 54V22h12v32" fill="#c98a4b"/>' +
+           '<path d="M38 24h32v9H38Z" fill="#c98a4b"/>' +
+           '<rect x="20" y="52" width="60" height="10" rx="4" fill="#c98a4b"/>' +
+           '<path d="M26 62v26M74 62v26" stroke="#a86f34" stroke-width="8"/>' +
+           '<path d="M20 88h12M68 88h12" stroke="#a86f34" stroke-width="7"/>' +
+           '<path d="M20 52c0-6 4-9 10-9" stroke="#e8cfa8" stroke-width="4"/>' + shadow),
+    pencil: W('<rect x="42" y="18" width="16" height="48" fill="#f5cd2f"/>' +
+           '<path d="M42 66h16l-8 18Z" fill="#fff3d6"/>' +
+           '<path d="M48 76h4l-2 8Z" fill="#2b2b2b"/>' +
+           '<rect x="42" y="12" width="16" height="8" rx="3" fill="#f08ebc"/>' +
+           '<path d="M42 30h16M42 46h16" stroke="#d9b120" stroke-width="3"/>' + shadow),
+    glasses: W('<circle cx="30" cy="52" r="16" fill="#bfe3f7" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<circle cx="70" cy="52" r="16" fill="#bfe3f7" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<path d="M46 51h8" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<path d="M14 44l-6-6M86 44l6-6" stroke="#2b2b2b" stroke-width="5"/>' +
+           '<path d="M24 44c3-4 8-6 12-5" stroke="#fff" stroke-width="3" opacity=".7"/>' + shadow),
     // 吃的
     apple: W('<path d="M50 32c-6-5-14-5-20 1-8 8-8 23-2 33 5 9 13 16 19 16 3 0 2-2 3-2s0 2 3 2c6 0 14-7 19-16 6-10 6-25-2-33-6-6-14-6-20-1Z" fill="#e0342b"/>' +
            '<path d="M70 32c8 8 8 23 2 33-5 9-13 16-19 16-3 0-2-2-3-2" fill="none" stroke="#b3241e" stroke-width="3"/>' +
@@ -342,6 +456,19 @@ window.LEGO_CARDS_DATA = (function () {
     jump:   ['会跳', 'it hops'],
     brim:   ['有帽檐', 'it has a brim'],
     sail:   ['有帆', 'it has a sail'],
+    quack:  ['嘎嘎叫', 'it quacks'],
+    buzz:   ['嗡嗡叫', 'it buzzes'],
+    stripe: ['有条纹', 'it has stripes'],
+    bunch:  ['一串一串的', 'in a bunch'],
+    cold:   ['冰冰的', 'it is cold'],
+    fly:    ['能飞上天', 'it can fly'],
+    ladder: ['有梯子', 'it has a ladder'],
+    helmet: ['有头盔', 'it has a helmet'],
+    sharp:  ['尖尖的', 'it is pointy'],
+    write:  ['能写字', 'you write with it'],
+    eyes:   ['戴在眼睛上', 'you wear it over your eyes'],
+    back:   ['有靠背', 'it has a back'],
+    basket: ['有篮子', 'it has a basket'],
     fast:   ['跑得快', 'it goes fast'],
     rain:   ['下雨天用', 'for rainy days'],
     handle: ['有把手', 'a handle'],
@@ -373,6 +500,12 @@ window.LEGO_CARDS_DATA = (function () {
       props: ['wing', 'tweet', 'tail', 'legs'] },
     { id: 'rabbit',   cat: 'animal', grp: 'pet', zh: '兔子',    en: 'Rabbit',   feats: ['ear-long', 'fur', 'jump'],
       props: ['ear-long', 'fur', 'jump', 'legs', 'tail'] },
+    { id: 'duck',   cat: 'animal', grp: 'wild', zh: '鸭子', en: 'Duck',   feats: ['quack', 'water', 'yellow'],
+      props: ['water', 'wing', 'quack', 'legs', 'yellow'] },
+    { id: 'turtle', cat: 'animal', grp: 'wild', zh: '乌龟', en: 'Turtle', feats: ['shell', 'legs', 'green'],
+      props: ['shell', 'legs', 'green', 'water', 'tail'] },
+    { id: 'bee',    cat: 'animal', grp: 'wild', zh: '蜜蜂', en: 'Bee',    feats: ['buzz', 'wing', 'stripe'],
+      props: ['wing', 'buzz', 'stripe', 'yellow', 'legs'] },
 
     { id: 'apple',      cat: 'food', grp: 'plant', zh: '苹果',   en: 'Apple',      feats: ['round', 'red', 'stem'],
       props: ['round', 'red', 'stem', 'sweet'] },
@@ -386,6 +519,12 @@ window.LEGO_CARDS_DATA = (function () {
       props: ['white', 'shell', 'oval', 'round'] },
     { id: 'cake',       cat: 'food', grp: 'made', zh: '蛋糕',   en: 'Cake',       feats: ['candle', 'sweet', 'white'],
       props: ['candle', 'sweet', 'white', 'round'] },
+    { id: 'strawberry', cat: 'food', grp: 'plant', zh: '草莓',   en: 'Strawberry', feats: ['red', 'seed', 'leaf'],
+      props: ['red', 'seed', 'leaf', 'sweet', 'round'] },
+    { id: 'grapes',     cat: 'food', grp: 'plant', zh: '葡萄',   en: 'Grapes',     feats: ['bunch', 'round', 'sweet'],
+      props: ['bunch', 'round', 'sweet', 'seed'] },
+    { id: 'icecream',   cat: 'food', grp: 'made',  zh: '冰淇淋', en: 'Ice cream',  feats: ['cold', 'round', 'white'],
+      props: ['cold', 'sweet', 'white', 'round'] },
 
     { id: 'car',  cat: 'vehicle', grp: 'land', zh: '小汽车', en: 'Car',   feats: ['wheel', 'window', 'fast'],
       props: ['wheel', 'window', 'fast', 'red'] },
@@ -400,6 +539,12 @@ window.LEGO_CARDS_DATA = (function () {
       alt: { pair: ['两个轮子', 'two wheels'], foot: ['用脚蹬', 'you pedal it'] } },
     { id: 'ship', cat: 'vehicle', grp: 'water', zh: '轮船',   en: 'Ship',  feats: ['water', 'white', 'sail'],
       props: ['water', 'white', 'sail', 'long'] },
+    { id: 'balloon',    cat: 'vehicle', grp: 'air',   zh: '热气球',   en: 'Balloon',    feats: ['fly', 'round', 'basket'],
+      props: ['fly', 'round', 'basket'] },
+    { id: 'firetruck',  cat: 'vehicle', grp: 'land',  zh: '消防车',   en: 'Fire truck', feats: ['red', 'wheel', 'ladder'],
+      props: ['red', 'wheel', 'ladder', 'window', 'fast'] },
+    { id: 'motorcycle', cat: 'vehicle', grp: 'bike',  zh: '摩托车',   en: 'Motorcycle', feats: ['wheel', 'helmet', 'handle'],
+      props: ['wheel', 'helmet', 'fast', 'handle'] },
 
     { id: 'umbrella',  cat: 'thing', grp: 'wear', zh: '雨伞',   en: 'Umbrella',   feats: ['rain', 'stem', 'round'],
       props: ['rain', 'stem', 'handle', 'round'] },
@@ -412,7 +557,13 @@ window.LEGO_CARDS_DATA = (function () {
     { id: 'ball',      cat: 'thing', grp: 'toy', zh: '皮球',   en: 'Ball',       feats: ['round', 'roll', 'bounce'],
       props: ['round', 'roll', 'bounce'] },
     { id: 'hat',       cat: 'thing', grp: 'wear', zh: '帽子',   en: 'Hat',        feats: ['head', 'brim', 'sun'],
-      props: ['head', 'brim', 'sun', 'round'] }
+      props: ['head', 'brim', 'sun', 'round'] },
+    { id: 'chair',   cat: 'thing', grp: 'furniture', zh: '椅子', en: 'Chair',   feats: ['legs', 'back', 'handle'],
+      props: ['legs', 'back', 'handle'] },
+    { id: 'pencil',  cat: 'thing', grp: 'small',     zh: '铅笔', en: 'Pencil',  feats: ['long', 'sharp', 'write'],
+      props: ['long', 'sharp', 'write', 'yellow'] },
+    { id: 'glasses', cat: 'thing', grp: 'wear',      zh: '眼镜', en: 'Glasses', feats: ['eyes', 'pair', 'round'],
+      props: ['eyes', 'pair', 'round', 'handle'] },
   ];
 
   const CATS = {
@@ -478,17 +629,52 @@ window.LEGO_CARDS = (function () {
   }
 
   // ---------- 界面骨架 ----------
+  // 吉祥物：一只圆头圆脑的小猫头鹰，答对会跳，答错会歪头
+  const MASCOT =
+    '<svg viewBox="0 0 100 100">' +
+      '<path d="M22 30l-4-14 16 8M78 30l4-14-16 8" fill="#e0a11c"/>' +
+      '<ellipse cx="50" cy="56" rx="30" ry="32" fill="#f5cd2f"/>' +
+      '<ellipse cx="50" cy="64" rx="20" ry="22" fill="#fff3d6"/>' +
+      '<circle cx="38" cy="44" r="12" fill="#fff"/><circle cx="62" cy="44" r="12" fill="#fff"/>' +
+      '<circle cx="38" cy="44" r="6" fill="#2b2b2b"/><circle cx="62" cy="44" r="6" fill="#2b2b2b"/>' +
+      '<circle cx="40" cy="42" r="2.2" fill="#fff"/><circle cx="64" cy="42" r="2.2" fill="#fff"/>' +
+      '<path d="M46 56h8l-4 7Z" fill="#f08a1e"/>' +
+      '<path d="M18 54c-6 4-8 10-6 14" stroke="#e0a11c" stroke-width="5" fill="none"/>' +
+      '<path d="M82 54c6 4 8 10 6 14" stroke="#e0a11c" stroke-width="5" fill="none"/>' +
+      '<path d="M42 84l-2 6M58 84l2 6" stroke="#f08a1e" stroke-width="5"/>' +
+    '</svg>';
+  const PRAISE = [
+    ['真棒！', 'Great job!'], ['太厉害了！', 'Amazing!'], ['答对啦！', 'You got it!'],
+    ['你真聪明！', 'So clever!'], ['好厉害！', 'Wow!'], ['就是它！', 'That is it!']
+  ];
+  const STICKERS = ['⭐', '🌟', '🎈', '🦋', '🌈', '🚀', '🐣', '🍦', '🎁', '🐬'];
+  const STICKER_KEY = 'lego-cards-stickers';
+  const stickerCount = () => { try { return parseInt(localStorage.getItem(STICKER_KEY) || '0', 10) || 0; } catch (e) { return 0; } };
+
   function build() {
     root = document.createElement('div');
     root.id = 'cardsRoot';
     root.className = 'hidden';
+    const clouds = [
+      '<div class="cloud" style="width:120px;height:52px;top:8%;left:0;animation:drift 46s linear infinite"></div>',
+      '<div class="cloud" style="width:90px;height:40px;top:26%;left:0;animation:drift 62s linear infinite -20s"></div>',
+      '<div class="cloud" style="width:150px;height:62px;top:70%;left:0;animation:drift 74s linear infinite -40s"></div>'
+    ].join('');
     root.innerHTML =
+      '<div class="cardsSky">' + clouds + '</div>' +
       '<div class="cardsTop">' +
-        '<div class="cardsDots" id="cardsDots"></div>' +
+        '<div class="cardsMascot" id="cardsMascot">' + MASCOT + '</div>' +
+        '<div class="cardsStars" id="cardsStars"></div>' +
         '<button class="cardsExit" id="cardsExit"></button>' +
       '</div>' +
       '<div class="cardsBody" id="cardsBody"></div>';
     document.body.appendChild(root);
+    // 戳一下吉祥物：它会跳一下并喊加油（孩子最爱点这个）
+    $('cardsMascot').onclick = () => {
+      mascot('happy');
+      try { FX().tone(1050, 0.1, 0, 'triangle'); } catch (e) { }
+      say(L('加油！', 'You can do it!'));
+    };
     // 孩子会乱点：关掉要连点两下才生效
     let exitArmed = 0;
     $('cardsExit').onclick = () => {
@@ -537,14 +723,41 @@ window.LEGO_CARDS = (function () {
   }
 
   function renderDots() {
-    const el = $('cardsDots');
+    const el = $('cardsStars');
+    if (!el) return;
     el.innerHTML = '';
     for (let i = 0; i < ROUND; i++) {
-      const d = document.createElement('div');
-      d.className = 'cardsDot' + (i < st.qi ? ' past' : i === st.qi ? ' now' : '');
-      el.appendChild(d);
+      const sp = document.createElement('span');
+      sp.textContent = '★';
+      if (i < st.qi) sp.className = 'on';
+      el.appendChild(sp);
     }
     $('cardsExit').textContent = L('关掉', 'Close');
+  }
+
+  // 吉祥物表情
+  function mascot(mood) {
+    const m = $('cardsMascot');
+    if (!m) return;
+    m.classList.remove('happy', 'oops');
+    void m.offsetWidth;                       // 重新触发动画
+    if (mood) m.classList.add(mood);
+  }
+
+  // 答对时从卡片里蹦出来的小星星
+  function sparkle(el, emoji) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 7; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'spark';
+      sp.textContent = emoji || '⭐';
+      sp.style.left = (r.left + r.width / 2 - 10) + 'px';
+      sp.style.top = (r.top + r.height / 2 - 10) + 'px';
+      sp.style.setProperty('--dx', (Math.random() * 180 - 90).toFixed(0) + 'px');
+      sp.style.setProperty('--dy', (-60 - Math.random() * 90).toFixed(0) + 'px');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 750);
+    }
   }
 
   function render() {
@@ -588,18 +801,22 @@ window.LEGO_CARDS = (function () {
     const card = document.querySelector('#cardsOpts .optCard[data-id="' + id + '"]');
     if (id === t.id) {
       st.locked = true;
-      card.classList.add('ok');
+      card.classList.add('ok', 'pop');
       document.querySelector('#cardsOpts .optCard[data-id="' + t.id + '"] .optName').textContent = name(t);
       try { FX().ding(); } catch (e) { }
-      say(L('Bingo！是', 'Bingo! It is a ') + name(t));
-      $('cardsFoot').textContent = L('答对了！', 'You got it!');
-      setTimeout(next, 1150);
+      mascot('happy');
+      sparkle(card, ['⭐', '✨', '💫'][Math.floor(Math.random() * 3)]);
+      const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      $('cardsFoot').textContent = praise[isEn() ? 1 : 0];
+      say(L('Bingo！', 'Bingo! ') + praise[isEn() ? 1 : 0] + name(t));
+      setTimeout(next, 1250);
       return;
     }
     // 答错：噗一声，卡片抖一下；第二次错就直接教他
     st.wrong++;
     card.classList.add('no');
     try { FX().boop(); } catch (e) { }
+    mascot('oops');
     if (st.wrong < 2) {
       $('cardsFoot').textContent = L('再试试看～', 'Try again ~');
       say(L('再试试看', 'Try again'));
@@ -625,10 +842,15 @@ window.LEGO_CARDS = (function () {
     st.done = true;
     renderDots();
     try { FX().fanfare(); FX().confetti(); } catch (e) { }
-    say(L('太棒了！你全玩完啦！', 'Awesome! You did it!'));
+    mascot('happy');
+    let got = stickerCount() + 1;
+    try { localStorage.setItem(STICKER_KEY, String(got)); } catch (e) { }
+    const sticker = STICKERS[(got - 1) % STICKERS.length];
+    say(L('太棒了！你全玩完啦！得到一颗', 'Awesome! You finished! You earned a ') + sticker);
     $('cardsBody').innerHTML =
       '<div class="cardsDone">' +
-        '<div class="cardsDoneStars">★★★</div>' +
+        '<div class="cardsSticker"><div class="stickerBig">' + sticker + '</div>' +
+        '<div class="stickerCount">' + L('第 ', 'Sticker #') + got + L(' 张贴纸！', '!') + '</div></div>' +
         '<div class="cardsDoneTitle">' + L('太棒了！', 'Awesome!') + '</div>' +
         '<div class="cardsBtns">' +
           '<button id="cardsAgain">' + L('再来一轮', 'Play again') + '</button>' +

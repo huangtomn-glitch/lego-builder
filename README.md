@@ -18,7 +18,7 @@ Three modes (中文 / EN toggle at the bottom-right):
 | **Free Build** | Sandbox with 28 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
 | **Build a Model** | Step-by-step instructions for 20 models (rubber duck, shiba dog, T-rex, tree, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, ferris wheel, robot, windmill). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
-| **Guess It** (ages 3-5) | See three picture clues ("round", "red", "it has a stalk") and pick which of three pictures they describe. 24 objects (animals, food, vehicles, everyday things), 5 questions a round, spoken clues, no way to lose. |
+| **Guess It** (ages 3-5) | See three picture clues ("round", "red", "it has a stalk") and pick which of three pictures they describe. 36 objects (9 animals, 9 foods, 9 vehicles, 9 everyday things), 5 questions a round, spoken clues, no way to lose. |
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
 
@@ -103,6 +103,8 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - 答对：bingo 音效 + 念出名字，卡片边框变绿
 - 答错：噗一声，卡片抖一下，可以再选一次；**第二次错就直接把正确答案高亮并念出来**，然后进下一题
 - 全程没有输赢、没有倒计时：5 题答完撒彩带，可以再来一轮
+- 左上角的小猫头鹰会跟着你：答对它跳起来、答错它歪头；戳一下它会喊加油
+- 顶部 5 颗星答对一颗亮一颗；一轮玩完送一张贴纸，贴纸累计存在浏览器里（第 N 张）
 - 干扰项按**真实属性表**筛：它身上不能有任何一条线索对应的属性（狗那题不会放小猫，因为小猫也毛茸茸）；同类里挑不出两个就从这个类外面补一个
 
 ## 宝宝模式（3-5 岁）
@@ -128,7 +130,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
-- `cards.js` — 猜一猜（3 岁卡牌）：39 个特征图标 + 24 个物品图 + 出题与界面，全部内联 SVG
+- `cards.js` — 猜一猜（3 岁卡牌）：58 个特征图标 + 36 个物品图 + 出题与界面，全部内联 SVG
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
