@@ -60,7 +60,7 @@ window.LEGO_MODELS = (function () {
   // ---------- 小黄鸭（朝 +x） ----------
   function duck() {
     const b = [];
-    tile(b, 1, 1, 8, 4, 0, YELLOW, 2, 4);                    // 脚上一层收窄
+    tile(b, 1, 0, 8, 6, 0, YELLOW, 2, 3);                    // 脚上一层收窄（只在前后收，这样上面每一块砖都有一半以上压在它上面）
     tile(b, 0, 0, 10, 6, 3, YELLOW, 2, 3);                   // 身体
     tile(b, 0, 0, 10, 6, 6, YELLOW, 2, 3);
     tile(b, 1, 1, 9, 4, 9, YELLOW, 2, 4);                    // 背
@@ -75,7 +75,7 @@ window.LEGO_MODELS = (function () {
     b.push(slope(8, 18, 2, 1, 2, YELLOW, 0));                // 额头往前收
     for (let x = 5; x <= 8; x++) { b.push(slope(x, 18, 1, 1, 1, YELLOW, 3)); b.push(slope(x, 18, 4, 1, 1, YELLOW, 1)); } // 头顶两侧收圆
     b.push(plate(1, 12, 1, 4, 1, WHITE), plate(1, 12, 4, 4, 1, WHITE));   // 翅膀
-    b.push(plate(2, 0, -1, 2, 2, ORANGE), plate(2, 0, 5, 2, 2, ORANGE));  // 脚蹼
+    b.push(plate(2, 0, -2, 2, 2, ORANGE), plate(2, 0, 6, 2, 2, ORANGE));  // 脚蹼
     return b;
   }
 
@@ -137,7 +137,7 @@ window.LEGO_MODELS = (function () {
     b.push(slope(0, ry + 3, 1, 4, 2, DRED, 3), slope(4, ry + 3, 1, 2, 2, DRED, 3), slope(8, ry + 3, 1, 2, 2, DRED, 3));
     b.push(slope(0, ry + 3, 3, 4, 2, DRED, 1), slope(4, ry + 3, 3, 2, 2, DRED, 1), slope(8, ry + 3, 3, 2, 2, DRED, 1));
     b.push(slope(6, ry + 3, 1, 2, 1, DRED, 3), slope(6, ry + 3, 4, 2, 1, DRED, 1));
-    for (const cx of [2, 5, 7]) for (const y of [0, 3, 6, 9]) b.push(brick(cx, y, 3, 1, 1, CREAM)); // 屋里的柱子，撑住阁楼楼板
+    for (const cx of [2, 4, 6]) for (const y of [0, 3, 6, 9]) b.push(brick(cx, y, 1, 2, 4, CREAM)); // 屋里的柱子：三根 2x4 的粗柱子，把阁楼楼板稳稳托住
     tile(b, 0, 1, W, D - 2, ry, CREAM, 2, 4);                   // 阁楼楼板（奶白，山墙从两头看就是它）
     // 烟囱：从阁楼楼板往上砌，穿过屋顶的洞，高出屋脊两块
     for (let i = 0; i < 3; i++) b.push(brick(6, ry + 3 + i * 3, 2, 2, 2, DGRAY));
@@ -227,16 +227,18 @@ window.LEGO_MODELS = (function () {
   function tree() {
     const b = [];
     b.push(round(2, 0, 2, DBROWN), round(2, 3, 2, DBROWN), round(2, 6, 2, DBROWN));  // 树干
-    b.push(brick(0, 9, 0, 4, 4, DGREEN), brick(0, 12, 0, 4, 4, GREEN));             // 树冠
+    b.push(plate(1, 9, 2, 2, 1, DBROWN), plate(1, 10, 1, 2, 2, DBROWN), plate(1, 11, 0, 2, 4, DBROWN), plate(0, 12, 1, 4, 2, DBROWN));   // 树干顶上用薄板一级级加宽（1→2→2x4→十字形），树冠才站得稳
+    for (const x of [0, 2]) for (const z of [0, 2]) b.push(brick(x, 13, z, 2, 2, DGREEN));   // 树冠底层：四块 2x2，每块都压在十字形薄板上
+    b.push(brick(0, 16, 0, 4, 4, GREEN));             // 树冠
     for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) {                         // 树冠顶收圆
       if (x === 0 || x === 3 || z === 0 || z === 3) {
         const dir = z === 0 ? 3 : z === 3 ? 1 : x === 0 ? 2 : 0;
-        b.push(slope(x, 15, z, 1, 1, GREEN, dir));
+        b.push(slope(x, 19, z, 1, 1, GREEN, dir));
       }
     }
-    b.push(brick(1, 15, 1, 2, 2, GREEN));
-    for (const x of [1, 2]) for (const z of [1, 2]) b.push(round(x, 18, z, GREEN));
-    b.push(plate(1, 21, 1, 2, 2, DGREEN));
+    b.push(brick(1, 19, 1, 2, 2, GREEN));
+    for (const x of [1, 2]) for (const z of [1, 2]) b.push(round(x, 22, z, GREEN));
+    b.push(plate(1, 25, 1, 2, 2, DGREEN));
     for (const [x, z] of [[5, 0], [6, 0], [5, 3], [6, 3]]) {                           // 两丛灌木
       b.push(round(x, 0, z, LGREEN), roundPlate(x, 3, z, LGREEN));
     }
@@ -271,12 +273,13 @@ window.LEGO_MODELS = (function () {
     for (const x of [0, 4, 8]) { b.push(track(x, 0, 1, 4, 1, DGRAY, 0), track(x, 0, 5, 4, 1, DGRAY, 0)); } // 两条轨道
     tileP(b, 1, 2, 11, 3, 0, GRAY, 2, 3);                   // 站台
     tileP(b, 1, 2, 11, 3, 1, GRAY, 2, 3);
-    for (const x of [1, 3, 5, 7, 9, 11]) for (const z of [2, 4]) b.push(round(x, 2, z, DGRAY), round(x, 5, z, DGRAY)); // 柱子：每块顶棚板都有柱子
-    tileP(b, 0, 2, 12, 3, 8, DRED, 2, 3);                   // 顶棚
+    for (const x of [0, 2, 4, 6, 8]) for (const z of [2, 4]) b.push(brick(x, 2, z, 2, 1, DGRAY), brick(x, 5, z, 2, 1, DGRAY));
+    b.push(brick(10, 2, 2, 2, 1, DGRAY), brick(10, 5, 2, 2, 1, DGRAY)); // 柱子：2 格宽，前后各一排
+    for (const x of [0, 2, 4, 6, 8, 10]) b.push(plate(x, 8, 2, 2, 3, DRED)); // 顶棚：一块块 2x3 的板，前后两排柱子各压住一行
     b.push(brick(0, 1, 1, 2, 1, RED), brick(2, 1, 1, 2, 1, RED), brick(0, 4, 1, 2, 1, BLUE), round(3, 4, 1, BLACK)); // 火车头
     b.push(brick(5, 1, 1, 2, 1, GREEN), brick(8, 1, 1, 2, 1, YELLOW)); // 车厢
     b.push(brick(2, 1, 5, 2, 1, ORANGE), brick(5, 1, 5, 2, 1, DGRAY), brick(8, 1, 5, 2, 1, ORANGE)); // 货车
-    b.push(arch(10, 2, 3, 1, 2, DRED, 1));                  // 站台出口拱门
+    b.push(arch(10, 2, 3, 1, 2, DRED, 1), arch(10, 5, 3, 1, 2, DRED, 1));   // 站台出口拱门（两层高，顶住顶棚）
     b.push(round(11, 0, 0, DGRAY), roundPlate(11, 3, 0, GREEN)); // 信号灯
     return b;
   }
@@ -318,7 +321,7 @@ window.LEGO_MODELS = (function () {
   function trex() {
     const b = [];
     // 两条 3 块高的腿，脚掌往前伸
-    for (const x of [1, 5]) { b.push(brick(x, 0, 1, 2, 2, LGREEN), brick(x, 3, 1, 2, 2, LGREEN), brick(x, 6, 1, 2, 2, LGREEN)); }
+    for (const x of [1, 5]) { b.push(brick(x, 0, 1, 2, 4, LGREEN), brick(x, 3, 1, 2, 4, LGREEN), brick(x, 6, 1, 2, 4, LGREEN)); }   // 腿 2 格宽、4 格深，身体才能架在上面
     b.push(plate(3, 0, 1, 1, 2, LGREEN), plate(7, 0, 1, 1, 2, LGREEN));
     // 尾巴从地面立起来，越往尖上越窄越矮
     b.push(brick(-5, 0, 1, 1, 1, LGREEN), slope(-5, 3, 1, 1, 1, LGREEN, 2));
@@ -327,7 +330,7 @@ window.LEGO_MODELS = (function () {
     tile(b, 0, 1, 8, 4, 9, LGREEN, 2, 4);                      // 身体（架在腿上）
     tile(b, 0, 1, 8, 4, 12, LGREEN, 2, 4);
     for (const x of [0, 2]) b.push(slope(x, 15, 2, 1, 1, LGREEN, 2));   // 背上的骨板
-    b.push(brick(4, 15, 1, 2, 2, LGREEN));                      // 脖子：只有 2x2，让头看起来是单独的
+    b.push(brick(3, 15, 0, 3, 3, LGREEN));                      // 脖子：3x3 的墩子，头架在上面
     b.push(brick(3, 18, 0, 2, 2, LGREEN), brick(5, 18, 0, 1, 2, WHITE), brick(3, 18, 2, 2, 2, LGREEN), brick(5, 18, 2, 1, 2, WHITE)); // 头下层，前排是白牙齿
     b.push(brick(3, 21, 0, 2, 1, LGREEN), brick(5, 21, 0, 1, 1, BLACK), brick(3, 21, 3, 2, 1, LGREEN), brick(5, 21, 3, 1, 1, BLACK)); // 眼睛
     b.push(brick(3, 21, 1, 2, 2, LGREEN));                      // 头上层
@@ -342,16 +345,17 @@ window.LEGO_MODELS = (function () {
     const seats = [[0, 0, YELLOW, RED], [3, 0, PINK, WHITE], [0, 3, LBLUE, WHITE], [3, 3, LGREEN, WHITE]];
     for (const [x, z, c1, c2] of seats) b.push(round(x, 1, z, c1), roundPlate(x, 4, z, c2)); // 四个座位
     for (const y of [1, 4, 7, 10]) for (const x of [1, 2]) for (const z of [1, 2]) b.push(round(x, y, z, GRAY)); // 2x2 的柱子
-    b.push(brick(0, 13, 0, 4, 4, BLUE));                       // 顶棚底
+    b.push(plate(1, 13, 0, 2, 4, BLUE), plate(0, 14, 1, 4, 2, BLUE));   // 柱子顶上先用薄板搭成一个十字，再放顶棚
+    b.push(brick(0, 15, 0, 4, 4, BLUE));                       // 顶棚底
     for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) {  // 锥形顶：外圈斜面
       if (x === 0 || x === 3 || z === 0 || z === 3) {
         const dir = z === 0 ? 3 : z === 3 ? 1 : x === 0 ? 2 : 0;
-        b.push(slope(x, 16, z, 1, 1, BLUE, dir));
+        b.push(slope(x, 18, z, 1, 1, BLUE, dir));
       }
     }
-    b.push(brick(1, 16, 1, 2, 2, BLUE));
-    for (const x of [1, 2]) for (const z of [1, 2]) b.push(roundPlate(x, 19, z, WHITE));
-    b.push(round(1, 20, 1, RED), roundPlate(1, 23, 1, YELLOW));
+    b.push(brick(1, 18, 1, 2, 2, BLUE));
+    for (const x of [1, 2]) for (const z of [1, 2]) b.push(roundPlate(x, 21, z, WHITE));
+    b.push(round(1, 22, 1, RED), roundPlate(1, 25, 1, YELLOW));
     return b;
   }
 
@@ -395,8 +399,8 @@ window.LEGO_MODELS = (function () {
     const b = [];
     const win = (x, y, z, dir) => ({ x, y, z, w: 1, d: 1, h: 6, ci: WHITE, shape: 'window', dir });
     // 起落橇：两条薄板落地（y=0，z=0 和 z=3，x=1..9），各用两根 1x2 立柱（x=2、x=7）从地面连到机腹
-    for (const z of [0, 3]) b.push(plate(1, 0, z, 6, 1, DGRAY), plate(7, 0, z, 3, 1, DGRAY));
-    for (const x of [2, 7]) for (const z of [0, 2]) b.push(plate(x, 1, z, 1, 2, DGRAY), plate(x, 2, z, 1, 2, DGRAY));
+    for (const z of [0, 3]) b.push(plate(1, 0, z, 6, 1, DGRAY), plate(7, 0, z, 4, 1, DGRAY));
+    for (const x of [1, 3, 5, 6, 8, 10]) for (const z of [0, 2]) b.push(plate(x, 1, z, 1, 2, DGRAY), plate(x, 2, z, 1, 2, DGRAY));   // 六根立柱，机身的每块砖都压在三根上
     // 机身：x=0..11、z=1..2、y=3..5 一块砖高（白色）；两侧 z=0 / z=3 各贴一圈白色裙板
     b.push(brick(0, 3, 1, 6, 2, WHITE), brick(6, 3, 1, 6, 2, WHITE));
     for (const z of [0, 3]) b.push(brick(0, 3, z, 6, 1, WHITE), brick(6, 3, z, 6, 1, WHITE));
@@ -412,23 +416,22 @@ window.LEGO_MODELS = (function () {
     b.push(slope(12, 3, 1, 1, 2, BLUE, 0));
     // 尾梁：x=-6..-1、z=1、y=6..8（1 格宽、1 砖高），两根尾撑从地面托住
     b.push(brick(-6, 6, 1, 6, 1, WHITE));
-    for (const x of [-5, -2]) b.push(brick(x, 0, 1, 1, 1, DGRAY), brick(x, 3, 1, 1, 1, DGRAY));
+    for (const x of [-5, -3, -1]) b.push(brick(x, 0, 1, 1, 1, DGRAY), brick(x, 3, 1, 1, 1, DGRAY));
     // 垂直尾翼：x=-7、y=6..11（蓝色），下面一根柱子落地
     b.push(brick(-7, 0, 1, 1, 1, DGRAY), brick(-7, 3, 1, 1, 1, DGRAY));
     b.push(brick(-7, 6, 1, 1, 1, BLUE), brick(-7, 9, 1, 1, 1, BLUE));
     // 尾桨：x=-8，在尾翼顶上（y=12..13）两块薄板交叉成十字（一块 2x1 横着，一块 1x4 竖着）
-    b.push(plate(-8, 12, 1, 2, 1, DGRAY));
-    b.push(plate(-8, 13, -1, 1, 4, DGRAY));
-    // 桅杆：1x1 砖在 (6,9)；主旋翼：13 格薄板沿 x（x=0..12, z=1）+ 9 格薄板沿 z（x=6, z=-3..5），十字交叉。
-    // 支撑规则只允许"底下有东西"的零件，所以旋翼分 3 层从桅杆往两侧搭：y=12 左半、y=13 右半 + 横向、y=14 两端
-    b.push(brick(6, 9, 1, 1, 1, DGRAY));
-    b.push(plate(1, 12, 1, 6, 1, BLACK));                                    // x=1..6
-    b.push(plate(0, 13, 1, 2, 1, BLACK));                                    // x=0..1
-    b.push(plate(6, 13, -3, 1, 6, BLACK));                                   // z=-3..2
-    b.push(plate(6, 14, 1, 6, 1, BLACK));                                    // x=6..11
-    b.push(plate(6, 14, 2, 1, 4, BLACK));                                    // z=2..5
-    b.push(plate(11, 15, 1, 2, 1, BLACK));                                   // x=11..12
-    b.push(roundPlate(6, 15, 1, DGRAY));                                     // 桨毂
+    b.push(plate(-8, 12, 1, 2, 1, DGRAY), plate(-8, 13, 0, 1, 2, DGRAY));
+    b.push(plate(-8, 14, -1, 1, 2, DGRAY), plate(-8, 14, 1, 1, 2, DGRAY), plate(-8, 15, 2, 1, 2, DGRAY), plate(-8, 15, -2, 1, 2, DGRAY));
+    // 桅杆是 2x2 的柱子；主旋翼从桅杆往两边一层层铺出去，每块板都有一半压在下一层的板上：先左右两片桨叶，再前后两片
+    for (const x of [5, 6]) for (const z of [1, 2]) b.push(brick(x, 9, z, 1, 1, DGRAY));
+    b.push(plate(4, 12, 1, 4, 2, BLACK));
+    b.push(plate(2, 13, 1, 4, 2, BLACK), plate(6, 13, 1, 4, 2, BLACK));
+    b.push(plate(0, 14, 1, 4, 2, BLACK), plate(8, 14, 1, 4, 2, BLACK), plate(4, 14, 1, 4, 2, BLACK));
+    b.push(plate(5, 15, -1, 2, 4, BLACK));
+    b.push(plate(5, 16, -3, 2, 4, BLACK), plate(5, 16, 1, 2, 4, BLACK));
+    b.push(plate(5, 17, 3, 2, 4, BLACK), plate(5, 17, 1, 2, 2, BLACK));
+    b.push(roundPlate(5, 18, 1, DGRAY), roundPlate(6, 18, 1, DGRAY), roundPlate(5, 18, 2, DGRAY), roundPlate(6, 18, 2, DGRAY));   // 桨毂
     return b;
   }
 
@@ -445,11 +448,12 @@ window.LEGO_MODELS = (function () {
     tileP(b, 0, 0, 7, 4, 14, GRAY, 2, 4);
     // 云梯：两条导轨（3x1 薄板，架在设备箱顶和后保险杠上）每升 1 板向后退 2 格，每级中间横一根 1x4 横档，共 6 级
     for (let i = 0; i < 6; i++) {
-      const x = 4 - i * 2, y = 15 + i;
-      b.push(plate(x, y, 0, 3, 1, DGRAY), plate(x, y, 3, 3, 1, DGRAY));
-      b.push(plate(x + 1, y + 1, 0, 1, 4, WHITE));
+      const x = 4 - i, y = 15 + i;
+      b.push(plate(x, y, 0, 2, 1, DGRAY), plate(x, y, 3, 2, 1, DGRAY));   // 导轨：每升一层向后退一格，一半压在下层的导轨上
+      b.push(plate(x + 1, y + 1, 0, 1, 4, WHITE));                        // 横档：两头架在两条导轨上
     }
-    b.push(round(-5, 22, 1, DGRAY), round(-5, 22, 2, DGRAY), roundPlate(-5, 25, 1, DGRAY), roundPlate(-5, 25, 2, DGRAY)); // 云梯顶端的水炮
+    b.push(plate(-1, 22, 0, 2, 4, DGRAY));                                 // 云梯顶端的平台
+    b.push(round(0, 23, 1, DGRAY), round(0, 23, 2, DGRAY), roundPlate(0, 26, 1, DGRAY), roundPlate(0, 26, 2, DGRAY)); // 水炮
     // 驾驶室（x=7..10）：侧窗、前挡风
     tile(b, 7, 0, 4, 4, 8, RED, 2, 4);
     b.push(brick(7, 11, 0, 1, 4, RED), brick(7, 14, 0, 1, 4, RED));
@@ -466,51 +470,23 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 摩天轮（从 +z 看是一条细竖直圆环：轮子只在 z=0 这一层，圆心 (0,12)、半径 6；两侧阶梯支架在 z=-1 / z=1） ----------
-  // 轮圈、辐条、吊舱都是真正的悬臂，靠两侧支架夹住轮轴固定；list 里用 allowCantilever: true 跳过"脚下必须有东西"
-  function ferriswheel() {
+  // ---------- 金字塔（12 格见方的沙色台阶，每一层的台阶面上铺一圈斜面，从下往上一圈比一圈小） ----------
+  function pyramid() {
     const b = [];
-    const CY = 12, Z = 0;                                      // 轮心 (0,12)，轮面 z=0
-    const rp = (x, y, ci) => b.push(roundPlate(x, y, Z, ci));   // 1x1 圆板
-    const pl = (x, y, ci) => b.push(plate(x, y, Z, 1, 1, ci));  // 1x1 薄板
-    // 圆环：每 12° 取一点 (round(6cosθ), 12+round(6sinθ))；相邻两点之间补上 4 邻接的过渡格（每步只动 x 或 y 一格），
-    // 否则 12° 采样在对角方向会"跳格"（例如 (5,16)→(3,17)），整圈连不成一体。只在第一象限补，再按 (0,12) 镜像到四象限，
-    // 得到一圈 4 连通、完全对称的细环（48 格），全部 1x1 圆板
-    const ring = new Set();
-    const q1 = [];
-    for (let d = 0; d <= 90; d += 12) {
-      const t = d * Math.PI / 180;
-      q1.push([Math.round(6 * Math.cos(t)), CY + Math.round(6 * Math.sin(t))]);
-    }
-    q1.push([0, CY + 6]);                                     // 12 的倍数里没有 90°，顶点 (0,18) 要单独加上
-    const mirror = (x, y) => { const dy = y - CY; for (const [mx, my] of [[x, y], [-x, y], [x, CY - dy], [-x, CY - dy]]) ring.add(mx + ',' + my); };
-    for (let i = 0; i < q1.length - 1; i++) {
-      const a = q1[i], c = q1[i + 1];
-      mirror(a[0], a[1]);
-      let [x, y] = a;
-      while (x !== c[0] || y !== c[1]) {
-        if (x !== c[0] && Math.abs(c[0] - x) >= Math.abs(c[1] - y)) x += Math.sign(c[0] - x); else y += Math.sign(c[1] - y);
-        mirror(x, y);
+    const N = 6;                                               // 一共 6 层
+    for (let i = 0; i < N; i++) {
+      const y = i * 3, lo = i, hi = 12 - i;                    // 这一层方台的范围 [lo, hi)
+      tile(b, lo, lo, hi - lo, hi - lo, y, TAN, 4, 4);         // 方台本身（大砖）
+      if (i === 0) continue;
+      for (let k = lo; k < hi; k++) {                          // 下一层露出来的台阶面上铺斜面，四个角用方砖
+        const o = i - 1;
+        b.push(slope(k, y, o, 1, 1, CREAM, 1), slope(k, y, hi, 1, 1, CREAM, 3));
+        if (k > lo && k < hi - 1) b.push(slope(o, y, k, 1, 1, CREAM, 0), slope(hi, y, k, 1, 1, CREAM, 2));
+        else b.push(brick(o, y, k, 1, 1, CREAM), brick(hi, y, k, 1, 1, CREAM));
       }
     }
-    mirror(q1[q1.length - 1][0], q1[q1.length - 1][1]);    // 顶点 (0,18)（以及镜像的底点 (0,6)）
-    for (const k of ring) { const [x, y] = k.split(',').map(Number); rp(x, y, RED); }
-    rp(0, CY, WHITE);                                           // 轮毂
-    // 辐条：横 (x,12) x=±1..5；竖 (0,y) y=7..11 和 13..17。顶部吊舱占 y=15..17，所以竖辐条上半段只铺到 14
-    for (const x of [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]) pl(x, CY, WHITE);
-    for (const y of [7, 8, 9, 10, 11, 13, 14]) pl(0, y, WHITE);
-    // 吊舱 4 个（1 宽 1 深 3 板高的砖块）：左右挂在 x=±6 环格下方（环在 x=±6 占 y=11..13，所以吊舱是 y=8..10），
-    // 顶部 (0,15..17) 接在竖辐条上端，底部 (0,3..5) 挂在环底格 (0,6) 下面
-    b.push(brick(6, 8, Z, 1, 1, YELLOW), brick(-6, 8, Z, 1, 1, GREEN));
-    b.push(brick(0, 15, Z, 1, 1, PINK), brick(0, 3, Z, 1, 1, BLUE));
-    // 两侧阶梯支架（z=-1 和 z=1）：两条 1 格宽的斜柱从 (±7,0) 每步 x 收 1、y 升 1 砌到 (0,7) 汇合，
-    // 再从 (0,7) 直上到轮轴 (0,12)；每块 1x1 砖高 3，和前一块重叠 2 层，所以整条斜柱是贴在一起的
-    for (const z of [-1, 1]) {
-      for (let i = 0; i <= 7; i++) b.push(brick(7 - i, i, z, 1, 1, DGRAY));          // 右斜柱 (7,0)→(0,7)
-      for (let i = 0; i <= 6; i++) b.push(brick(-7 + i, i, z, 1, 1, DGRAY));         // 左斜柱 (-7,0)→(-1,6)
-      b.push(plate(0, 10, z, 1, 1, DGRAY), plate(0, 11, z, 1, 1, DGRAY));            // 顶柱 (0,10..11)
-      b.push(round(0, CY, z, DGRAY));                           // 轮轴两端：圆砖 (0,12..14) 夹住 z=0 的轮毂
-    }
+    for (const x of [5, 6]) for (const z of [5, 6]) b.push(brick(x, 18, z, 1, 1, GOLD));   // 塔尖：金色
+    for (const x of [5, 6]) for (const z of [5, 6]) b.push({ x, y: 21, z, w: 1, d: 1, h: 3, ci: GOLD, shape: 'cone' });
     return b;
   }
 
@@ -564,10 +540,10 @@ window.LEGO_MODELS = (function () {
     b.push(brick(2, 15, 5, 2, 2, DGRAY), brick(2, 18, 5, 2, 2, DGRAY));
     // 叶片：竖柱 + 横杆 + 两端加厚，组成十字
     b.push(brick(2, 21, 6, 2, 2, DGRAY), brick(2, 24, 6, 2, 2, DGRAY));
-    b.push(plate(0, 27, 6, 6, 2, WHITE));
-    b.push(brick(0, 28, 6, 2, 2, WHITE), brick(2, 28, 6, 2, 2, DGRAY), brick(4, 28, 6, 2, 2, WHITE));
-    b.push(plate(0, 31, 6, 2, 2, WHITE), brick(2, 31, 6, 2, 2, DGRAY), plate(4, 31, 6, 2, 2, WHITE));
-    b.push(plate(2, 34, 6, 2, 2, WHITE));
+    b.push(plate(1, 27, 6, 4, 2, WHITE), plate(0, 28, 6, 6, 2, WHITE));   // 叶片的横杆：先窄后宽两层薄板，从竖柱上长出来
+    b.push(brick(0, 29, 6, 2, 2, WHITE), brick(2, 29, 6, 2, 2, DGRAY), brick(4, 29, 6, 2, 2, WHITE));
+    b.push(plate(0, 32, 6, 2, 2, WHITE), brick(2, 32, 6, 2, 2, DGRAY), plate(4, 32, 6, 2, 2, WHITE));
+    b.push(plate(2, 35, 6, 2, 2, WHITE));
     return b;
   }
 
@@ -576,61 +552,61 @@ window.LEGO_MODELS = (function () {
   function eiffel() {
     const b = [];
     const W = 14, IRON = DBROWN;                              // 真塔是"埃菲尔铁塔棕"
-    const lat = (x, y, z, len, dir) => ({ x, y, z, w: dir % 2 === 0 ? len : 1, d: dir % 2 === 0 ? 1 : len, h: 3, ci: IRON, shape: 'lattice', dir });
-    // 一段塔身：offsets 是每一层腿离外角的格数；腿往里挪的那一层用 2x2 的砖跨在新旧位置上；thick 里的层用 2x2 粗腿
-    const legs = (offsets, y0, railAt, thick, col) => {
-      let bridges = null;                                      // 上一层（腿往里挪的那层）在四角留下的"垫脚"格子的 x 位置
-      offsets.forEach((o, k) => {
-        const y = y0 + k * 3, prev = k > 0 ? offsets[k - 1] : o, step = o !== prev, m = Math.min(o, prev);
-        const big = step || thick.includes(k), sz = big ? 2 : 1;
-        const lo = big ? m : o, hi = big ? W - 2 - m : W - 1 - o;
-        for (const [cx, cz] of [[lo, lo], [hi, lo], [lo, hi], [hi, hi]]) b.push(brick(cx, y, cz, sz, sz, col));
-        if (!railAt.includes(k) || (step && m + 2 > W - 3 - m)) { bridges = null; return; }   // 腿已经挨到一起，中间放不下格架
-        const line = big ? m : o;                              // 格架铺在哪一条线上
-        if (step) {
-          // 腿往里挪的这一层：原来的线上继续铺格架（压在下层格架上），再每隔三格横着放一段 2 格的短格架，
-          // 一头搭在原线上、另一头伸到里面那条线上，给上一层的格架当垫脚 —— 这样没有一块是悬空的
-          const P = [m + 2]; for (let p = m + 5; p < W - 3 - m; p += 3) P.push(p); P.push(W - 3 - m);
-          for (const p of P) b.push(lat(p, y, m, 2, 1), lat(p, y, W - 2 - m, 2, 1), lat(m, y, p, 2, 0), lat(W - 2 - m, y, p, 2, 0));
-          for (let i = 0; i + 1 < P.length; i++) {
-            const a = P[i] + 1, c = P[i + 1] - 1; if (c <= a) continue;
-            for (const zz of [m, W - 1 - m]) b.push(lat(a, y, zz, c - a + 1, 0));
-            for (const xx of [m, W - 1 - m]) b.push(lat(xx, y, a, c - a + 1, 1));
-          }
-          bridges = P;
-        } else if (bridges) {
-          // 紧挨着的那一层：每段格架都从一个垫脚上起步
-          const P = bridges;
-          for (let i = 0; i + 1 < P.length; i++) {
-            const a = P[i], c = i + 2 < P.length ? P[i + 1] - 1 : P[P.length - 1];
-            for (const zz of [line, W - 1 - line]) b.push(lat(a, y, zz, c - a + 1, 0));
-            for (const xx of [line, W - 1 - line]) b.push(lat(xx, y, a, c - a + 1, 1));
-          }
-          bridges = null;
-        } else {
-          const inner = line + 1, outer = W - 2 - line;
-          const fill = (place) => { let x = inner; while (x <= outer) { const len = Math.min(4, outer - x + 1); if (len === 3) { place(x, 2); place(x + 2, 1); x += 3; } else { place(x, len); x += len; } } };
-          for (const zz of [line, W - 1 - line]) fill((x, len) => b.push(lat(x, y, zz, len, 0)));
-          for (const xx of [line, W - 1 - line]) fill((x, len) => b.push(lat(xx, y, x, len, 1)));
-        }
-      });
-      return y0 + offsets.length * 3;
+    // ---------- 塔身的搭法（规则：每块积木至少一半的凸点压在下面的零件上） ----------
+    // 下段和中段：四条 2x2 的粗腿，每一层腿之间铺格架。
+    // 腿往里收一格要分两层：第一层每条腿换成 2x3 的砖（往 x 方向伸出一格，4/6 压在旧腿上），
+    // 第二层换成另一个方向的 2x3（往 z 方向伸出一格）。第二层同时每隔一格横放一段 2 格的短格架当"垫脚"
+    // （一半搭在下一层的格架上），再上面一层的新格架从垫脚上起步（每段 2 格，一半压在垫脚上）。
+    const lat = (x, y, z, len, dir, col) => ({ x, y, z, w: dir % 2 === 0 ? len : 1, d: dir % 2 === 0 ? 1 : len, h: 3, ci: col, shape: 'lattice', dir });
+    const segs = (a, c) => { const out = []; let x = a; while (x <= c) { const len = Math.min(4, c - x + 1); out.push([x, len]); x += len; } return out; };   // 把 [a, c] 切成最长 4 格的段
+    const rails = (y, line, a, c, col) => {                   // 四条边上从 a 到 c 铺格架
+      for (const [x, len] of segs(a, c)) {
+        b.push(lat(x, y, line, len, 0, col), lat(x, y, W - 1 - line, len, 0, col));
+        b.push(lat(line, y, x, len, 1, col), lat(W - 1 - line, y, x, len, 1, col));
+      }
+    };
+    const bridges = (y, line, a, c, col) => {                 // 垫脚：横过来的 2 格短格架
+      for (let p = a; p <= c; p += 2) b.push(lat(p, y, line, 2, 1, col), lat(p, y, W - 2 - line, 2, 1, col), lat(line, y, p, 2, 0, col), lat(W - 2 - line, y, p, 2, 0, col));
+    };
+    const legs22 = (y, o, col) => { for (const [cx, cz] of [[o, o], [W - 2 - o, o], [o, W - 2 - o], [W - 2 - o, W - 2 - o]]) b.push(brick(cx, y, cz, 2, 2, col)); };
+    const stepIn = (y, o, col) => {                          // 腿往里收一格（两层）
+      for (const cx of [o, W - 3 - o]) for (const cz of [o, W - 2 - o]) b.push(brick(cx, y, cz, 3, 2, col));       // 第一层：往 x 伸
+      rails(y, o, o + 3, W - 4 - o, col);
+      for (const cx of [o + 1, W - 3 - o]) for (const cz of [o, W - 3 - o]) b.push(brick(cx, y + 3, cz, 2, 3, col)); // 第二层：往 z 伸
+      bridges(y + 3, o, o + 3, W - 4 - o, col);
     };
     let y = 0;
-    // 第一段（0～57m）：底部两层是粗腿 + 一圈拱门，往上腿一格一格往里收，腿之间是格架
-    y = legs([0, 0, 1, 1, 2, 2, 3], y, [2, 3, 4, 5, 6], [0, 1], IRON);   // 拱门上面每一层都有格架，层层叠在下面的零件上；真塔下面深、上面浅
-    for (const yy of [0, 3]) for (let x = 2; x <= 10; x += 2) {
-      b.push(arch(x, yy, 0, 2, 1, IRON, 0), arch(x, yy, W - 1, 2, 1, IRON, 0), arch(0, yy, x, 1, 2, IRON, 1), arch(W - 1, yy, x, 1, 2, IRON, 1));
-    }
-    for (const [px, pz, pw, pd] of [[2, 2, 4, 4], [6, 2, 4, 4], [10, 2, 2, 4], [2, 6, 4, 4], [10, 6, 2, 4], [2, 10, 4, 2], [6, 10, 4, 2], [10, 10, 2, 2]]) b.push(plate(px, y, pz, pw, pd, GRAY));
-    y += 1;                                                    // 第一层平台（57m）：一圈 4 格宽的环，中间留空（下面没有东西就不能铺板）
+    // 第一段（0～57m）
+    legs22(y, 0, IRON);
+    for (let x = 2; x <= 10; x += 2) b.push(arch(x, y, 0, 2, 1, IRON, 0), arch(x, y, W - 1, 2, 1, IRON, 0), arch(0, y, x, 1, 2, IRON, 1), arch(W - 1, y, x, 1, 2, IRON, 1));   // 底层一圈拱门
+    y += 3; legs22(y, 0, IRON); rails(y, 0, 2, 11, IRON);  y += 3;
+    stepIn(y, 0, IRON);  y += 6;                            // 0 → 1
+    legs22(y, 1, IRON); rails(y, 1, 3, 10, IRON);  y += 3;
+    legs22(y, 1, IRON); rails(y, 1, 3, 10, IRON);  y += 3;
+    stepIn(y, 1, IRON);  y += 6;                            // 1 → 2
+    legs22(y, 2, IRON); rails(y, 2, 4, 9, IRON);  y += 3;
+    legs22(y, 2, IRON); rails(y, 2, 4, 9, IRON);  y += 3;
+    stepIn(y, 2, IRON);  y += 6;                            // 2 → 3
+    legs22(y, 3, IRON); rails(y, 3, 5, 8, IRON);  y += 3;
+    legs22(y, 3, IRON); rails(y, 3, 5, 8, IRON);  y += 3;
+    for (const [px, pz] of [[3, 3], [5, 3], [7, 3], [9, 3], [3, 10], [5, 10], [7, 10], [9, 10], [3, 5], [3, 7], [9, 5], [9, 7]]) b.push(plate(px, y, pz, 2, 2, GRAY));   // 第一层平台（57m）：一圈 2x2 的板
+    y += 1;
     // 第二段（57～115m）
-    y = legs([3, 3, 4, 4, 5, 5], y, [0, 1, 2, 3, 4], [], BROWN);
-    b.push(plate(4, y, 4, 4, 4, GRAY), plate(8, y, 4, 2, 4, GRAY), plate(4, y, 8, 4, 2, GRAY), plate(8, y, 8, 2, 2, GRAY));  y += 1;   // 第二层平台（115m），凸出腿外一圈
-    // 第三段（115～276m）：又高又直的一段，中途往里收一格
-    const up = []; for (let k = 0; k < 18; k++) up.push(k < 11 ? 5 : 6);
-    y = legs(up, y, [...Array(11).keys()], [], GRAY);   // 这一段每一层都是格架（真塔上半段就是整片的铁艺）
-    b.push(plate(6, y, 6, 2, 2, GRAY));  y += 1;           // 顶层平台（276m）
+    legs22(y, 3, BROWN); rails(y, 3, 5, 8, BROWN);  y += 3;
+    legs22(y, 3, BROWN); rails(y, 3, 5, 8, BROWN);  y += 3;
+    stepIn(y, 3, BROWN);  y += 6;                            // 3 → 4
+    legs22(y, 4, BROWN); rails(y, 4, 6, 7, BROWN);  y += 3;
+    for (const [px, pz] of [[4, 4], [6, 4], [8, 4], [4, 6], [8, 6], [4, 8], [6, 8], [8, 8]]) b.push(plate(px, y, pz, 2, 2, GRAY));   // 第二层平台（115m）
+    y += 1;
+    // 第三段（115～276m）：四根 1x1 的细腿 + 每一层一圈格架，又高又直
+    for (let k = 0; k < 16; k++) {
+      y += k ? 3 : 0;
+      for (const [cx, cz] of [[5, 5], [8, 5], [5, 8], [8, 8]]) b.push(brick(cx, y, cz, 1, 1, GRAY));
+      rails(y, 5, 6, 7, GRAY);
+    }
+    y += 3;
+    for (const [px, pz] of [[5, 5], [7, 5], [5, 7], [7, 7]]) b.push(plate(px, y, pz, 2, 2, GRAY));   // 顶层平台（276m）
+    y += 1;
     b.push(brick(6, y, 6, 2, 2, GRAY), brick(6, y + 3, 6, 2, 2, GRAY), plate(6, y + 6, 6, 2, 2, GRAY));  y += 7;   // 顶上的小塔
     for (const x of [6, 7]) for (const z of [6, 7]) b.push(round(x, y, z, GRAY));
     for (const x of [6, 7]) for (const z of [6, 7]) b.push({ x, y: y + 3, z, w: 1, d: 1, h: 3, ci: GRAY, shape: 'cone' });
@@ -652,12 +628,15 @@ window.LEGO_MODELS = (function () {
         b.push(slope(x, ty, z, 1, 1, PINK, dir));
       }
     };
-    sphere(15, 2);                                            // 下球
-    for (const y of [24, 27, 30, 33]) b.push(round(2, y, 2, GRAY)); // 中柱
-    sphere(36, 1);                                            // 小球
-    for (const y of [42, 45]) b.push(round(2, y, 2, GRAY));
-    sphere(48, 2);                                            // 上球
-    b.push(round(2, 57, 2, DGRAY), round(2, 60, 2, DGRAY), roundPlate(2, 63, 2, RED)); // 天线
+    b.push(brick(1, 15, 1, 1, 2, GRAY), brick(3, 15, 1, 1, 2, GRAY), brick(2, 15, 2, 1, 2, GRAY));   // 柱子顶上先各接一块，再铺一层板，球才站得稳
+    b.push(brick(1, 18, 1, 3, 2, PINK));
+    sphere(21, 1);                                            // 下球
+    for (const y of [27, 30, 33]) b.push(round(2, y, 2, GRAY)); // 中柱
+    b.push(brick(2, 36, 2, 1, 2, GRAY), brick(1, 39, 2, 2, 2, GRAY), brick(1, 42, 1, 2, 3, GRAY));   // 小球下面：柱子一级级加粗（1→2→2x3），像真的东方明珠那样
+    sphere(45, 1);                                            // 小球
+    b.push(brick(2, 51, 2, 1, 2, GRAY), brick(1, 54, 2, 2, 2, GRAY), brick(1, 57, 1, 2, 3, GRAY));
+    sphere(60, 2);                                            // 上球
+    b.push(round(2, 69, 2, DGRAY), round(2, 72, 2, DGRAY), roundPlate(2, 75, 2, RED)); // 天线
     return b;
   }
 
@@ -720,7 +699,7 @@ window.LEGO_MODELS = (function () {
     { id: 'lighthouse', name: '灯塔', cat: '建筑', build: lighthouse },
     { id: 'helicopter', name: '直升机', cat: '交通', build: helicopter, diff: 3 },
     { id: 'firetruck', name: '消防车', cat: '交通', build: firetruck, diff: 3 },
-    { id: 'ferriswheel', name: '摩天轮', cat: '游乐', build: ferriswheel, diff: 3, hangs: true },   // 轮圈、辐条、座舱挂在轮轴上——摩天轮的真实结构，也是唯一允许"脚下没东西"的模型
+    { id: 'pyramid', name: '金字塔', cat: '地标', build: pyramid, diff: 2 },   // 轮圈、辐条、座舱挂在轮轴上——摩天轮的真实结构，也是唯一允许"脚下没东西"的模型
     { id: 'robot', name: '机器人', cat: '科幻', build: robot, diff: 3 },
     { id: 'windmill', name: '风车', cat: '建筑', build: windmill, diff: 3 },
     { id: 'eiffel', name: '埃菲尔铁塔', cat: '地标', build: eiffel },

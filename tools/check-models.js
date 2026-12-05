@@ -1,5 +1,5 @@
 // 模型自检：node tools/check-models.js
-// 检查每个模型：重叠、尺寸是否在零件表里、悬空（底下没有任何支撑）、与地面不连通、是否分成互不相贴的几组
+// 检查每个模型：重叠、尺寸是否在零件表里、悬空（不到一半的凸点压在下面的零件上）、与地面不连通、是否分成互不相贴的几组
 //   groups：把互相贴合（有一面相接）的零件归为一组；默认要求整个模型只有 1 组，
 //   模型可以在 list 里用 groups: 期望组数 声明"我故意分成几组"（例如几棵树、角落里的灌木）
 const path = require('path');
@@ -19,12 +19,15 @@ for (const m of window.LEGO_MODELS) {
     if (!SIZES.some(([w, d]) => (w === b.w && d === b.d) || (w === b.d && d === b.w))) badSize.push([b.x, b.y, b.z, b.w, b.d]);
     if (!(b.ci >= 0 && b.ci < 24)) badSize.push(['no color', b.x, b.y, b.z]);
     if (b.shape === 'round' && (b.w !== 1 || b.d !== 1)) badSize.push(['round', b.x, b.z]);
-    // 支撑：任一格正下方是地面或别的零件
-    let ok = false;
-    for (let x = 0; x < b.w && !ok; x++) for (let z = 0; z < b.d && !ok; z++) {
-      if (b.y === 0) ok = true;
-      else { const j = below.get(key(b.x + x, b.y - 1, b.z + z)); if (j !== undefined && j !== i) ok = true; }
+    // 支撑（按真实乐高：凸点必须插在下面的零件上）：这块积木至少要有一半的凸点下面有东西（地面或别的零件）。
+    // 只搭着一个角的长条、只压着两个凸点的大板都算悬空
+    let under = 0;
+    const total = b.w * b.d;
+    for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++) {
+      if (b.y === 0) under++;
+      else { const j = below.get(key(b.x + x, b.y - 1, b.z + z)); if (j !== undefined && j !== i) under++; }
     }
+    const ok = under * 2 >= total;
     if (!ok) floating.push([b.x, b.y, b.z, b.w, b.d, b.shape || (b.h === 1 ? 'plate' : 'brick')]);
   });
   // 连通：上下左右贴着的零件算相连，必须能连到地面
@@ -55,14 +58,12 @@ for (const m of window.LEGO_MODELS) {
   const wantGroups = m.groups === undefined ? 1 : m.groups;
   const groupsOk = groupCount === wantGroups;
   // 悬空：默认每块都要"脚下有东西"。机翼、摩天轮轮圈这类真实的悬臂结构可以在 list 里声明
-  // 默认任何模型都不允许悬空。唯一的例外必须显式写 hangs: true（目前只有摩天轮：轮圈/座舱挂在轮轴上），而且会打印出来提醒
-  const floatingCounted = m.hangs ? 0 : floating.length;
+  const floatingCounted = floating.length;                    // 没有例外：每块积木都要有一半以上的凸点压在别的零件上
   const bad = dup || badSize.length || floatingCounted || unconnected || !groupsOk;
   if (bad) failed = true;
-  console.log((bad ? '✗' : '✓') + ' ' + m.id.padEnd(10) + ' pieces ' + String(m.bricks.length).padStart(3) + '  overlap ' + dup + '  badSize ' + badSize.length + '  floating ' + floating.length + (m.allowCantilever ? '(忽略)' : '') + '  unconnected ' + unconnected + '  groups ' + groupCount + (m.groups === undefined ? '' : '/' + m.groups));
+  console.log((bad ? '✗' : '✓') + ' ' + m.id.padEnd(10) + ' pieces ' + String(m.bricks.length).padStart(3) + '  overlap ' + dup + '  badSize ' + badSize.length + '  floating ' + floating.length +  + '  unconnected ' + unconnected + '  groups ' + groupCount + (m.groups === undefined ? '' : '/' + m.groups));
   if (badSize.length) console.log('    badSize:', JSON.stringify(badSize));
-  if (floating.length && !m.hangs) console.log('    floating:', JSON.stringify(floating));
-  if (floating.length && m.hangs) console.log('    （hangs: true —— ' + floating.length + ' 块挂在轮轴上，不落地）');
+  if (floating.length) console.log('    floating:', JSON.stringify(floating));
   if (!groupsOk) {
     console.log('    groups: 实际 ' + groupCount + ' 组，期望 ' + wantGroups + ' 组；各组大小 ' + comps.map(c => c.length).join(', '));
     for (const comp of comps.slice(1)) {

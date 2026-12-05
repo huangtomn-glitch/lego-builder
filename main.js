@@ -1094,12 +1094,16 @@
     toast(T('示例「') + modelName(m) + T('」已加载（') + m.bricks.length + T(' 块），再点一下换一个'));
   }
   // 这块零件底下有没有东西撑着（地面或别的零件）
+  // 按真实乐高：一块积木至少要有一半的凸点压在地面或下面的零件上，否则算悬空（1x1 的要压着它唯一的凸点）
   function isSupported(b) {
-    if (b.y === 0) return true;
-    for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++)
-      if (state.cells.has(key(b.x + x, b.y - 1, b.z + z))) return true;
-    return false;
+    let under = 0;
+    const total = b.w * b.d;
+    for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++) {
+      if (b.y === 0 || state.cells.has(key(b.x + x, b.y - 1, b.z + z))) under++;
+    }
+    return under * 2 >= total;
   }
+
 
   // ---------- UI ----------
   function toast(msg) {
