@@ -4,7 +4,7 @@
 
 在线玩：https://huangtomn-glitch.github.io/lego-builder/ （GitHub Pages，首次需在仓库 Settings → Pages 里把 Source 设为 GitHub Actions）
 
-两种玩法：**自由搭建**沙盒（含会滚动的小球/小车），和**搭建模型**——按说明书一步步把动物 / 建筑 / 游乐场搭出来。
+四种玩法：**自由搭建**沙盒（含会滚动的小球/小车）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**宝宝模式**（3-5 岁填色）、**猜一猜**（3-5 岁看特征猜东西）。
 
 
 ## English
@@ -18,6 +18,7 @@ Three modes (中文 / EN toggle at the bottom-right):
 | **Free Build** | Sandbox with 28 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
 | **Build a Model** | Step-by-step instructions for 20 models (rubber duck, shiba dog, T-rex, tree, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, ferris wheel, robot, windmill). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
+| **Guess It** (ages 3-5) | See three picture clues ("round", "red", "it has a stalk") and pick which of three pictures they describe. 24 objects (animals, food, vehicles, everyday things), 5 questions a round, spoken clues, no way to lose. |
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
 
@@ -94,6 +95,16 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 电脑上也可以用同样的方式移动：在积木上按住左键约半秒再拖动。
 
+## 猜一猜（3-5 岁）
+
+点左上角「猜一猜」：上面 3 张图是**特征**（圆圆的 / 红色的 / 有个柄），下面 3 张图选**这是哪个东西**。一轮 5 题。
+
+- 进题会**念一遍** 3 条特征，点任意一张特征卡可以重听
+- 答对：bingo 音效 + 念出名字，卡片边框变绿
+- 答错：噗一声，卡片抖一下，可以再选一次；**第二次错就直接把正确答案高亮并念出来**，然后进下一题
+- 全程没有输赢、没有倒计时：5 题答完撒彩带，可以再来一轮
+- 干扰项从**同一类**里挑，而且优先挑和正确答案外形相近的
+
 ## 宝宝模式（3-5 岁）
 
 点「宝宝模式」选一张画（爱心、小星星、小黄鸭、小汽车、蝴蝶、小花、小鱼、小房子、笑脸、小树、西瓜、彩虹），
@@ -117,7 +128,10 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
+- `cards.js` — 猜一猜（3 岁卡牌）：37 个特征图标 + 24 个物品图 + 出题与界面，全部内联 SVG
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
 检查模型有没有悬空/重叠：`node tools/check-models.js`。
+检查猜一猜题库（每个物品 3 条特征、图标和说法齐全、没有重复组合）：`node tools/check-cards.js`。
+把所有图标摊开看：浏览器打开 `tools/cards-preview.html`。

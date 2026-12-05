@@ -3,7 +3,7 @@ window.LEGO_I18N = (function () {
   const KEY = 'lego-builder-lang';
   const EN = {
     // 标签页 / 面板
-    '自由搭建': 'Free Build', '搭建模型': 'Build a Model', '宝宝模式': 'Toddler Mode',
+    '自由搭建': 'Free Build', '搭建模型': 'Build a Model', '宝宝模式': 'Toddler Mode', '猜一猜': 'Guess It',
     '颜色': 'Colors', '尺寸': 'Size', '零件': 'Parts', '旋转 (R)': 'Rotate (R)', '撤销 (Ctrl+Z)': 'Undo (Ctrl+Z)',
     '示例：': 'Demo: ', '示例：小别墅 ▸': 'Demo: Little Villa ▸', '换一个模型': 'Other models', '保存': 'Save', '读取': 'Load', '清空': 'Clear',
     '操作说明': 'How to play',

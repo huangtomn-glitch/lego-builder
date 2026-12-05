@@ -18,7 +18,7 @@
   .panel h2 { font-size: 12px; color: #555; margin: 6px 0 4px; font-weight: 600; }
   #left { width: 262px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; }
   .tabs { display: flex; gap: 5px; margin-bottom: 2px; }
-  .tab { flex: 1; text-align: center; padding: 7px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 13px; color: #555; }
+  .tab { flex: 1; text-align: center; padding: 7px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 12px; color: #555; white-space: nowrap; }
   .tab.active { background: #c4281b; color: #fff; }
   .colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
   .swatch { width: 26px; height: 26px; border-radius: 7px; cursor: pointer; border: 3px solid rgba(0,0,0,.12); transition: transform .08s; }
@@ -40,6 +40,62 @@
   #status.bad { color: #c4281b; }
   body.guided #btn-demo, body.guided #helpFree { display: none; }
   body.baby #left, body.baby #right { display: none; }
+  /* 猜一猜（3 岁卡牌） */
+  #cardsRoot { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column;
+    background: radial-gradient(circle at 50% 0%, #fffaf0 0%, #ffeacb 55%, #ffd9a8 100%);
+    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  body.cards #ui, body.cards #toolbar, body.cards #btn-lang, body.cards #stepPanel,
+  body.cards #babyPanel, body.cards #babyPicker, body.cards #babyDone { display: none !important; }
+  .cardsTop { display: flex; align-items: center; gap: 10px; }
+  .cardsDots { display: flex; gap: 8px; flex: 1; justify-content: center; }
+  .cardsDot { width: 13px; height: 13px; border-radius: 50%; background: #e6d3b8; transition: background .2s, transform .2s; }
+  .cardsDot.past { background: #4caf50; }
+  .cardsDot.now { background: #f4931e; transform: scale(1.4); }
+  .cardsExit { background: #5b6770; }
+  .cardsBody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.6vh, 18px); }
+  .cardsAsk { font-size: clamp(20px, 3.2vw, 30px); font-weight: 800; color: #c4281b; }
+  .cardsFeats { display: flex; gap: clamp(8px, 1.6vw, 20px); width: 100%; max-width: 820px; justify-content: center; }
+  .featCard { flex: 1 1 0; max-width: 250px; background: #fff; border-radius: 16px; padding: 10px 6px;
+    box-shadow: 0 4px 0 #e0c9a6; text-align: center; cursor: pointer; transition: transform .1s; }
+  .featCard:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0c9a6; }
+  .featArt svg { width: clamp(46px, 11vw, 92px); height: auto; }
+  .featWord { font-size: clamp(12px, 1.6vw, 19px); font-weight: 700; color: #444; margin-top: 2px; line-height: 1.2; }
+  .cardsOpts { display: flex; gap: clamp(8px, 1.6vw, 22px); width: 100%; max-width: 900px; justify-content: center; }
+  .optCard { flex: 1 1 0; max-width: 290px; background: #fff; border-radius: 20px; padding: 8px 8px 2px;
+    border: 5px solid transparent; box-shadow: 0 6px 0 #e0c9a6; cursor: pointer; text-align: center;
+    transition: transform .12s, border-color .12s; touch-action: manipulation; }
+  .optCard:active { transform: translateY(3px); box-shadow: 0 3px 0 #e0c9a6; }
+  .optArt svg { width: 100%; height: auto; max-height: 36vh; display: block; }
+  .optName { font-size: clamp(14px, 1.8vw, 20px); font-weight: 800; color: #237841; min-height: 1.3em; }
+  .optCard.ok { border-color: #4caf50; }
+  .optCard.ok .optName { color: #237841; }
+  .optCard.no { border-color: #e63946; animation: cardShake .4s; }
+  .optCard.hint { border-color: #f5cd2f; animation: hintPulse .7s infinite alternate; }
+  @keyframes cardShake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+  @keyframes hintPulse { to { transform: scale(1.04) } }
+  .cardsFoot { font-size: clamp(15px, 2vw, 22px); font-weight: 700; color: #237841; min-height: 1.4em; }
+  .cardsBtns { display: flex; gap: 10px; justify-content: center; }
+  .cardsBtns button { font-size: clamp(14px, 1.6vw, 18px); padding: 10px 24px; border-radius: 14px; }
+  .cardsDone { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .cardsDoneStars { font-size: clamp(44px, 10vw, 90px); color: #f5cd2f; text-shadow: 0 3px 0 #b8971a; letter-spacing: 6px; line-height: 1; }
+  .cardsDoneTitle { font-size: clamp(26px, 5vw, 44px); color: #d63384; font-weight: 800; }
+  /* 手机横屏（高度很矮）：把每一块都压扁，保证 3 张选项卡不用滚动就能看全 */
+  @media (max-height: 540px) {
+    #cardsRoot { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+    .cardsBody { gap: 4px; }
+    .cardsAsk { font-size: 17px; }
+    .cardsDot { width: 10px; height: 10px; }
+    .featCard { padding: 3px 4px; border-radius: 12px; box-shadow: 0 3px 0 #e0c9a6; }
+    .featArt svg { width: 34px; }
+    .featWord { font-size: 11px; margin-top: 0; }
+    .optCard { padding: 4px 6px 0; border-width: 4px; }
+    .optArt svg { max-height: 24vh; }
+    .optName { font-size: 12px; min-height: 1.1em; }
+    .cardsFoot { font-size: 13px; min-height: 1em; }
+    .cardsBtns button { padding: 4px 12px; font-size: 12px; }
+    .cardsDoneStars { font-size: 34px; }
+    .cardsDoneTitle { font-size: 22px; }
+  }
   /* 宝宝模式 */
   #babyPanel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 560px; border-color: #f08ebc; text-align: center; }
   #babyPanel h1 { font-size: 22px; color: #d63384; margin-bottom: 6px; }
@@ -144,6 +200,7 @@
       <div class="tab active" data-mode="free" id="tab-free">自由搭建</div>
       <div class="tab" data-mode="guided" id="tab-guided">搭建模型</div>
       <div class="tab" data-mode="baby" id="tab-baby">宝宝模式</div>
+      <div class="tab" data-mode="cards" id="tab-cards">猜一猜</div>
       <div class="tab lang-toggle" id="tab-lang" style="flex:0 0 44px;background:#5b6770;color:#fff" title="中文 / English">EN</div>
     </div>
     <h2>颜色</h2>
@@ -288,5 +345,6 @@
 <script src="models.js"></script>
 <script src="i18n.js"></script>
 <script src="main.js"></script>
+<script src="cards.js"></script>
 </body>
 </html>

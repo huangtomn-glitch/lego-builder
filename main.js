@@ -1001,7 +1001,8 @@
     if (guided) { clearInterval(guided.timer); guided = null; }
     baby = null;
     mode = 'free';
-    document.body.classList.remove('guided', 'baby');
+    document.body.classList.remove('guided', 'baby', 'cards');
+    if (window.LEGO_CARDS) window.LEGO_CARDS.close();
     $('babyPanel').classList.add('hidden');
     $('babyPicker').classList.add('hidden');
     $('babyDone').classList.add('hidden');
@@ -1175,6 +1176,7 @@
   $('tab-free').onclick = toFreeMode;
   $('tab-guided').onclick = openPicker;
   $('tab-baby').onclick = openBabyPicker;
+  if ($('tab-cards')) $('tab-cards').onclick = () => window.LEGO_CARDS.open();
   // 中 / EN 切换：翻译静态文字，再重画所有动态面板
   function applyLanguage() {
     I18N.applyDom();
@@ -1187,6 +1189,7 @@
     if (!$('picker').classList.contains('hidden')) openPicker();
     if (baby) { renderBabyPanel(); }
     if (!$('babyPicker').classList.contains('hidden')) openBabyPicker();
+    if (window.LEGO_CARDS) window.LEGO_CARDS.relanguage();
   }
   for (const el of document.querySelectorAll('.lang-toggle')) el.onclick = () => { I18N.setLang(I18N.lang === 'en' ? 'zh' : 'en'); applyLanguage(); };
   $('btn-pick-close').onclick = () => $('picker').classList.add('hidden');
@@ -1518,6 +1521,8 @@
       setTimeout(() => c.remove(), 4500);
     }
   }
+  // 给 cards.js（猜一猜）用的音频接口：音效、朗读、彩带本来就是这里实现得最全
+  window.LEGO_FX = { tone, ding, boop, fanfare, say, confetti };
   function openBabyPicker() {
     const grid = $('babyGrid');
     grid.innerHTML = '';

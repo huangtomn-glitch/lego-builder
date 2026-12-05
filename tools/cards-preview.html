@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>猜一猜 · 素材预览</title>
+<style>
+  body { margin: 0; padding: 20px; background: #fff8ef; font-family: -apple-system, "PingFang SC", Arial, sans-serif; }
+  h1 { font-size: 20px; color: #c4281b; margin: 8px 0 4px; }
+  p { font-size: 13px; color: #666; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin-bottom: 26px; }
+  figure { margin: 0; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 3px 0 #e8d6bb; text-align: center; }
+  .art svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 12px; color: #555; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1 id="h1i">特征图标</h1>
+<p>每个图标下面写的是它说的话。图标认不出来就说明这张图要重画。</p>
+<div class="grid" id="icons"></div>
+<h1 id="h1a">物品</h1>
+<p>孩子要在一眼之内认出这是苹果还是西瓜，所以这几张比特征图更关键。</p>
+<div class="grid" id="items"></div>
+<script src="../cards.js"></script>
+<script>
+  document.getElementById('icons').innerHTML = window.LEGO_CARDS_SHEET('icons');
+  document.getElementById('items').innerHTML = window.LEGO_CARDS_SHEET('art');
+  const D = window.LEGO_CARDS_DATA;
+  document.getElementById('h1i').textContent = '特征图标（' + Object.keys(D.ICONS).length + '）';
+  document.getElementById('h1a').textContent = '物品（' + Object.keys(D.ART).length + '）';
+</script>
+</body>
+</html>
