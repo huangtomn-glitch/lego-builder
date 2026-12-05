@@ -48,6 +48,14 @@ window.LEGO_CARDS_DATA = (function () {
     'ear-long': W('<path d="M34 62c-8-17-7-39 1-47 5-5 10 0 10 10 0 12-1 27 3 37Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
              '<path d="M66 62c8-17 7-39-1-47-5-5-10 0-10 10 0 12 1 27-3 37Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
              '<path d="M30 64c6 14 14 22 20 22s14-8 20-22" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>'),
+    'ear-big': W('<ellipse cx="50" cy="50" rx="22" ry="30" fill="#b8c0c7" transform="rotate(-15 50 50)"/>' +
+             '<path d="M44 26c12 4 17 16 15 28-2 10-8 16-14 18" stroke="#9aa4ad" stroke-width="5"/>'),
+    smoke: W('<rect x="38" y="58" width="24" height="30" rx="5" fill="#e8422f"/>' +
+             '<path d="M38 58h24" stroke="#b3241e" stroke-width="4"/>' +
+             '<circle cx="50" cy="42" r="9" fill="#dfe6ea"/><circle cx="37" cy="30" r="7.5" fill="#dfe6ea"/><circle cx="58" cy="22" r="6" fill="#dfe6ea"/>'),
+    sweet: W('<path d="M30 50c0-9 9-16 20-16s20 7 20 16-9 16-20 16-20-7-20-16Z" fill="#f08ebc"/>' +
+             '<path d="M30 40l-15-9v38l15-9Z" fill="#f08ebc"/><path d="M70 40l15-9v38l-15-9Z" fill="#f08ebc"/>' +
+             '<path d="M36 42c4-4 10-6 14-6" stroke="#fff" stroke-width="5" opacity=".6"/>'),
     trunk: W('<ellipse cx="56" cy="34" rx="25" ry="23" fill="#b8c0c7"/>' +
              '<ellipse cx="34" cy="38" rx="12" ry="17" fill="#9aa4ad"/>' +
              '<path d="M64 52c5 15 3 27-8 33-9 5-17-2-12-10" stroke="#b8c0c7" stroke-width="13"/>' +
@@ -305,6 +313,9 @@ window.LEGO_CARDS_DATA = (function () {
     'ear-pointy': ['尖尖的耳朵', 'pointy ears'],
     'ear-long': ['长耳朵', 'long ears'],
     trunk:  ['有长鼻子', 'a long trunk'],
+    'ear-big': ['大耳朵', 'big ears'],
+    smoke:  ['会冒烟', 'it makes smoke'],
+    sweet:  ['甜甜的', 'it is sweet'],
     water:  ['在水里', 'it is in the water'],
     fin:    ['有鳍', 'fins'],
     seed:   ['有籽', 'seeds inside'],
@@ -330,30 +341,33 @@ window.LEGO_CARDS_DATA = (function () {
   // ---------- 题库：24 个真实世界的常见东西 ----------
   // 每条特征来自不同维度（形状 / 颜色 / 部位 / 用途），3 条合在一起指向唯一一个物品
   const ITEMS = [
+    // 动物：同一类里任意两个最多共用 1 条特征，不然一道题会有两个对得上
     { id: 'dog',      cat: 'animal', zh: '小狗',    en: 'Dog',      feats: ['fur', 'legs', 'sound'] },
-    { id: 'cat',      cat: 'animal', zh: '小猫',    en: 'Cat',      feats: ['ear-pointy', 'fur', 'tail'] },
-    { id: 'elephant', cat: 'animal', zh: '大象',    en: 'Elephant', feats: ['trunk', 'legs', 'sound'] },
-    { id: 'fish',     cat: 'animal', zh: '小鱼',    en: 'Fish',     feats: ['water', 'tail', 'fin'] },
+    { id: 'cat',      cat: 'animal', zh: '小猫',    en: 'Cat',      feats: ['ear-pointy', 'tail', 'fur'] },
+    { id: 'elephant', cat: 'animal', zh: '大象',    en: 'Elephant', feats: ['trunk', 'legs', 'ear-big'] },
+    { id: 'fish',     cat: 'animal', zh: '小鱼',    en: 'Fish',     feats: ['water', 'fin', 'tail'] },
     { id: 'bird',     cat: 'animal', zh: '小鸟',    en: 'Bird',     feats: ['wing', 'sound', 'tail'] },
-    { id: 'rabbit',   cat: 'animal', zh: '兔子',    en: 'Rabbit',   feats: ['ear-long', 'fur', 'legs'] },
+    { id: 'rabbit',   cat: 'animal', zh: '兔子',    en: 'Rabbit',   feats: ['ear-long', 'legs', 'tail'] },
 
     { id: 'apple',      cat: 'food', zh: '苹果',   en: 'Apple',      feats: ['round', 'red', 'stem'] },
     { id: 'banana',     cat: 'food', zh: '香蕉',   en: 'Banana',     feats: ['long', 'yellow', 'peel'] },
     { id: 'watermelon', cat: 'food', zh: '西瓜',   en: 'Watermelon', feats: ['green', 'seed', 'round'] },
     { id: 'carrot',     cat: 'food', zh: '胡萝卜', en: 'Carrot',     feats: ['long', 'orange', 'leaf'] },
-    { id: 'egg',        cat: 'food', zh: '鸡蛋',   en: 'Egg',        feats: ['round', 'white', 'shell'] },
-    { id: 'cake',       cat: 'food', zh: '蛋糕',   en: 'Cake',       feats: ['round', 'candle', 'white'] },
+    { id: 'egg',        cat: 'food', zh: '鸡蛋',   en: 'Egg',        feats: ['white', 'shell', 'round'] },
+    { id: 'cake',       cat: 'food', zh: '蛋糕',   en: 'Cake',       feats: ['candle', 'sweet', 'white'] },
 
     { id: 'car',  cat: 'vehicle', zh: '小汽车', en: 'Car',   feats: ['wheel', 'window', 'fast'] },
-    { id: 'bus',  cat: 'vehicle', zh: '公交车', en: 'Bus',   feats: ['wheel', 'window', 'long'] },
-    { id: 'plane',cat: 'vehicle', zh: '飞机',   en: 'Plane', feats: ['wing', 'window', 'fast'] },
-    { id: 'train',cat: 'vehicle', zh: '火车',   en: 'Train', feats: ['wheel', 'long', 'sound'] },
-    { id: 'bike', cat: 'vehicle', zh: '自行车', en: 'Bike',  feats: ['wheel', 'handle', 'long'] },
+    { id: 'bus',  cat: 'vehicle', zh: '公交车', en: 'Bus',   feats: ['wheel', 'long', 'yellow'] },
+    { id: 'plane',cat: 'vehicle', zh: '飞机',   en: 'Plane', feats: ['wing', 'window', 'white'] },
+    { id: 'train',cat: 'vehicle', zh: '火车',   en: 'Train', feats: ['long', 'window', 'smoke'] },
+    // 自行车的"两个轮子""用脚蹬"用的还是 pair / foot 两个图标，只是说法不同
+    { id: 'bike', cat: 'vehicle', zh: '自行车', en: 'Bike',  feats: ['handle', 'pair', 'foot'],
+      alt: { pair: ['两个轮子', 'two wheels'], foot: ['用脚蹬', 'you pedal it'] } },
     { id: 'ship', cat: 'vehicle', zh: '轮船',   en: 'Ship',  feats: ['water', 'long', 'white'] },
 
     { id: 'umbrella',  cat: 'thing', zh: '雨伞',   en: 'Umbrella',   feats: ['rain', 'handle', 'round'] },
     { id: 'toothbrush',cat: 'thing', zh: '牙刷',   en: 'Toothbrush', feats: ['long', 'brush', 'handle'] },
-    { id: 'cup',       cat: 'thing', zh: '杯子',   en: 'Cup',        feats: ['drop', 'handle', 'round'] },
+    { id: 'cup',       cat: 'thing', zh: '杯子',   en: 'Cup',        feats: ['drop', 'handle', 'white'] },
     { id: 'shoe',      cat: 'thing', zh: '鞋子',   en: 'Shoe',       feats: ['pair', 'foot', 'long'] },
     { id: 'ball',      cat: 'thing', zh: '皮球',   en: 'Ball',       feats: ['round', 'roll', 'bounce'] },
     { id: 'hat',       cat: 'thing', zh: '帽子',   en: 'Hat',        feats: ['head', 'round', 'sun'] }
@@ -382,8 +396,11 @@ window.LEGO_CARDS = (function () {
   const byId = {};
   D.ITEMS.forEach(it => { byId[it.id] = it; });
   const name = (it) => isEn() ? it.en : it.zh;
-  const featWord = (k) => D.FEATS[k] ? D.FEATS[k][isEn() ? 1 : 0] : k;
-  const featLine = (it) => it.feats.map(featWord).join(isEn() ? ', ' : '，');
+  const featWord = (k, it) => {
+    const w = (it && it.alt && it.alt[k]) || D.FEATS[k] || [k, k];
+    return w[isEn() ? 1 : 0];
+  };
+  const featLine = (it) => it.feats.map(f => featWord(f, it)).join(isEn() ? ', ' : '，');
 
   let root = null;
   let st = null;            // { deck, qi, wrong, locked, q, done }
@@ -492,7 +509,7 @@ window.LEGO_CARDS = (function () {
         t.feats.map(k =>
           '<div class="featCard" data-f="' + k + '">' +
             '<div class="featArt">' + D.ICONS[k] + '</div>' +
-            '<div class="featWord">' + featWord(k) + '</div>' +
+            '<div class="featWord">' + featWord(k, t) + '</div>' +
           '</div>').join('') +
       '</div>' +
       '<div class="cardsOpts" id="cardsOpts">' +
@@ -507,7 +524,7 @@ window.LEGO_CARDS = (function () {
         L('再听一遍', 'Say it again') + '</button></div>';
 
     document.querySelectorAll('#cardsFeats .featCard').forEach(el => {
-      el.onclick = () => say(featWord(el.dataset.f));
+      el.onclick = () => say(featWord(el.dataset.f, t));
     });
     document.querySelectorAll('#cardsOpts .optCard').forEach(el => {
       el.onclick = () => answer(el.dataset.id);

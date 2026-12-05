@@ -52,6 +52,16 @@ for (const it of ITEMS) {
   if (pool.length < 2) fail(it.id + ' 同类干扰项不足 2 个');
 }
 
+// 同一类里任意两个物品最多只能共用 1 条特征：
+// 共用 2 条 = 这道题有两个选项都对得上（火车和公交车都说"会叫""有轮子"那种）
+for (const cat of Object.keys(cats)) {
+  const g = ITEMS.filter(i => i.cat === cat);
+  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+    const sh = g[i].feats.filter(f => g[j].feats.includes(f));
+    if (sh.length >= 2) fail(g[i].zh + ' 和 ' + g[j].zh + ' 在同一条题里都说得通（共用 ' + sh.join('、') + '）');
+  }
+}
+
 // 未用到的图标（不算错，提醒一下）
 const used = new Set(ITEMS.flatMap(i => i.feats));
 const unused = Object.keys(ICONS).filter(k => !used.has(k));
