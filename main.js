@@ -31,6 +31,7 @@
     { id: 'plate', name: '板', h: 1, dirs: 2 },
     { id: 'tile', name: '光面板', h: 1, dirs: 2 },     // 表面没有凸点的薄板
     { id: 'slope', name: '斜面', h: 3, dirs: 4 },
+    { id: 'lattice', name: '格架', h: 3, dirs: 4, minLen: 2, size: 3 },   // 铁艺梁：上下横杆 + 每格一个 X，做塔架、桥梁
     { id: 'slide', name: '滑梯', h: 3, dirs: 4, minLen: 2, size: 7 },   // 默认 2x4
     { id: 'track', name: '轨道', h: 1, dirs: 4, minLen: 2, size: 15 },
     { id: 'arch', name: '拱门', h: 3, dirs: 4, size: 14 },
@@ -170,10 +171,17 @@
     const maxY = Math.max(...bricks.map(b => (b.y + b.h) * PLATE_H));
     const w = Math.max(...xs.map(v => v[1])) - Math.min(...xs.map(v => v[0]));
     const d = Math.max(...zs.map(v => v[1])) - Math.min(...zs.map(v => v[0]));
-    cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6;
-    // 顶部有步骤面板挡着，所以把视点抬高、让模型落在画面下半部分
-    cam.target.set(0, maxY * 0.9 + 2.5, 0);
-    cam.r = Math.max(w, d) * 1.15 + maxY * 1.2 + 8;
+    cam.theta = Math.PI / 4;
+    if (maxY > 12) {                                          // 高塔类：镜头压低一些，显得高，整座塔都在画面里
+      cam.phi = Math.PI / 2.55;
+      cam.target.set(0, maxY * 0.72, 0);
+      cam.r = Math.max(w, d) * 1.1 + maxY * 1.5 + 4;
+    } else {
+      cam.phi = Math.PI / 3.6;
+      // 顶部有步骤面板挡着，所以把视点抬高、让模型落在画面下半部分
+      cam.target.set(0, maxY * 0.9 + 2.5, 0);
+      cam.r = Math.max(w, d) * 1.15 + maxY * 1.2 + 8;
+    }
     updateCamera();
   }
   updateCamera();
@@ -357,6 +365,14 @@
       const hub = new THREE.CylinderGeometry(0.14, 0.14, 0.34, 16);
       hub.translate(0, 0.17, 0);
       parts.push(t, hub);
+    } else if (shape === 'lattice') {
+      const rail = (y) => { const r = new THREE.BoxGeometry(L - GAP, 0.22, 0.3); r.translate(0, y, 0); parts.push(r); };
+      rail(0.11); rail(H - 0.11);                            // 上下两根横杆
+      for (const sgn of [-1, 1]) { const p = new THREE.BoxGeometry(0.2, H - GAP, 0.3); p.translate(sgn * (L / 2 - 0.1), H / 2, 0); parts.push(p); } // 两端立柱
+      const dl = Math.hypot(1, H - 0.5), ang = Math.atan2(H - 0.5, 1);
+      for (let i = 0; i < L; i++) for (const sgn of [-1, 1]) {   // 每一格一个 X
+        const dg = new THREE.BoxGeometry(dl, 0.1, 0.14); dg.rotateZ(sgn * ang); dg.translate(-L / 2 + i + 0.5, H / 2, 0); parts.push(dg);
+      }
     } else if (shape === 'slope') {
       const sh = new THREE.Shape();
       sh.moveTo(0, 0); sh.lineTo(L - GAP, 0); sh.lineTo(L - GAP, 0.2); sh.lineTo(0, H - GAP); sh.closePath();
@@ -875,7 +891,7 @@
     renderPalette(); renderSizes(); renderShapes();
   }
   const SHAPE_HINT = {
-    brick: '点底板放下', plate: '薄板，砖的三分之一厚', tile: '表面没有凸点的薄板，做地板、桌面、屋顶', slope: '按 R 或"转向"换方向，箭头=往下斜的那边',
+    brick: '点底板放下', plate: '薄板，砖的三分之一厚', tile: '表面没有凸点的薄板，做地板、桌面、屋顶', slope: '按 R 或"转向"换方向，箭头=往下斜的那边', lattice: '铁艺格架梁：做塔架、铁桥，按 R 换方向',
     slide: '小球/小车会顺着滑下去', track: '铺在地上，上面放火车', arch: '下面有洞可以穿过',
     round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 薄片', wheel: '立着的车轮：黑色轮胎 + 灰色轮毂；按 R 换朝向，让轮子对准要滚的方向',
     curved: '顶面圆滑的斜面，按 R 换朝向；适合做流线型的车头、屋顶', stairs: '2x2 的两级台阶，按 R 换朝向（高的一边在箭头尾部）',
