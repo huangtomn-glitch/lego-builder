@@ -149,6 +149,7 @@
   // 竖屏时底板近端两角快贴到屏幕边了，初始镜头稍微拉远一点
   const FREE_R = camera.aspect < 1 ? 42 : 36;
   const cam = { theta: Math.PI / 4, phi: Math.PI / 3.6, r: FREE_R, target: new THREE.Vector3(0, 6, 0) };
+  const UP = new THREE.Vector3(0, 1, 0);
   function updateCamera() {
     cam.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, cam.phi));
     cam.r = Math.max(1.5, Math.min(100, cam.r));   // 最近能拉到贴着零件看
@@ -157,6 +158,7 @@
     const TRAVEL = HALF - 6;
     cam.target.x = Math.max(-TRAVEL, Math.min(TRAVEL, cam.target.x));
     cam.target.z = Math.max(-TRAVEL, Math.min(TRAVEL, cam.target.z));
+    cam.target.y = Math.max(0, Math.min(200, cam.target.y));   // 注视点可以升到塔顶、降到地面，但不会钻到地面以下
     const sp = Math.sin(cam.phi);
     camera.position.set(
       cam.target.x + cam.r * sp * Math.sin(cam.theta),
@@ -367,12 +369,12 @@
       parts.push(t, hub);
     } else if (shape === 'lattice') {
       // 下面是一根实心的底梁（看着是"坐在"下层零件上），上面一根细横杆，中间每格一个 X
-      const base = new THREE.BoxGeometry(L - GAP, 0.42, 0.44); base.translate(0, 0.21, 0); parts.push(base);
-      const top = new THREE.BoxGeometry(L - GAP, 0.2, 0.36); top.translate(0, H - 0.1, 0); parts.push(top);
+      const base = new THREE.BoxGeometry(L - GAP, 0.3, 0.44); base.translate(0, 0.15, 0); parts.push(base);
+      const top = new THREE.BoxGeometry(L - GAP, 0.16, 0.36); top.translate(0, H - 0.08, 0); parts.push(top);
       for (const sgn of [-1, 1]) { const p = new THREE.BoxGeometry(0.24, H - GAP, 0.36); p.translate(sgn * (L / 2 - 0.12), H / 2, 0); parts.push(p); } // 两端立柱
-      const inner = H - 0.62, dl = Math.hypot(1, inner), ang = Math.atan2(inner, 1);
+      const inner = H - 0.46, dl = Math.hypot(1, inner), ang = Math.atan2(inner, 1);
       for (let i = 0; i < L; i++) for (const sgn of [-1, 1]) {   // 每一格一个 X
-        const dg = new THREE.BoxGeometry(dl, 0.15, 0.2); dg.rotateZ(sgn * ang); dg.translate(-L / 2 + i + 0.5, 0.42 + inner / 2, 0); parts.push(dg);
+        const dg = new THREE.BoxGeometry(dl, 0.15, 0.2); dg.rotateZ(sgn * ang); dg.translate(-L / 2 + i + 0.5, 0.3 + inner / 2, 0); parts.push(dg);
       }
     } else if (shape === 'slope') {
       const sh = new THREE.Shape();
@@ -1264,12 +1266,7 @@
     dragging = false; panning = false;
   }
   const closeDrawer = () => { document.body.classList.remove('drawer-open'); $('btn-drawer').classList.remove('on'); };
-  function panBy(dx, dy) {
-    const s = cam.r * 0.0025;
-    const fx = Math.cos(cam.theta), fz = -Math.sin(cam.theta);
-    cam.target.x -= (dx * fz + dy * fx) * s;
-    cam.target.z -= (dx * fx + dy * fz) * s;
-  }
+  function panBy(dx, dy) { panScreen(dx, dy); }   // 拖动多少像素，画面内容就跟着走多少（沿着屏幕平面）
   // 缩放锚点：屏幕坐标正下方"看得见的那个点"。
   // 优先取积木/小球表面上的点（鼠标指着高楼时，锚点就在楼顶，而不是楼底下的地面），
   // 其次取地面(y=0)上的点，再不行取与镜头目标点同高的平面上的点。指着天空（交点极远）时返回 null。
@@ -1294,13 +1291,15 @@
   // 按屏幕像素平移：内容在屏幕上移动 (dx, dy) 像素（手指往哪拖，画面就跟到哪）。
   // 横向 = 地面上的"屏幕右"方向；纵向 = 地面上"远离镜头"的方向，要除以 cos(phi)，
   // 因为镜头是俯视的，沿地面走 1 单位在屏幕上只显示 cos(phi)。
+  // 沿着屏幕平面平移：左右 = 屏幕的右方，上下 = 屏幕的上方（俯视时上方就是"远离镜头的地面"，
+  // 接近侧视时上方就是"升高"——所以高塔也能把视线从塔底移到塔顶）
   function panScreen(dx, dy) {
     const s = 2 * cam.r * Math.tan(camera.fov * Math.PI / 360) / window.innerHeight;   // 镜头距离处 1 像素对应的世界长度
-    const rx = Math.cos(cam.theta), rz = -Math.sin(cam.theta);     // 屏幕右（地面方向）
-    const hx = -Math.sin(cam.theta), hz = -Math.cos(cam.theta);    // 地面上远离镜头的方向
-    const v = dy * s / Math.max(0.2, Math.cos(cam.phi));
-    cam.target.x += -dx * s * rx + v * hx;
-    cam.target.z += -dx * s * rz + v * hz;
+    camera.updateMatrixWorld();
+    const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+    const right = new THREE.Vector3().crossVectors(dir, UP).normalize();
+    const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+    cam.target.addScaledVector(right, -dx * s).addScaledVector(up, dy * s);
   }
   // 让世界点 anchor 出现在屏幕 (sx, sy) 上：投影差多少就按屏幕像素平移多少，迭代几次收敛。
   // 用平移量修正而不是直接改 cam.target，这样不会连带改变旋转中心以外的量。
@@ -1427,7 +1426,11 @@
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
     const anchor = screenToGround(e.clientX, e.clientY);
+    const before = cam.r;
     cam.r *= e.deltaY > 0 ? 1.08 : 1 / 1.08;
+    // 放大时注视点朝着鼠标指的那块积木挪（连同高度），这样对着塔底放大，旋转中心就会落到塔底，
+    // 之后转视角、继续放大都是围着塔底转
+    if (anchor && cam.r < before) cam.target.lerp(anchor, Math.min(0.8, 2 * (1 - cam.r / before)));
     updateCamera();
     if (anchor) movePointToScreen(anchor, e.clientX, e.clientY);
   }, { passive: false });
