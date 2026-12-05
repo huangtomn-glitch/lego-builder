@@ -54,11 +54,11 @@
   .cardsExit { background: #5b6770; }
   .cardsBody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.6vh, 18px); }
   .cardsAsk { font-size: clamp(20px, 3.2vw, 30px); font-weight: 800; color: #c4281b; }
-  .cardsFeats { display: flex; gap: clamp(8px, 1.6vw, 20px); width: 100%; max-width: 820px; justify-content: center; }
-  .featCard { flex: 1 1 0; max-width: 250px; background: #fff; border-radius: 16px; padding: 10px 6px;
-    box-shadow: 0 4px 0 #e0c9a6; text-align: center; cursor: pointer; transition: transform .1s; }
+  .cardsFeats { display: flex; gap: clamp(8px, 1.6vw, 20px); width: 100%; max-width: 900px; justify-content: center; }
+  .featCard { flex: 1 1 0; max-width: 290px; background: #e8f4fd; border: 3px solid #bfe3f7; border-radius: 16px; padding: 10px 6px;
+    box-shadow: 0 4px 0 #cfe3f0; text-align: center; cursor: pointer; transition: transform .1s; }
   .featCard:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0c9a6; }
-  .featArt svg { width: clamp(46px, 11vw, 92px); height: auto; }
+  .featArt svg { width: clamp(48px, 11vw, 100px); height: auto; }
   .featWord { font-size: clamp(12px, 1.6vw, 19px); font-weight: 700; color: #444; margin-top: 2px; line-height: 1.2; }
   .cardsOpts { display: flex; gap: clamp(8px, 1.6vw, 22px); width: 100%; max-width: 900px; justify-content: center; }
   .optCard { flex: 1 1 0; max-width: 290px; background: #fff; border-radius: 20px; padding: 8px 8px 2px;
@@ -79,6 +79,26 @@
   .cardsDone { display: flex; flex-direction: column; align-items: center; gap: 16px; }
   .cardsDoneStars { font-size: clamp(44px, 10vw, 90px); color: #f5cd2f; text-shadow: 0 3px 0 #b8971a; letter-spacing: 6px; line-height: 1; }
   .cardsDoneTitle { font-size: clamp(26px, 5vw, 44px); color: #d63384; font-weight: 800; }
+  /* 手机竖屏：三个选项改成竖排，图能放大到 30vw 左右，手指不容易点偏 */
+  @media (max-width: 620px) and (orientation: portrait) {
+    .cardsOpts { flex-direction: column; gap: 11px; max-width: none; }
+    .optCard { max-width: none; display: flex; align-items: center; justify-content: center; padding: 4px; position: relative; }
+    .optArt { flex: 0 0 40vw; }
+    .optArt svg { max-height: 19vh; }
+    .optName { position: absolute; right: 10px; bottom: 4px; font-size: 15px; min-height: 0; }
+    .cardsFeats { gap: 8px; }
+  }
+  /* 矮一点的手机竖屏（640px 高左右）：再压一档，不然底部按钮会被挤出屏幕 */
+  @media (max-width: 620px) and (orientation: portrait) and (max-height: 760px) {
+    .cardsAsk { font-size: 18px; }
+    .featCard { padding: 6px 4px; }
+    .featArt svg { width: 40px; }
+    .featWord { font-size: 11px; }
+    .cardsOpts { gap: 8px; }
+    .optArt { flex: 0 0 34vw; }
+    .optArt svg { max-height: 15vh; }
+    .cardsBtns button { padding: 6px 16px; font-size: 13px; }
+  }
   /* 手机横屏（高度很矮）：把每一块都压扁，保证 3 张选项卡不用滚动就能看全 */
   @media (max-height: 540px) {
     #cardsRoot { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(4px + env(safe-area-inset-bottom)); }

@@ -19,17 +19,20 @@ window.LEGO_CARDS_DATA = (function () {
              '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
     orange:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#f08a1e"/>' +
              '<path d="M28 28c6-6 14-9 22-9" stroke="#fff" stroke-width="7" opacity=".4"/>'),
-    white: W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#fff" stroke="#c8cfd6" stroke-width="5"/>' +
-             '<path d="M28 28c6-6 14-9 22-9" stroke="#eef2f5" stroke-width="7"/>'),
+    white: W('<rect x="10" y="10" width="80" height="80" rx="20" fill="#4a5560"/>' +
+             '<rect x="24" y="24" width="52" height="52" rx="12" fill="#fff"/>' +
+             '<path d="M32 32h20" stroke="#dfe6ea" stroke-width="5"/>'),
     wheel: W('<circle cx="50" cy="50" r="31" fill="#2b2b2b"/><circle cx="50" cy="50" r="17" fill="#c8cfd6"/>' +
              '<circle cx="50" cy="50" r="5" fill="#6b7780"/>' + shadow),
     window:W('<rect x="14" y="18" width="72" height="64" rx="6" fill="#bfe3f7" stroke="#8a5a2b" stroke-width="7"/>' +
              '<path d="M50 18v64M14 50h72" stroke="#8a5a2b" stroke-width="7"/>' +
              '<path d="M20 24h24v20H20Z" fill="#fff" opacity=".45"/>'),
-    legs:  W('<path d="M14 52c0-13 10-20 26-20h24c9 0 13 4 13 9 0 5-5 7-12 7H24c-5 0-10 1-10 4Z" fill="#c98a4b"/>' +
-             '<path d="M24 58v24M40 58v24M60 58v24M76 58v24" stroke="#a86f34" stroke-width="9"/>' +
-             '<path d="M76 46c6-10 16-8 16 2 0 6-6 8-12 6" fill="#c98a4b"/>' +
-             '<path d="M14 44c-4-8-2-16 4-18 4 8 6 14 5 18Z" fill="#c98a4b"/>' + shadow),
+    legs:  W('<ellipse cx="46" cy="50" rx="30" ry="19" fill="#c98a4b"/>' +
+             '<path d="M68 42c9-5 17 0 17 8 0 6-6 9-13 8" fill="#c98a4b"/>' +
+             '<circle cx="79" cy="50" r="2.6" fill="#2b2b2b"/>' +
+             '<path d="M20 38c-7-4-9-11-6-16 6 3 9 8 10 14Z" fill="#c98a4b"/>' +
+             '<path d="M22 58v24M38 60v22M60 60v22M74 58v24" stroke="#a86f34" stroke-width="9"/>' +
+             '<path d="M16 84h13M32 84h13M54 84h13M68 84h13" stroke="#a86f34" stroke-width="7"/>' + shadow),
     tail:  W('<ellipse cx="30" cy="60" rx="23" ry="25" fill="#c98a4b"/>' +
              '<path d="M20 82v10M40 82v10" stroke="#a86f34" stroke-width="11"/>' +
              '<path d="M48 38c14-9 26-6 33 4" stroke="#c98a4b" stroke-width="13"/>' +
@@ -37,15 +40,14 @@ window.LEGO_CARDS_DATA = (function () {
     wing:  W('<path d="M18 66C24 40 48 24 74 26c6 0 8 6 4 10-8 8-10 16-22 22-10 6-24 8-38 8Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
              '<path d="M36 62c8-10 18-18 30-24M30 70c6-6 12-10 20-13" stroke="#9aa4ad" stroke-width="4"/>' +
              '<path d="M10 80h18M6 70h12" stroke="#9aa4ad" stroke-width="5"/>'),
-    fur:   W('<path d="M22 66c-11 0-15-13-6-19-2-13 11-19 19-15 4-10 21-10 25 0 13-4 21 8 15 19 9 6 5 19-6 19Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
-             '<path d="M30 44l-3 7M42 38l-3 7M56 38l-3 7M68 44l-3 7M36 56l-3 6M60 56l-3 6" stroke="#9aa4ad" stroke-width="4"/>' + shadow),
-
+    fur:   W('<path d="M50 20c8 0 13 6 15 11 7-3 13 2 13 9 0 4-2 7-5 9 5 2 7 7 5 12-2 6-9 8-14 7-2 6-8 10-14 10s-12-4-14-10c-5 1-12-1-14-7-2-5 0-10 5-12-3-2-5-5-5-9 0-7 6-12 13-9 2-5 7-11 15-11Z" fill="#fff"/>' +
+             '<path d="M28 44l3 8M44 36l2 9M58 38l1 9M72 46l-3 8M34 60l3 7M62 60l-3 7" stroke="#c8cfd6" stroke-width="4"/>' + shadow),
     'ear-pointy': W('<path d="M18 58L14 18l26 18" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
              '<path d="M82 58l4-40-26 18" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
              '<path d="M18 58c0 19 14 30 32 30s32-11 32-30" fill="none" stroke="#2b2b2b" stroke-width="5"/>'),
-    'ear-long': W('<path d="M36 88c-13-19-13-48-1-64 8-11 16-4 14 11-3 17-5 37-5 53Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
-             '<path d="M64 88c13-19 13-48 1-64-8-11-16-4-14 11 3 17 5 37 5 53Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
-             '<path d="M42 60c-3 8-3 18 0 24M58 60c3 8 3 18 0 24" stroke="#f0b9b9" stroke-width="5"/>'),
+    'ear-long': W('<path d="M34 62c-8-17-7-39 1-47 5-5 10 0 10 10 0 12-1 27 3 37Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M66 62c8-17 7-39-1-47-5-5-10 0-10 10 0 12 1 27-3 37Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M30 64c6 14 14 22 20 22s14-8 20-22" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>'),
     trunk: W('<ellipse cx="56" cy="34" rx="25" ry="23" fill="#b8c0c7"/>' +
              '<ellipse cx="34" cy="38" rx="12" ry="17" fill="#9aa4ad"/>' +
              '<path d="M64 52c5 15 3 27-8 33-9 5-17-2-12-10" stroke="#b8c0c7" stroke-width="13"/>' +
@@ -64,9 +66,9 @@ window.LEGO_CARDS_DATA = (function () {
              '<path d="M26 26c1-3 4-5 7-5M54 20c1-3 4-5 7-5" stroke="#fff" stroke-width="3" opacity=".7"/>'),
     leaf:  W('<path d="M24 76C24 44 52 24 84 22c3 28-21 56-50 56Z" fill="#3f9e4a"/>' +
              '<path d="M24 76L72 32M46 54l4 16M60 40l-2 16" stroke="#2c7233" stroke-width="4"/>' + shadow),
-    stem:  W('<path d="M20 70h60" stroke="#a86f34" stroke-width="8" opacity=".35"/>' +
-             '<path d="M50 72V26" stroke="#7a4a1e" stroke-width="9"/>' +
-             '<path d="M50 34c10-10 20-11 26-6-6 10-17 12-26 6Z" fill="#3f9e4a"/>'),
+    stem:  W('<path d="M22 76h56" stroke="#a86f34" stroke-width="7" opacity=".3"/>' +
+             '<path d="M50 76V22" stroke="#7a4a1e" stroke-width="9"/>' +
+             '<path d="M50 34c13-11 27-11 35-3-10 11-25 13-35 3Z" fill="#3f9e4a"/>'),
     peel:  W('<path d="M20 18c13 0 21 11 24 26 3 15 7 28 14 38" fill="#f5cd2f"/>' +
              '<path d="M80 18c-13 0-21 11-24 26-3 15-7 28-14 38" fill="#f5cd2f"/>' +
              '<path d="M50 42c9 9 12 22 10 38" fill="#fff3d6"/>' +
@@ -83,17 +85,19 @@ window.LEGO_CARDS_DATA = (function () {
     handle:W('<path d="M18 44h48l8 46H10Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
              '<path d="M20 44c0-12 10-20 22-20s22 8 22 20" stroke="#2b2b2b" stroke-width="6"/>' +
              '<path d="M18 58h48" stroke="#9aa4ad" stroke-width="5"/>' + shadow),
-    roll:  W('<path d="M10 84h80" stroke="#2b2b2b" stroke-width="5"/>' +
-             '<circle cx="48" cy="52" r="24" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
-             '<path d="M30 32c10-9 27-9 37 1" stroke="#3aa0d8" stroke-width="6" stroke-dasharray="3 8"/>' +
-             '<path d="M58 22l12 9-13 7" stroke="#3aa0d8" stroke-width="6"/>' +
-             '<path d="M22 80h9M42 80h9M62 80h9" stroke="#9aa4ad" stroke-width="4"/>'),
+    roll:  W('<circle cx="46" cy="54" r="25" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M24 40a30 30 0 0 1 44-2" stroke="#3aa0d8" stroke-width="6" stroke-dasharray="3 8"/>' +
+             '<path d="M62 28l11 9-13 7" stroke="#3aa0d8" stroke-width="6"/>' +
+             '<path d="M36 46a14 14 0 0 1 18-4" stroke="#9aa4ad" stroke-width="4"/>'),
     candle:W('<rect x="42" y="36" width="16" height="48" rx="5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
              '<path d="M42 40h16" stroke="#e0342b" stroke-width="5"/>' +
              '<path d="M50 30c7-7 7-15 0-21-7 6-7 14 0 21Z" fill="#f5b31e"/><path d="M50 26c3-4 3-8 0-11-3 3-3 7 0 11Z" fill="#fff"/>'),
-    pair:  W('<path d="M14 34c8 0 12 6 12 16v22c0 6-4 8-8 8h-8c-4 0-6-2-6-8V40c0-4 4-6 10-6Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
-             '<path d="M62 34c8 0 12 6 12 16v22c0 6-4 8-8 8h-8c-4 0-6-2-6-8V40c0-4 4-6 10-6Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
-             '<path d="M16 62h14M64 62h14" stroke="#e08aa8" stroke-width="5"/>'),
+    pair:  W('<path d="M14 32h17c3 0 4 2 4 5v23c0 8-5 12-12 12s-12-4-12-12V37c0-3 1-5 3-5Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M35 40c6-3 10 1 9 7-1 5-5 7-9 6" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M16 72h16" stroke="#e08aa8" stroke-width="5"/>' +
+             '<path d="M56 32h17c3 0 4 2 4 5v23c0 8-5 12-12 12s-12-4-12-12V37c0-3 1-5 3-5Z" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M77 40c6-3 10 1 9 7-1 5-5 7-9 6" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
+             '<path d="M58 72h16" stroke="#e08aa8" stroke-width="5"/>'),
     foot:  W('<circle cx="30" cy="24" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
              '<circle cx="44" cy="19" r="7" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
              '<circle cx="57" cy="20" r="6.5" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>' +
@@ -420,7 +424,15 @@ window.LEGO_CARDS = (function () {
       '</div>' +
       '<div class="cardsBody" id="cardsBody"></div>';
     document.body.appendChild(root);
-    $('cardsExit').onclick = close;
+    // 孩子会乱点：关掉要连点两下才生效
+    let exitArmed = 0;
+    $('cardsExit').onclick = () => {
+      const now = Date.now();
+      if (now - exitArmed < 3000) { close(); return; }
+      exitArmed = now;
+      $('cardsExit').textContent = L('再点一下', 'Tap again');
+      setTimeout(() => { if (root && !root.classList.contains('hidden') && st) renderDots(); }, 3000);
+    };
   }
 
   function open() {
@@ -491,7 +503,7 @@ window.LEGO_CARDS = (function () {
           '</div>').join('') +
       '</div>' +
       '<div class="cardsFoot" id="cardsFoot"></div>' +
-      '<div class="cardsBtns"><button class="cardsReplay gray" id="cardsReplay">' +
+      '<div class="cardsBtns"><button class="cardsReplay gray" id="cardsReplay">🔊 ' +
         L('再听一遍', 'Say it again') + '</button></div>';
 
     document.querySelectorAll('#cardsFeats .featCard').forEach(el => {
