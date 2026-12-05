@@ -9,6 +9,7 @@ window.LEGO_CARDS_DATA = (function () {
   // ---------- 特征图标 ----------
   // 每条特征 = 一张图 + 一句话。同一个图标可以被多个物品共用（"圆圆的"）。
   const ICONS = {
+    oval:  W('<ellipse cx="50" cy="52" rx="25" ry="33" fill="#fff" stroke="#2b2b2b" stroke-width="6"/>'),
     round: W('<circle cx="50" cy="52" r="30" fill="#fff" stroke="#2b2b2b" stroke-width="6"/>' + shadow),
     long:  W('<rect x="10" y="40" width="80" height="24" rx="12" fill="#fff" stroke="#2b2b2b" stroke-width="6"/>' + shadow),
     red:W('<rect x="14" y="14" width="72" height="72" rx="18" fill="#e0342b"/>' +
@@ -75,8 +76,8 @@ window.LEGO_CARDS_DATA = (function () {
     leaf:  W('<path d="M24 76C24 44 52 24 84 22c3 28-21 56-50 56Z" fill="#3f9e4a"/>' +
              '<path d="M24 76L72 32M46 54l4 16M60 40l-2 16" stroke="#2c7233" stroke-width="4"/>' + shadow),
     stem:  W('<path d="M22 76h56" stroke="#a86f34" stroke-width="7" opacity=".3"/>' +
-             '<path d="M50 76V22" stroke="#7a4a1e" stroke-width="9"/>' +
-             '<path d="M50 34c13-11 27-11 35-3-10 11-25 13-35 3Z" fill="#3f9e4a"/>'),
+             '<path d="M50 76V22" stroke="#7a4a1e" stroke-width="10"/>' +
+             '<path d="M50 38c7-6 13-7 17-4" stroke="#8a5a2b" stroke-width="5"/>'),
     peel:  W('<path d="M20 18c13 0 21 11 24 26 3 15 7 28 14 38" fill="#f5cd2f"/>' +
              '<path d="M80 18c-13 0-21 11-24 26-3 15-7 28-14 38" fill="#f5cd2f"/>' +
              '<path d="M50 42c9 9 12 22 10 38" fill="#fff3d6"/>' +
@@ -84,8 +85,19 @@ window.LEGO_CARDS_DATA = (function () {
     shell: W('<path d="M18 66c0-26 14-42 32-42s32 16 32 42Z" fill="#fff3d6"/>' +
              '<path d="M24 62h52M30 50h40M38 38h24" stroke="#e3d4b4" stroke-width="4"/>' +
              '<path d="M18 66h64" stroke="#c8b18a" stroke-width="5"/>' + shadow),
-    sound: W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+    bark:  W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
              '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    meow:  W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    tweet: W('<path d="M20 38v24h14l16 14V24L34 38Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M64 36c7 8 7 20 0 28M74 28c13 13 13 32 0 44" stroke="#f08a1e" stroke-width="6"/>'),
+    jump:  W('<path d="M8 84h84" stroke="#2b2b2b" stroke-width="5"/>' +
+             '<path d="M14 78c4-20 12-20 16 0 4-20 12-20 16 0 4-20 12-20 16 0" stroke="#3aa0d8" stroke-width="6" stroke-dasharray="3 8"/>' +
+             '<circle cx="30" cy="48" r="7.5" fill="#f08a1e"/>'),
+    sail:  W('<path d="M48 14v70" stroke="#8a5a2b" stroke-width="7"/>' +
+             '<path d="M52 18l24 36H52Z" fill="#fff" stroke="#9aa4ad" stroke-width="4"/>' +
+             '<path d="M44 24L26 54h18Z" fill="#f3f7e4" stroke="#9aa4ad" stroke-width="4"/>'),
+    brim:  W('<path d="M14 56c10-6 26-8 42-6 15 2 24 8 26 14-18 8-48 8-68-8Z" fill="#fff" stroke="#2b2b2b" stroke-width="5"/>'),
     fast:  W('<path d="M8 30h36M4 50h46M8 70h36" stroke="#f08a1e" stroke-width="10"/>' +
              '<path d="M62 24l24 26-24 26" stroke="#e0342b" stroke-width="10"/>'),
     rain:  W('<path d="M26 28l-9 22M52 20l-9 22M76 28l-9 22" stroke="#3aa0d8" stroke-width="10"/>' +
@@ -297,6 +309,7 @@ window.LEGO_CARDS_DATA = (function () {
 
   // ---------- 特征词（图和话分开：同一个图标在不同物品上说法不同） ----------
   const FEATS = {
+    oval:   ['椭圆形的', 'oval'],
     round:  ['圆圆的', 'round'],
     long:   ['长长的', 'long'],
     red:    ['红色的', 'red'],
@@ -323,7 +336,12 @@ window.LEGO_CARDS_DATA = (function () {
     stem:   ['有个柄', 'a stalk'],
     peel:   ['要剥皮', 'you peel it'],
     shell:  ['有硬壳', 'a hard shell'],
-    sound:  ['会叫', 'it makes a sound'],
+    bark:   ['汪汪叫', 'it says woof'],
+    meow:   ['喵喵叫', 'it says meow'],
+    tweet:  ['啾啾叫', 'it says tweet'],
+    jump:   ['会跳', 'it hops'],
+    brim:   ['有帽檐', 'it has a brim'],
+    sail:   ['有帆', 'it has a sail'],
     fast:   ['跑得快', 'it goes fast'],
     rain:   ['下雨天用', 'for rainy days'],
     handle: ['有把手', 'a handle'],
@@ -341,36 +359,60 @@ window.LEGO_CARDS_DATA = (function () {
   // ---------- 题库：24 个真实世界的常见东西 ----------
   // 每条特征来自不同维度（形状 / 颜色 / 部位 / 用途），3 条合在一起指向唯一一个物品
   const ITEMS = [
-    // 动物：同一类里任意两个最多共用 1 条特征，不然一道题会有两个对得上
-    { id: 'dog',      cat: 'animal', zh: '小狗',    en: 'Dog',      feats: ['fur', 'legs', 'sound'] },
-    { id: 'cat',      cat: 'animal', zh: '小猫',    en: 'Cat',      feats: ['ear-pointy', 'tail', 'fur'] },
-    { id: 'elephant', cat: 'animal', zh: '大象',    en: 'Elephant', feats: ['trunk', 'legs', 'ear-big'] },
-    { id: 'fish',     cat: 'animal', zh: '小鱼',    en: 'Fish',     feats: ['water', 'fin', 'tail'] },
-    { id: 'bird',     cat: 'animal', zh: '小鸟',    en: 'Bird',     feats: ['wing', 'sound', 'tail'] },
-    { id: 'rabbit',   cat: 'animal', zh: '兔子',    en: 'Rabbit',   feats: ['ear-long', 'legs', 'tail'] },
+    // 规则：同一类里任意两个物品最多共用 1 条特征，而且每个物品至少有两个
+    // 一条都不共用的同类伙伴 —— 出题时只用这两个当干扰项，孩子就不会看到"每张都对一点"
+    { id: 'dog',      cat: 'animal', grp: 'pet', zh: '小狗',    en: 'Dog',      feats: ['fur', 'legs', 'bark'],
+      props: ['fur', 'legs', 'bark', 'tail'] },
+    { id: 'cat',      cat: 'animal', grp: 'pet', zh: '小猫',    en: 'Cat',      feats: ['ear-pointy', 'fur', 'meow'],
+      props: ['fur', 'legs', 'meow', 'tail', 'ear-pointy'] },
+    { id: 'elephant', cat: 'animal', grp: 'wild', zh: '大象',    en: 'Elephant', feats: ['trunk', 'legs', 'ear-big'],
+      props: ['trunk', 'legs', 'ear-big'] },
+    { id: 'fish',     cat: 'animal', grp: 'wild', zh: '小鱼',    en: 'Fish',     feats: ['water', 'fin', 'tail'],
+      props: ['water', 'fin', 'tail'] },
+    { id: 'bird',     cat: 'animal', grp: 'wild', zh: '小鸟',    en: 'Bird',     feats: ['wing', 'tweet', 'tail'],
+      props: ['wing', 'tweet', 'tail', 'legs'] },
+    { id: 'rabbit',   cat: 'animal', grp: 'pet', zh: '兔子',    en: 'Rabbit',   feats: ['ear-long', 'fur', 'jump'],
+      props: ['ear-long', 'fur', 'jump', 'legs', 'tail'] },
 
-    { id: 'apple',      cat: 'food', zh: '苹果',   en: 'Apple',      feats: ['round', 'red', 'stem'] },
-    { id: 'banana',     cat: 'food', zh: '香蕉',   en: 'Banana',     feats: ['long', 'yellow', 'peel'] },
-    { id: 'watermelon', cat: 'food', zh: '西瓜',   en: 'Watermelon', feats: ['green', 'seed', 'round'] },
-    { id: 'carrot',     cat: 'food', zh: '胡萝卜', en: 'Carrot',     feats: ['long', 'orange', 'leaf'] },
-    { id: 'egg',        cat: 'food', zh: '鸡蛋',   en: 'Egg',        feats: ['white', 'shell', 'round'] },
-    { id: 'cake',       cat: 'food', zh: '蛋糕',   en: 'Cake',       feats: ['candle', 'sweet', 'white'] },
+    { id: 'apple',      cat: 'food', grp: 'plant', zh: '苹果',   en: 'Apple',      feats: ['round', 'red', 'stem'],
+      props: ['round', 'red', 'stem', 'sweet'] },
+    { id: 'banana',     cat: 'food', grp: 'plant', zh: '香蕉',   en: 'Banana',     feats: ['long', 'yellow', 'peel'],
+      props: ['long', 'yellow', 'peel', 'sweet'] },
+    { id: 'watermelon', cat: 'food', grp: 'plant', zh: '西瓜',   en: 'Watermelon', feats: ['green', 'seed', 'round'],
+      props: ['green', 'seed', 'round', 'sweet'] },
+    { id: 'carrot',     cat: 'food', grp: 'plant', zh: '胡萝卜', en: 'Carrot',     feats: ['long', 'orange', 'leaf'],
+      props: ['long', 'orange', 'leaf'] },
+    { id: 'egg',        cat: 'food', grp: 'made', zh: '鸡蛋',   en: 'Egg',        feats: ['white', 'shell', 'oval'],
+      props: ['white', 'shell', 'oval', 'round'] },
+    { id: 'cake',       cat: 'food', grp: 'made', zh: '蛋糕',   en: 'Cake',       feats: ['candle', 'sweet', 'white'],
+      props: ['candle', 'sweet', 'white', 'round'] },
 
-    { id: 'car',  cat: 'vehicle', zh: '小汽车', en: 'Car',   feats: ['wheel', 'window', 'fast'] },
-    { id: 'bus',  cat: 'vehicle', zh: '公交车', en: 'Bus',   feats: ['wheel', 'long', 'yellow'] },
-    { id: 'plane',cat: 'vehicle', zh: '飞机',   en: 'Plane', feats: ['wing', 'window', 'white'] },
-    { id: 'train',cat: 'vehicle', zh: '火车',   en: 'Train', feats: ['long', 'window', 'smoke'] },
-    // 自行车的"两个轮子""用脚蹬"用的还是 pair / foot 两个图标，只是说法不同
-    { id: 'bike', cat: 'vehicle', zh: '自行车', en: 'Bike',  feats: ['handle', 'pair', 'foot'],
+    { id: 'car',  cat: 'vehicle', grp: 'land', zh: '小汽车', en: 'Car',   feats: ['wheel', 'window', 'fast'],
+      props: ['wheel', 'window', 'fast', 'red'] },
+    { id: 'bus',  cat: 'vehicle', grp: 'land', zh: '公交车', en: 'Bus',   feats: ['wheel', 'long', 'yellow'],
+      props: ['wheel', 'window', 'long', 'yellow'] },
+    { id: 'plane', grp: 'air', cat: 'vehicle', zh: '飞机',   en: 'Plane', feats: ['wing', 'window', 'white'],
+      props: ['wing', 'window', 'white', 'fast'] },
+    { id: 'train', grp: 'land', cat: 'vehicle', zh: '火车',   en: 'Train', feats: ['long', 'window', 'smoke'],
+      props: ['long', 'window', 'smoke', 'wheel'] },
+    { id: 'bike', cat: 'vehicle', grp: 'bike', zh: '自行车', en: 'Bike',  feats: ['handle', 'pair', 'foot'],
+      props: ['handle', 'pair', 'foot', 'wheel'],
       alt: { pair: ['两个轮子', 'two wheels'], foot: ['用脚蹬', 'you pedal it'] } },
-    { id: 'ship', cat: 'vehicle', zh: '轮船',   en: 'Ship',  feats: ['water', 'long', 'white'] },
+    { id: 'ship', cat: 'vehicle', grp: 'water', zh: '轮船',   en: 'Ship',  feats: ['water', 'white', 'sail'],
+      props: ['water', 'white', 'sail', 'long'] },
 
-    { id: 'umbrella',  cat: 'thing', zh: '雨伞',   en: 'Umbrella',   feats: ['rain', 'handle', 'round'] },
-    { id: 'toothbrush',cat: 'thing', zh: '牙刷',   en: 'Toothbrush', feats: ['long', 'brush', 'handle'] },
-    { id: 'cup',       cat: 'thing', zh: '杯子',   en: 'Cup',        feats: ['drop', 'handle', 'white'] },
-    { id: 'shoe',      cat: 'thing', zh: '鞋子',   en: 'Shoe',       feats: ['pair', 'foot', 'long'] },
-    { id: 'ball',      cat: 'thing', zh: '皮球',   en: 'Ball',       feats: ['round', 'roll', 'bounce'] },
-    { id: 'hat',       cat: 'thing', zh: '帽子',   en: 'Hat',        feats: ['head', 'round', 'sun'] }
+    { id: 'umbrella',  cat: 'thing', grp: 'wear', zh: '雨伞',   en: 'Umbrella',   feats: ['rain', 'stem', 'round'],
+      props: ['rain', 'stem', 'handle', 'round'] },
+    { id: 'toothbrush', grp: 'small', cat: 'thing', zh: '牙刷',   en: 'Toothbrush', feats: ['long', 'brush', 'handle'],
+      props: ['long', 'brush', 'handle'] },
+    { id: 'cup',       cat: 'thing', grp: 'small', zh: '杯子',   en: 'Cup',        feats: ['drop', 'handle', 'white'],
+      props: ['drop', 'handle', 'white', 'round'] },
+    { id: 'shoe',      cat: 'thing', grp: 'shoe', zh: '鞋子',   en: 'Shoe',       feats: ['pair', 'foot', 'long'],
+      props: ['pair', 'foot', 'long', 'red'] },
+    { id: 'ball',      cat: 'thing', grp: 'toy', zh: '皮球',   en: 'Ball',       feats: ['round', 'roll', 'bounce'],
+      props: ['round', 'roll', 'bounce'] },
+    { id: 'hat',       cat: 'thing', grp: 'wear', zh: '帽子',   en: 'Hat',        feats: ['head', 'brim', 'sun'],
+      props: ['head', 'brim', 'sun', 'round'] }
   ];
 
   const CATS = {
@@ -396,11 +438,15 @@ window.LEGO_CARDS = (function () {
   const byId = {};
   D.ITEMS.forEach(it => { byId[it.id] = it; });
   const name = (it) => isEn() ? it.en : it.zh;
+  // 每条线索在全题库里有几个物品具备 —— 越少越能定住答案，排在前面
+  const RARITY = {};
+  D.ITEMS.forEach(it => (it.props || []).forEach(p => { RARITY[p] = (RARITY[p] || 0) + 1; }));
+  const clueOrder = (it) => it.feats.slice().sort((a, b) => (RARITY[a] || 0) - (RARITY[b] || 0));
   const featWord = (k, it) => {
     const w = (it && it.alt && it.alt[k]) || D.FEATS[k] || [k, k];
     return w[isEn() ? 1 : 0];
   };
-  const featLine = (it) => it.feats.map(f => featWord(f, it)).join(isEn() ? ', ' : '，');
+  const featLine = (it) => clueOrder(it).map(f => featWord(f, it)).join(isEn() ? ', ' : '，');
 
   let root = null;
   let st = null;            // { deck, qi, wrong, locked, q, done }
@@ -417,15 +463,17 @@ window.LEGO_CARDS = (function () {
     }
     return r;
   }
-  const shared = (a, b) => a.feats.filter(f => b.feats.indexOf(f) >= 0).length;
 
-  // 干扰项：同一类里挑，优先挑和正确答案相似（共用特征多）的 —— 飞机不会出现在苹果旁边
+  // 干扰项：按"真实属性表"逐个排除 —— 干扰项身上不能有任何一条线索对应的属性。
+  // 优先同类（看起来相关），同类不够时从别的类补，绝不凑一个"也有点像"的进来。
   function pickOptions(target) {
-    const pool = D.ITEMS.filter(x => x.cat === target.cat && x.id !== target.id)
-      .map(x => ({ x, s: shared(x, target) + (x.feats[0] === target.feats[0] ? 2 : 0) + Math.random() * 0.9 }))
-      .sort((a, b) => b.s - a.s)
-      .slice(0, OPTS - 1)
-      .map(o => o.x);
+    const clean = D.ITEMS.filter(x => x.id !== target.id &&
+      !x.props.some(p => target.feats.indexOf(p) >= 0));
+    const same = shuffle(clean.filter(x => x.cat === target.cat))
+      .sort((a, b) => (a.grp === target.grp ? 1 : 0) - (b.grp === target.grp ? 1 : 0));   // 长得像的同组排后面
+    const other = shuffle(clean.filter(x => x.cat !== target.cat));
+    const pool = same.slice(0, OPTS - 1);
+    while (pool.length < OPTS - 1 && other.length) pool.push(other.shift());
     return shuffle([target].concat(pool));
   }
 
@@ -506,7 +554,7 @@ window.LEGO_CARDS = (function () {
     body.innerHTML =
       '<div class="cardsAsk">' + L('这是什么？', 'What is it?') + '</div>' +
       '<div class="cardsFeats" id="cardsFeats">' +
-        t.feats.map(k =>
+        clueOrder(t).map(k =>
           '<div class="featCard" data-f="' + k + '">' +
             '<div class="featArt">' + D.ICONS[k] + '</div>' +
             '<div class="featWord">' + featWord(k, t) + '</div>' +

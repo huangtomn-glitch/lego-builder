@@ -22,6 +22,9 @@ const cats = {};
 for (const it of ITEMS) {
   cats[it.cat] = (cats[it.cat] || 0) + 1;
   if (!D.CATS[it.cat]) fail(it.id + ' 的分类 ' + it.cat + ' 没在 CATS 里');
+  if (!it.grp) fail(it.id + ' 没有外形分组 grp（出题时用来避开长得像的干扰项）');
+  if (!it.props || !it.props.length) fail(it.id + ' 没有真实属性表 props');
+  for (const f of it.feats || []) if (it.props && !it.props.includes(f)) fail(it.id + ' 的线索 ' + f + ' 不在它自己的真实属性表里');
   if (!ART[it.id]) fail(it.id + ' 没有大图');
   if (!it.zh || !it.en) fail(it.id + ' 缺中文名或英文名');
   if (!it.feats || it.feats.length !== 3) fail(it.id + ' 的特征不是 3 条');
@@ -60,6 +63,15 @@ for (const cat of Object.keys(cats)) {
     const sh = g[i].feats.filter(f => g[j].feats.includes(f));
     if (sh.length >= 2) fail(g[i].zh + ' 和 ' + g[j].zh + ' 在同一条题里都说得通（共用 ' + sh.join('、') + '）');
   }
+}
+
+// 出题规则（和 pickOptions 一致）：干扰项的"真实属性表"里不能出现任何一条线索。
+// 这里验证每个物品都能凑出 2 个这样的干扰项，否则那道题一定有第二个"也对"的选项。
+for (const it of ITEMS) {
+  const clean = ITEMS.filter(x => x.id !== it.id && !x.props.some(p => it.feats.includes(p)));
+  if (clean.length < 2) fail(it.zh + ' 只有 ' + clean.length + ' 个"一条线索都碰不到"的干扰项（需要 2 个）');
+  const sameCat = clean.filter(x => x.cat === it.cat).length;
+  if (sameCat < 2) console.log('… ' + it.zh + ' 同类的干净干扰项只有 ' + sameCat + ' 个，出题时会从别的类补一个');
 }
 
 // 未用到的图标（不算错，提醒一下）
