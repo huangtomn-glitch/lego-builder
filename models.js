@@ -527,8 +527,8 @@ window.LEGO_MODELS = (function () {
     b.push({ x: 2, y: 0, z: 7, w: 2, d: 2, h: 6, ci: GRAY, shape: 'stairs', dir: 0 }); // 门前台阶
     // 二层 4x4 两层，正面多出一排用来放窗和撑住轴
     for (const y of [9, 12]) tile(b, 1, 1, 4, 4, y, TAN, 2, 4);
-    b.push(brick(1, 9, 5, 1, 1, TAN), brick(3, 9, 5, 2, 1, TAN), brick(1, 12, 5, 1, 1, TAN), brick(3, 12, 5, 2, 1, TAN));
-    b.push({ x: 2, y: 9, z: 5, w: 1, d: 1, h: 6, ci: TAN, shape: 'window', dir: 0 }); // 二楼的窗
+    b.push(brick(1, 9, 5, 2, 1, TAN), brick(3, 9, 5, 2, 1, TAN), brick(1, 12, 5, 2, 1, TAN), brick(3, 12, 5, 2, 1, TAN));
+    b.push({ x: 0, y: 9, z: 3, w: 1, d: 1, h: 6, ci: TAN, shape: 'window', dir: 3 }); // 二楼的窗（开在侧面，正面那排要留给叶片的轴）
     // 屋顶：外圈斜面 + 屋顶尖
     for (let x = 1; x <= 4; x++) for (let z = 1; z <= 4; z++) {
       if (x > 1 && x < 4 && z > 1 && z < 4) continue;
@@ -665,19 +665,28 @@ window.LEGO_MODELS = (function () {
     for (const y of [0, 3, 6]) b.push(brick(0, y, 0, 2, 6, TAN), brick(2, y, 0, 2, 6, TAN), brick(4, y, 0, 2, 6, TAN)); // 底座
     const solid = (y) => { b.push(brick(1, y, 1, 2, 4, TAN), brick(3, y, 1, 2, 4, TAN)); };
     const win = (x, y, z, dir) => ({ x, y, z, w: 1, d: 1, h: 6, ci: WHITE, shape: 'window', dir });
-    const winLayer = (y) => {                                // 四面各两扇窗，中间填实
-      for (const x of [2, 3]) b.push(win(x, y, 4, 0), win(x, y, 1, 2));
-      for (const z of [2, 3]) b.push(win(4, y, z, 1), win(1, y, z, 3));
+    // 带窗的一层（两层砖高）：每面中间一格是窗户，旁边一格、四个角和中间都是实心砖（窗户顶上没有凸点，不能承重）
+    const winLayer = (y) => {
+      b.push(win(2, y, 4, 0), win(2, y, 1, 2), win(4, y, 2, 1), win(1, y, 2, 3));
+      for (const [cx, cz] of [[1, 1], [4, 1], [1, 4], [4, 4], [3, 1], [3, 4], [1, 3], [4, 3]]) b.push(brick(cx, y, cz, 1, 1, TAN), brick(cx, y + 3, cz, 1, 1, TAN));
       b.push(brick(2, y, 2, 2, 2, TAN), brick(2, y + 3, 2, 2, 2, TAN));
     };
-    solid(9); winLayer(12); solid(18); winLayer(21); solid(27); solid(30);
-    b.push(plate(1, 33, 1, 4, 4, WHITE), brick(1, 34, 1, 4, 4, WHITE));   // 钟面那一层
-    for (const x of [2, 3]) b.push(roundPlate(x, 37, 1, BLACK), roundPlate(x, 37, 4, BLACK));
-    for (const z of [2, 3]) b.push(roundPlate(1, 37, z, BLACK), roundPlate(4, 37, z, BLACK));
-    for (const [cx, cz] of [[1, 1], [4, 1], [1, 4], [4, 4], [2, 2], [3, 2], [2, 3], [3, 3]]) b.push(roundPlate(cx, 37, cz, WHITE)); // 其余格子用白色圆板垫平
-    for (let x = 1; x <= 4; x++) for (let z = 1; z <= 4; z++) b.push({ x, y: 38, z, w: 1, d: 1, h: 3, ci: DGREEN, shape: 'cone' }); // 尖顶
-    for (const y of [41, 44]) for (const x of [2, 3]) for (const z of [2, 3]) b.push(round(x, y, z, DGREEN));
-    for (const x of [2, 3]) for (const z of [2, 3]) b.push({ x, y: 47, z, w: 1, d: 1, h: 3, ci: DGREEN, shape: 'cone' });
+    // 窗户上面那一层：每块 1x2 的砖一半压在旁边的实心砖上、一半盖在窗户顶上（真实乐高的砌法）
+    const bridge = (y) => {
+      b.push(brick(2, y, 4, 2, 1, TAN), brick(2, y, 1, 2, 1, TAN), brick(4, y, 2, 1, 2, TAN), brick(1, y, 2, 1, 2, TAN));
+      for (const [cx, cz] of [[1, 1], [4, 1], [1, 4], [4, 4]]) b.push(brick(cx, y, cz, 1, 1, TAN));
+      b.push(brick(2, y, 2, 2, 2, TAN));
+    };
+    solid(9); winLayer(12); bridge(18); solid(21); winLayer(24); bridge(30); solid(33);
+    b.push(plate(1, 36, 1, 4, 4, WHITE), brick(1, 37, 1, 4, 4, WHITE));   // 钟面那一层
+    for (const x of [2, 3]) b.push(roundPlate(x, 40, 1, BLACK), roundPlate(x, 40, 4, BLACK));
+    for (const z of [2, 3]) b.push(roundPlate(1, 40, z, BLACK), roundPlate(4, 40, z, BLACK));
+    for (const [cx, cz] of [[1, 1], [4, 1], [1, 4], [4, 4], [2, 2], [3, 2], [2, 3], [3, 3]]) b.push(roundPlate(cx, 40, cz, WHITE)); // 其余格子用白色圆板垫平
+    // 尖顶：外圈 12 个圆锥立在圆板上；中间 2x2 是一块实心砖，上面的塔尖从这块砖往上砌（不靠圆锥尖顶着）
+    for (let x = 1; x <= 4; x++) for (let z = 1; z <= 4; z++) if (x === 1 || x === 4 || z === 1 || z === 4) b.push({ x, y: 41, z, w: 1, d: 1, h: 3, ci: DGREEN, shape: 'cone' });
+    b.push(brick(2, 41, 2, 2, 2, DGREEN));
+    for (const y of [44, 47]) for (const x of [2, 3]) for (const z of [2, 3]) b.push(round(x, y, z, DGREEN));
+    for (const x of [2, 3]) for (const z of [2, 3]) b.push({ x, y: 50, z, w: 1, d: 1, h: 3, ci: DGREEN, shape: 'cone' });   // 塔尖：圆锥插在圆砖的凸点上，上面不再放东西
     return b;
   }
 

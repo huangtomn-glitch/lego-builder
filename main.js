@@ -1111,12 +1111,16 @@
     toast(T('示例「') + modelName(m) + T('」已加载（') + m.bricks.length + T(' 块），再点一下换一个'));
   }
   // 这块零件底下有没有东西撑着（地面或别的零件）
+  // 顶上没有凸点的零件：上面不能再插东西（和检查工具 tools/check-models.js 里的 NO_TOP 保持一致）
+  const NO_TOP = new Set(['tile', 'grille', 'rooftile', 'roundtile', 'handle', 'fence', 'bush', 'trafficcone', 'tree', 'flower', 'minifig', 'wheel', 'ladder', 'flag', 'window', 'door']);
   // 按真实乐高：一块积木至少要有一半的凸点压在地面或下面的零件上，否则算悬空（1x1 的要压着它唯一的凸点）
   function isSupported(b) {
     let under = 0;
     const total = b.w * b.d;
     for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++) {
-      if (b.y === 0 || state.cells.has(key(b.x + x, b.y - 1, b.z + z))) under++;
+      if (b.y === 0) { under++; continue; }
+      const j = state.cells.get(key(b.x + x, b.y - 1, b.z + z));   // 下面那块顶上必须有凸点（光面板、栅栏、植物、门窗等上面不能插东西）
+      if (j !== undefined && !NO_TOP.has(pieceId(state.bricks[j]))) under++;
     }
     return under * 2 >= total;
   }

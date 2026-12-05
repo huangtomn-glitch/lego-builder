@@ -7,6 +7,9 @@ global.window = {};
 require(path.join(__dirname, '..', 'models.js'));
 const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1], [3, 3], [1, 8], [2, 10], [4, 10], [6, 6], [6, 8], [8, 8]];
 const key = (x, y, z) => x + ',' + y + ',' + z;
+// 顶上没有凸点的零件（真实乐高里上面不能再插东西）：光面板类、栅栏、植物、交通锥、小人、车轮、梯子、旗子、门窗
+const NO_TOP = new Set(['tile', 'grille', 'rooftile', 'roundtile', 'handle', 'fence', 'bush', 'trafficcone', 'tree', 'flower', 'minifig', 'wheel', 'ladder', 'flag', 'window', 'door']);
+const pieceId = (b) => b.shape ? (b.shape === 'round' && b.h === 1 ? 'roundplate' : b.shape) : (b.h === 1 ? 'plate' : 'brick');
 let failed = false;
 for (const m of window.LEGO_MODELS) {
   const below = new Map();     // 每个格子 -> 占据它的零件序号
@@ -25,7 +28,7 @@ for (const m of window.LEGO_MODELS) {
     const total = b.w * b.d;
     for (let x = 0; x < b.w; x++) for (let z = 0; z < b.d; z++) {
       if (b.y === 0) under++;
-      else { const j = below.get(key(b.x + x, b.y - 1, b.z + z)); if (j !== undefined && j !== i) under++; }
+      else { const j = below.get(key(b.x + x, b.y - 1, b.z + z)); if (j !== undefined && j !== i && !NO_TOP.has(pieceId(m.bricks[j]))) under++; }   // 下面那块顶上必须有凸点
     }
     const ok = under * 2 >= total;
     if (!ok) floating.push([b.x, b.y, b.z, b.w, b.d, b.shape || (b.h === 1 ? 'plate' : 'brick')]);
@@ -61,7 +64,7 @@ for (const m of window.LEGO_MODELS) {
   const floatingCounted = floating.length;                    // 没有例外：每块积木都要有一半以上的凸点压在别的零件上
   const bad = dup || badSize.length || floatingCounted || unconnected || !groupsOk;
   if (bad) failed = true;
-  console.log((bad ? '✗' : '✓') + ' ' + m.id.padEnd(10) + ' pieces ' + String(m.bricks.length).padStart(3) + '  overlap ' + dup + '  badSize ' + badSize.length + '  floating ' + floating.length +  + '  unconnected ' + unconnected + '  groups ' + groupCount + (m.groups === undefined ? '' : '/' + m.groups));
+  console.log((bad ? '✗' : '✓') + ' ' + m.id.padEnd(10) + ' pieces ' + String(m.bricks.length).padStart(3) + '  overlap ' + dup + '  badSize ' + badSize.length + '  floating ' + floating.length + '  unconnected ' + unconnected + '  groups ' + groupCount + (m.groups === undefined ? '' : '/' + m.groups));
   if (badSize.length) console.log('    badSize:', JSON.stringify(badSize));
   if (floating.length) console.log('    floating:', JSON.stringify(floating));
   if (!groupsOk) {
