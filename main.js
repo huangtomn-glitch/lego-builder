@@ -151,7 +151,7 @@
   const cam = { theta: Math.PI / 4, phi: Math.PI / 3.6, r: FREE_R, target: new THREE.Vector3(0, 6, 0) };
   function updateCamera() {
     cam.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, cam.phi));
-    cam.r = Math.max(5, Math.min(100, cam.r));
+    cam.r = Math.max(1.5, Math.min(100, cam.r));   // 最近能拉到贴着零件看
     // 注视点最多到底板中部为止：平移/缩放时底板中心不会被带出画面，变成一片空白
     // （想看底板边缘时通常已经放大了，这个范围足够；找不到画面时点「回到积木」）
     const TRAVEL = HALF - 6;
@@ -172,10 +172,10 @@
     const w = Math.max(...xs.map(v => v[1])) - Math.min(...xs.map(v => v[0]));
     const d = Math.max(...zs.map(v => v[1])) - Math.min(...zs.map(v => v[0]));
     cam.theta = Math.PI / 4;
-    if (maxY > 12) {                                          // 高塔类：镜头压低一些，显得高，整座塔都在画面里
-      cam.phi = Math.PI / 2.55;
-      cam.target.set(0, maxY * 0.72, 0);
-      cam.r = Math.max(w, d) * 1.1 + maxY * 1.5 + 4;
+    if (maxY > 12) {                                          // 高塔类：角度只比平常稍微低一点（侧视看不清零件），整座塔都在画面里
+      cam.phi = Math.PI / 3.25;
+      cam.target.set(0, maxY * 0.8, 0);
+      cam.r = Math.max(w, d) * 1.1 + maxY * 1.3 + 6;
     } else {
       cam.phi = Math.PI / 3.6;
       // 顶部有步骤面板挡着，所以把视点抬高、让模型落在画面下半部分
@@ -1426,7 +1426,7 @@
   dom.addEventListener('wheel', (e) => {
     e.preventDefault();
     const anchor = screenToGround(e.clientX, e.clientY);
-    cam.r *= e.deltaY > 0 ? 1.1 : 0.9;
+    cam.r *= e.deltaY > 0 ? 1.08 : 1 / 1.08;
     updateCamera();
     if (anchor) movePointToScreen(anchor, e.clientX, e.clientY);
   }, { passive: false });
