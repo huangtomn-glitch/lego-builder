@@ -5,7 +5,7 @@
 const path = require('path');
 global.window = {};
 require(path.join(__dirname, '..', 'models.js'));
-const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1]];
+const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1], [3, 3], [1, 8], [2, 10], [4, 10], [6, 6], [6, 8], [8, 8]];
 const key = (x, y, z) => x + ',' + y + ',' + z;
 let failed = false;
 for (const m of window.LEGO_MODELS) {
