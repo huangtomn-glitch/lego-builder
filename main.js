@@ -366,12 +366,13 @@
       hub.translate(0, 0.17, 0);
       parts.push(t, hub);
     } else if (shape === 'lattice') {
-      const rail = (y) => { const r = new THREE.BoxGeometry(L - GAP, 0.22, 0.3); r.translate(0, y, 0); parts.push(r); };
-      rail(0.11); rail(H - 0.11);                            // 上下两根横杆
-      for (const sgn of [-1, 1]) { const p = new THREE.BoxGeometry(0.2, H - GAP, 0.3); p.translate(sgn * (L / 2 - 0.1), H / 2, 0); parts.push(p); } // 两端立柱
-      const dl = Math.hypot(1, H - 0.5), ang = Math.atan2(H - 0.5, 1);
+      // 下面是一根实心的底梁（看着是"坐在"下层零件上），上面一根细横杆，中间每格一个 X
+      const base = new THREE.BoxGeometry(L - GAP, 0.42, 0.44); base.translate(0, 0.21, 0); parts.push(base);
+      const top = new THREE.BoxGeometry(L - GAP, 0.2, 0.36); top.translate(0, H - 0.1, 0); parts.push(top);
+      for (const sgn of [-1, 1]) { const p = new THREE.BoxGeometry(0.24, H - GAP, 0.36); p.translate(sgn * (L / 2 - 0.12), H / 2, 0); parts.push(p); } // 两端立柱
+      const inner = H - 0.62, dl = Math.hypot(1, inner), ang = Math.atan2(inner, 1);
       for (let i = 0; i < L; i++) for (const sgn of [-1, 1]) {   // 每一格一个 X
-        const dg = new THREE.BoxGeometry(dl, 0.1, 0.14); dg.rotateZ(sgn * ang); dg.translate(-L / 2 + i + 0.5, H / 2, 0); parts.push(dg);
+        const dg = new THREE.BoxGeometry(dl, 0.15, 0.2); dg.rotateZ(sgn * ang); dg.translate(-L / 2 + i + 0.5, 0.42 + inner / 2, 0); parts.push(dg);
       }
     } else if (shape === 'slope') {
       const sh = new THREE.Shape();

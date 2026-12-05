@@ -55,13 +55,14 @@ for (const m of window.LEGO_MODELS) {
   const wantGroups = m.groups === undefined ? 1 : m.groups;
   const groupsOk = groupCount === wantGroups;
   // 悬空：默认每块都要"脚下有东西"。机翼、摩天轮轮圈这类真实的悬臂结构可以在 list 里声明
-  // allowCantilever: true —— 只跳过这一项（仍然要求贴着主体，由 groups/unconnected 把关）
-  const floatingCounted = m.allowCantilever ? 0 : floating.length;
+  // 默认任何模型都不允许悬空。唯一的例外必须显式写 hangs: true（目前只有摩天轮：轮圈/座舱挂在轮轴上），而且会打印出来提醒
+  const floatingCounted = m.hangs ? 0 : floating.length;
   const bad = dup || badSize.length || floatingCounted || unconnected || !groupsOk;
   if (bad) failed = true;
   console.log((bad ? '✗' : '✓') + ' ' + m.id.padEnd(10) + ' pieces ' + String(m.bricks.length).padStart(3) + '  overlap ' + dup + '  badSize ' + badSize.length + '  floating ' + floating.length + (m.allowCantilever ? '(忽略)' : '') + '  unconnected ' + unconnected + '  groups ' + groupCount + (m.groups === undefined ? '' : '/' + m.groups));
   if (badSize.length) console.log('    badSize:', JSON.stringify(badSize));
-  if (floating.length && !m.allowCantilever) console.log('    floating:', JSON.stringify(floating));
+  if (floating.length && !m.hangs) console.log('    floating:', JSON.stringify(floating));
+  if (floating.length && m.hangs) console.log('    （hangs: true —— ' + floating.length + ' 块挂在轮轴上，不落地）');
   if (!groupsOk) {
     console.log('    groups: 实际 ' + groupCount + ' 组，期望 ' + wantGroups + ' 组；各组大小 ' + comps.map(c => c.length).join(', '));
     for (const comp of comps.slice(1)) {
