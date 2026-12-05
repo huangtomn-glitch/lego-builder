@@ -130,10 +130,11 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
+- `cards-preview.html` — 素材预览：58 个特征图标 + 36 个物品图摊在一页
 - `cards.js` — 猜一猜（3 岁卡牌）：58 个特征图标 + 36 个物品图 + 出题与界面，全部内联 SVG
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
 检查模型有没有悬空/重叠：`node tools/check-models.js`。
 检查猜一猜题库（每个物品 3 条特征、图标和说法齐全、没有重复组合）：`node tools/check-cards.js`。
-把所有图标摊开看：浏览器打开 `tools/cards-preview.html`。
+把所有图标摊开看：浏览器打开项目根目录的 `cards-preview.html`。
