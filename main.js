@@ -127,7 +127,7 @@
 
   // ---------- 场景 ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));   // 手机上 2x 太吃填充率，1.75 肉眼几乎看不出差别
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -517,15 +517,67 @@
 
   function syncBrickMeshes() {
     brickGroup.clear();
-    state.bricks.forEach((b, i) => {
+    // 把"单色积木"按颜色合并成一个 Mesh：每帧的绘制调用从"积木块数"降到"颜色数"，
+    // 大模型（100+ 块）在手机上不会再因为 100 多次 draw call 掉帧。
+    // 多色零件（窗户/门/树/花/小人/车轮）各自保留一个 Mesh，数量本来就少。
+    // 拾取不再依赖 Mesh 的身份：见 brickIndexFromPoint（从命中点和法线反算格子）。
+    const byColor = new Map();
+    const solo = [];
+    state.bricks.forEach((b) => {
       const m = meshOf(b, brickMaterial(b.color), true);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.userData.index = i;
-      brickGroup.add(m);
+      m.castShadow = true; m.receiveShadow = true;
+      if (m.material === paintedMaterial) solo.push(m);
+      else {
+        if (!byColor.has(b.color)) byColor.set(b.color, []);
+        byColor.get(b.color).push(m);
+      }
     });
+    for (const [color, list] of byColor) {
+      if (list.length === 1) { brickGroup.add(list[0]); continue; }
+      const merged = mergeMeshes(list);
+      merged.material = brickMaterial(color);
+      merged.castShadow = true; merged.receiveShadow = true;
+      brickGroup.add(merged);
+    }
+    for (const m of solo) brickGroup.add(m);
     brickGroup.updateMatrixWorld(true);
     $('count').textContent = state.bricks.length;
+  }
+
+  // 把若干 Mesh（各自带 position 偏移）的几何合并成一个：位置/法线/索引直接拼接
+  function mergeMeshes(meshes) {
+    const pos = [], nor = [], idx = [];
+    let base = 0;
+    for (const m of meshes) {
+      const g = m.geometry.clone();
+      g.translate(m.position.x, m.position.y, m.position.z);
+      const pa = g.attributes.position.array, na = g.attributes.normal.array;
+      for (let i = 0; i < pa.length; i++) pos.push(pa[i]);
+      for (let i = 0; i < na.length; i++) nor.push(na[i]);
+      const ia = g.index.array;
+      for (let i = 0; i < ia.length; i++) idx.push(ia[i] + base);
+      base += g.attributes.position.count;
+      g.dispose();
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    out.setIndex(idx);
+    out.computeBoundingSphere();
+    return new THREE.Mesh(out);
+  }
+
+  // 从射线命中点 + 表面法线反算落在哪块积木上（合并绘制后不能再用 Mesh 的 userData.index）。
+  // 做法：沿法线往里挪一点点，落到的那个格子就是这块积木最外层的格子。
+  function brickIndexFromPoint(p, n) {
+    // 水平挪 0.02 就够；垂直要多挪一点：射线常常打在凸点上（凸点比顶面高 0.18），
+    // 余量必须大于凸点高度、又小于一个板厚(0.4)，否则会算到上一层格子
+    const ex = 0.02, ey = 0.26;
+    const cx = Math.floor(p.x - (n ? n.x : 0) * ex);
+    const cz = Math.floor(p.z - (n ? n.z : 0) * ex);
+    const cy = Math.floor((p.y - (n ? n.y : 0) * ey) / PLATE_H);
+    const i = state.cells.get(key(cx, cy, cz));
+    return i === undefined ? -1 : i;
   }
 
   // ---------- 小球 / 小车：简单的滚动物理 ----------
@@ -685,8 +737,11 @@
     if (hit.object === groundPlane) {
       y = 0;
     } else {
-      const b = state.bricks[hit.object.userData.index];
-      if (n.y > 0.3) {
+      const bi = brickIndexFromPoint(hit.point, n);   // 合并绘制后从格子反算积木，不再看 Mesh 的身份
+      const b = bi >= 0 ? state.bricks[bi] : null;
+      if (!b) {
+        y = 0;                                      // 找不到对应格子（理论上不会发生）：按地面处理
+      } else if (n.y > 0.3) {
         y = b.y + b.h;                       // 放在它顶上
       } else {
         p.addScaledVector(n, 0.5);           // 贴在它侧面
@@ -829,7 +884,8 @@
     }
     const hits = raycaster.intersectObjects(brickGroup.children, false);
     if (!hits.length) return;
-    const i = hits[0].object.userData.index;
+    const i = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
+    if (i < 0) return;
     state.undo.push({ type: 'remove', brick: state.bricks[i], index: i });
     state.bricks.splice(i, 1);
     rebuildCells();
@@ -1262,8 +1318,10 @@
     if (moved > 8 || panning || carrying || mode !== 'free' || delMode) return;
     setRay(lastMouse.x, lastMouse.y);
     const hits = raycaster.intersectObjects(brickGroup.children, false);
-    if (!hits.length) return;                     // 按在空地上：什么都不做，之后的抬手仍按"点击放零件"处理
-    const idx = hits[0].object.userData.index, b = state.bricks[idx];
+    if (!hits.length) return;
+    const idx = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
+    if (idx < 0) return;
+    const b = state.bricks[idx];
     carrying = { brick: b, from: { x: b.x, y: b.y, z: b.z } };
     state.bricks.splice(idx, 1);                  // 先从底板上拿起来：原位置空出来，也能用它自己的尺寸算新位置
     rebuildCells(); syncBrickMeshes();
