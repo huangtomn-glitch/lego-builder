@@ -4,21 +4,20 @@
 
 在线玩：https://huangtomn-glitch.github.io/lego-builder/ （GitHub Pages，首次需在仓库 Settings → Pages 里把 Source 设为 GitHub Actions）
 
-四种玩法：**自由搭建**沙盒（含会滚动的小球/小车）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**宝宝模式**（3-5 岁填色）、**猜一猜**（3-5 岁看特征猜东西）。
+三种玩法：**自由搭建**沙盒（含会滚动的小球/小车）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**宝宝模式**（3-5 岁填色）。
 
 
 ## English
 
 **LEGO Builder Workshop** — a zero-dependency 3D brick game that runs in the browser (double-click `index.html`, or play online at https://huangtomn-glitch.github.io/lego-builder/).
 
-Three modes (中文 / EN toggle at the bottom-right):
+Three modes (中文 / EN toggle at the bottom-right, or inside the mobile drawer):
 
 | Mode | What it is |
 |---|---|
-| **Free Build** | Sandbox with 28 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
-| **Build a Model** | Step-by-step instructions for 20 models (rubber duck, shiba dog, T-rex, tree, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, ferris wheel, robot, windmill). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
+| **Free Build** | Sandbox with 31 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
+| **Build a Model** | Step-by-step instructions for 24 models (rubber duck, shiba dog, T-rex, tree & garden, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, pyramid, robot, windmill, Eiffel Tower, Oriental Pearl Tower, Sydney Opera House, Big Ben). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
-| **Guess It** (ages 3-5) | See three picture clues ("round", "red", "it has a stalk") and pick which of three pictures they describe. 36 objects (9 animals, 9 foods, 9 vehicles, 9 everyday things), 5 questions a round, spoken clues, no way to lose. |
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
 
@@ -31,7 +30,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 | 零件 | 说明 |
 |---|---|
-| 砖 / 板 | 标准砖、薄板，16 种尺寸（1x1 … 4x8） |
+| 砖 / 板 | 标准砖、薄板，20 种基础尺寸（1x1 … 8x8） |
 | 斜面 | 一边高一边低的楔形砖，4 个朝向，做屋顶、车头、鸟嘴 |
 | 滑梯 | 长条带护栏的斜坡，小球/小车会顺着往下滑 |
 | 轨道 | 两条钢轨 + 枕木 |
@@ -56,7 +55,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 | 小树 / 小花 / 小人 | 成品装饰零件；颜色是固定的，不跟随所选颜色 |
 | 球 / 小车 | **会动**：有重力，会沿斜面/滑梯滚动，撞墙反弹，掉出底板消失 |
 
-砖 / 板 / 光面板有 19 种尺寸（1x1 … 8x8，1x2 和 2x1 是同一种，横竖用"旋转"切换）；有方向的零件（斜面、圆弧斜面、滑梯等）另外可以选横竖两种摆法。
+砖 / 板 / 光面板有 20 种基础尺寸（1x1 … 8x8，1x2 和 2x1 是同一种，横竖用"旋转"切换）；有方向的零件（斜面、圆弧斜面、滑梯等）另外可以选横竖两种摆法。
 
 24 种颜色。
 
@@ -95,18 +94,6 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 电脑上也可以用同样的方式移动：在积木上按住左键约半秒再拖动。
 
-## 猜一猜（3-5 岁）
-
-点左上角「猜一猜」：上面 3 张图是**特征**（圆圆的 / 红色的 / 有个柄），下面 3 张图选**这是哪个东西**。一轮 5 题。
-
-- 进题会**念一遍** 3 条特征，点任意一张特征卡可以重听
-- 答对：bingo 音效 + 念出名字，卡片边框变绿
-- 答错：噗一声，卡片抖一下，可以再选一次；**第二次错就直接把正确答案高亮并念出来**，然后进下一题
-- 全程没有输赢、没有倒计时：5 题答完撒彩带，可以再来一轮
-- 左上角的小猫头鹰会跟着你：答对它跳起来、答错它歪头；戳一下它会喊加油
-- 顶部 5 颗星答对一颗亮一颗；一轮玩完送一张贴纸，贴纸累计存在浏览器里（第 N 张）
-- 干扰项按**真实属性表**筛：它身上不能有任何一条线索对应的属性（狗那题不会放小猫，因为小猫也毛茸茸）；同类里挑不出两个就从这个类外面补一个
-
 ## 宝宝模式（3-5 岁）
 
 点「宝宝模式」选一张画（爱心、小星星、小黄鸭、小汽车、蝴蝶、小花、小鱼、小房子、笑脸、小树、西瓜、彩虹），
@@ -117,7 +104,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 ## 搭建模型（分步）
 
-1. 点左上角"搭建模型"，选模型（20 个）：小黄鸭、柴犬、霸王龙、大树花园、小轿车、小火箭、帆船、飞机、蒸汽小火车、小别墅、城堡、灯塔、滑梯乐园、旋转木马、火车站、埃菲尔铁塔、东方明珠、悉尼歌剧院、大本钟、直升机、消防车、金字塔、机器人、风车
+1. 点左上角"搭建模型"，选模型（24 个）：小黄鸭、柴犬、霸王龙、大树花园、小轿车、小火箭、帆船、飞机、蒸汽小火车、小别墅、城堡、灯塔、滑梯乐园、旋转木马、火车站、埃菲尔铁塔、东方明珠、悉尼歌剧院、大本钟、直升机、消防车、金字塔、机器人、风车
 2. 每一步顶部面板列出**本步需要的零件**，场景里闪烁的半透明块是**要放的位置**
 3. 点零件把它选中，再点高亮位置放下（斜面等有朝向的零件会自动转好）
 4. 选错零件算一次失误：0 次 ★★★，≤3 次 ★★，否则 ★；有计时，最佳成绩保存在浏览器里
@@ -130,11 +117,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
-- `cards-preview.html` — 素材预览：58 个特征图标 + 36 个物品图摊在一页
-- `cards.js` — 猜一猜（3 岁卡牌）：58 个特征图标 + 36 个物品图 + 出题与界面，全部内联 SVG
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
 检查模型有没有悬空/重叠：`node tools/check-models.js`。
-检查猜一猜题库（每个物品 3 条特征、图标和说法齐全、没有重复组合）：`node tools/check-cards.js`。
-把所有图标摊开看：浏览器打开项目根目录的 `cards-preview.html`。

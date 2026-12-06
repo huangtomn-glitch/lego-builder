@@ -16,153 +16,34 @@
     pointer-events: auto; border: 2px solid #f5cd2f; }
   .panel h1 { font-size: 17px; color: #c4281b; margin-bottom: 8px; letter-spacing: 1px; }
   .panel h2 { font-size: 12px; color: #555; margin: 6px 0 4px; font-weight: 600; }
-  #left { width: 262px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; }
-  .tabs { display: flex; gap: 5px; margin-bottom: 2px; }
-  .tab { flex: 1; text-align: center; padding: 7px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 12px; color: #555; white-space: nowrap; }
+  #left { width: 274px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; padding: 10px 12px; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 2px; }
+  .tab { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 12px; color: #555; white-space: nowrap; }
   .tab.active { background: #c4281b; color: #fff; }
   .colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
-  .swatch { width: 26px; height: 26px; border-radius: 7px; cursor: pointer; border: 3px solid rgba(0,0,0,.12); transition: transform .08s; }
-  .swatch:hover { transform: scale(1.12); }
-  .swatch.active { border-color: #1b1b1b; box-shadow: 0 0 0 2px #fff inset; transform: scale(1.12); }
+  .swatch { width: 100%; aspect-ratio: 1; border-radius: 7px; cursor: pointer; border: 3px solid rgba(0,0,0,.12); transition: transform .08s; }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active { border-color: #1b1b1b; box-shadow: 0 0 0 2px #fff inset; transform: scale(1.1); }
   .sizes { display: flex; flex-wrap: wrap; gap: 4px; }
-  .size { padding: 4px 8px; border-radius: 7px; background: #eee; cursor: pointer; font-size: 12px; font-weight: 600; color: #333; border: 2px solid transparent; }
+  .size { padding: 3px 7px; border-radius: 7px; background: #eee; cursor: pointer; font-size: 11.5px; font-weight: 600; color: #333; border: 2px solid transparent; }
   .size:hover { background: #ddd; }
   .size.active { background: #0d69ab; color: #fff; }
-  .group-head { flex-basis: 100%; width: 100%; margin: 7px 0 1px; font-size: 11px; font-weight: 700; color: #6b7780; letter-spacing: .05em; }
+  .group-head { flex-basis: 100%; width: 100%; margin: 5px 0 1px; font-size: 11px; font-weight: 700; color: #6b7780; letter-spacing: .05em; }
   .grid .group-head { grid-column: 1 / -1; margin: 10px 0 2px; font-size: 12px; color: #41505b; border-bottom: 1px solid #e3e3e3; padding-bottom: 3px; }
-  .sizes.disabled .size:not(.active) { opacity: .4; cursor: default; }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  button { padding: 6px 10px; border-radius: 8px; border: 0; background: #237841; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
+  .sizes.disabled .size:not(.active), .sizes .size.disabled-item { opacity: .4; cursor: default; }
+  #tab-lang { display: none; }
+  .btns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  button { padding: 6px 9px; border-radius: 8px; border: 0; background: #237841; color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
   button:hover { filter: brightness(1.15); }
   button.red { background: #c4281b; }
   button.gray { background: #5b6770; }
+  button.blue { background: #0d69ab; }
   #right { margin-left: auto; width: 240px; font-size: 12px; color: #333; line-height: 1.55; }
   #right b { color: #0d69ab; }
-  #status { margin-top: 8px; font-weight: 700; color: #237841; min-height: 16px; font-size: 12px; }
+  #status { margin-top: 6px; font-weight: 700; color: #237841; min-height: 32px; line-height: 16px; font-size: 12px; }
   #status.bad { color: #c4281b; }
   body.guided #btn-demo, body.guided #helpFree { display: none; }
   body.baby #left, body.baby #right { display: none; }
-  /* 猜一猜（3 岁卡牌） */
-  #cardsRoot { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column;
-    background: radial-gradient(circle at 50% 0%, #fffaf0 0%, #ffeacb 55%, #ffd9a8 100%);
-    padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; }
-  body.cards #ui, body.cards #toolbar, body.cards #btn-lang, body.cards #stepPanel,
-  body.cards #babyPanel, body.cards #babyPicker, body.cards #babyDone { display: none !important; }
-  .cardsTop { display: flex; align-items: center; gap: 10px; }
-  .cardsDots { display: flex; gap: 8px; flex: 1; justify-content: center; }
-  .cardsDot { width: 13px; height: 13px; border-radius: 50%; background: #e6d3b8; transition: background .2s, transform .2s; }
-  .cardsDot.past { background: #4caf50; }
-  .cardsDot.now { background: #f4931e; transform: scale(1.4); }
-  .cardsExit { background: #5b6770; }
-  .cardsBody { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.6vh, 18px); }
-  .cardsAsk { font-size: clamp(20px, 3.2vw, 30px); font-weight: 800; color: #c4281b; }
-  .cardsFeats { display: flex; gap: clamp(8px, 1.6vw, 20px); width: 100%; max-width: 900px; justify-content: center; }
-  .featCard { flex: 1 1 0; max-width: 290px; background: #e8f4fd; border: 3px solid #bfe3f7; border-radius: 16px; padding: 10px 6px;
-    box-shadow: 0 4px 0 #cfe3f0; text-align: center; cursor: pointer; transition: transform .1s; }
-  .featCard:active { transform: translateY(3px); box-shadow: 0 1px 0 #e0c9a6; }
-  .featArt svg { width: clamp(48px, 11vw, 100px); height: auto; }
-  .featWord { font-size: clamp(12px, 1.6vw, 19px); font-weight: 700; color: #444; margin-top: 2px; line-height: 1.2; }
-  .cardsOpts { display: flex; gap: clamp(8px, 1.6vw, 22px); width: 100%; max-width: 900px; justify-content: center; }
-  .optCard { flex: 1 1 0; max-width: 290px; background: #fff; border-radius: 20px; padding: 8px 8px 2px;
-    border: 5px solid transparent; box-shadow: 0 6px 0 #e0c9a6; cursor: pointer; text-align: center;
-    transition: transform .12s, border-color .12s; touch-action: manipulation; }
-  .optCard:active { transform: translateY(3px); box-shadow: 0 3px 0 #e0c9a6; }
-  .optArt svg { width: 100%; height: auto; max-height: 36vh; display: block; }
-  .optName { font-size: clamp(14px, 1.8vw, 20px); font-weight: 800; color: #237841; min-height: 1.3em; }
-  .optCard.ok { border-color: #4caf50; }
-  .optCard.ok .optName { color: #237841; }
-  .optCard.no { border-color: #e63946; animation: cardShake .4s; }
-  .optCard.hint { border-color: #f5cd2f; animation: hintPulse .7s infinite alternate; }
-  @keyframes cardShake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
-  @keyframes hintPulse { to { transform: scale(1.04) } }
-  .cardsFoot { font-size: clamp(15px, 2vw, 22px); font-weight: 700; color: #237841; min-height: 1.4em; }
-  .cardsBtns { display: flex; gap: 16px; justify-content: center; }
-  .cardsBtns button { font-size: clamp(14px, 1.6vw, 18px); padding: 10px 24px; border-radius: 14px; }
-  .cardsDone { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .cardsDoneStars { font-size: clamp(44px, 10vw, 90px); color: #f5cd2f; text-shadow: 0 3px 0 #b8971a; letter-spacing: 6px; line-height: 1; }
-  .cardsDoneTitle { font-size: clamp(26px, 5vw, 44px); color: #d63384; font-weight: 800; }
-
-  /* ---------- 好玩的那一层：吉祥物 / 星星 / 动画 ---------- */
-  .cardsSky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
-  .cloud { position: absolute; background: #fff; border-radius: 50%; opacity: .55; filter: blur(1px); }
-  .cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
-  .cloud::before { width: 60%; height: 120%; left: -18%; top: 10%; }
-  .cloud::after { width: 55%; height: 100%; right: -14%; top: 20%; }
-  @keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(120vw); } }
-  .cardsMascot { width: clamp(62px, 9vw, 96px); flex: 0 0 auto; transform-origin: 50% 90%; transition: transform .18s; }
-  .cardsMascot svg { width: 100%; height: auto; display: block; }
-  .cardsMascot.happy { animation: mascotHop .5s ease-out; }
-  .cardsMascot.oops { animation: mascotWobble .45s ease-in-out; }
-  @keyframes mascotHop {
-    0%, 100% { transform: translateY(0) scale(1); }
-    35% { transform: translateY(-14px) scale(1.08); }
-    65% { transform: translateY(0) scale(.96, 1.04); }
-  }
-  @keyframes mascotWobble {
-    0%, 100% { transform: rotate(0); }
-    25% { transform: rotate(-9deg); }
-    75% { transform: rotate(9deg); }
-  }
-  .cardsStars { display: flex; gap: 6px; align-items: center; flex: 1; justify-content: center; }
-  .cardsStars span { font-size: clamp(18px, 2.6vw, 28px); color: #d9c9ae; -webkit-text-stroke: 1.5px #c2ae90; }
-  .cardsStars span.on { color: #ffcf2e; -webkit-text-stroke: 1.5px #d9a900;
-    text-shadow: 0 2px 0 #c9a61a, 0 0 12px #ffe27a; animation: starPop .45s ease-out both; }
-  @keyframes starPop { 0% { transform: scale(.5); } 60% { transform: scale(1.55) rotate(16deg); } 100% { transform: scale(1.2); } }
-  @keyframes cardIn { from { opacity: 0; transform: translateY(16px) scale(.94); } to { opacity: 1; transform: none; } }
-  .featCard, .optCard { animation: cardIn .32s both; }
-  .featCard:nth-child(2) { animation-delay: .06s; }
-  .featCard:nth-child(3) { animation-delay: .12s; }
-  .optCard:nth-child(2) { animation-delay: .10s; }
-  .optCard:nth-child(3) { animation-delay: .18s; }
-  .optCard.pop { animation: cardPop .45s ease-out; }
-  @keyframes cardPop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
-  .spark { position: fixed; font-size: 20px; pointer-events: none; z-index: 20; animation: sparkOut .7s ease-out forwards; }
-  @keyframes sparkOut { to { transform: translate(var(--dx), var(--dy)) scale(.4) rotate(60deg); opacity: 0; } }
-  .cardsSticker { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .stickerBig { font-size: clamp(48px, 9vw, 84px); line-height: 1; animation: stickerIn .7s cubic-bezier(.2,1.4,.4,1) both; }
-  @keyframes stickerIn { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  .stickerCount { font-size: clamp(15px, 1.9vw, 20px); color: #8a6a3a; font-weight: 800; }
-  /* 手机竖屏：三个选项改成竖排，图能放大到 30vw 左右，手指不容易点偏 */
-  @media (max-width: 620px) and (orientation: portrait) {
-    .cardsMascot { width: 46px; }
-    .cardsTop { gap: 6px; }
-    .cardsBody { gap: clamp(6px, 1.2vh, 13px); }
-    .cardsOpts { flex-direction: column; gap: 11px; max-width: none; }
-    .optCard { max-width: none; display: flex; align-items: center; justify-content: center; padding: 4px; position: relative; }
-    .optArt { flex: 0 0 40vw; }
-    .optArt svg { max-height: 19vh; }
-    .optName { position: absolute; right: 10px; bottom: 4px; font-size: 15px; min-height: 0; }
-    .cardsFeats { gap: 8px; }
-  }
-  /* 矮一点的手机竖屏（640px 高左右）：再压一档，不然底部按钮会被挤出屏幕 */
-  @media (max-width: 620px) and (orientation: portrait) and (max-height: 760px) {
-    .cardsMascot { width: 38px; }
-    .cardsAsk { font-size: 18px; }
-    .featCard { padding: 6px 4px; }
-    .featArt svg { width: 40px; }
-    .featWord { font-size: 11px; }
-    .cardsOpts { gap: 8px; }
-    .optArt { flex: 0 0 34vw; }
-    .optArt svg { max-height: 15vh; }
-    .cardsBtns button { padding: 6px 16px; font-size: 13px; }
-  }
-  /* 手机横屏（高度很矮）：把每一块都压扁，保证 3 张选项卡不用滚动就能看全 */
-  @media (max-height: 540px) {
-    #cardsRoot { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
-    .cardsBody { gap: 4px; }
-    .cardsAsk { font-size: 17px; }
-    .cardsDot { width: 10px; height: 10px; }
-    .featCard { padding: 3px 4px; border-radius: 12px; box-shadow: 0 3px 0 #e0c9a6; }
-    .featArt svg { width: 34px; }
-    .featWord { font-size: 11px; margin-top: 0; }
-    .optCard { padding: 4px 6px 0; border-width: 4px; }
-    .optArt svg { max-height: 24vh; }
-    .optName { font-size: 12px; min-height: 1.1em; }
-    .cardsFoot { font-size: 13px; min-height: 1em; }
-    .cardsBtns button { padding: 4px 12px; font-size: 12px; }
-    .cardsDoneStars { font-size: 34px; }
-    .cardsDoneTitle { font-size: 22px; }
-  }
   /* 宝宝模式 */
   #babyPanel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 560px; border-color: #f08ebc; text-align: center; }
   #babyPanel h1 { font-size: 22px; color: #d63384; margin-bottom: 6px; }
@@ -235,6 +116,7 @@
       transform: translateY(calc(100% + 90px)); transition: transform .22s ease; }
     body.drawer-open #left { transform: translateY(0); }
     #right, #btn-lang, body.guided #btn-del { display: none; }
+    #tab-lang { display: block; }
     #helpMobile { display: block; margin-top: 8px; font-size: 12px; color: #666; line-height: 1.6; }
     /* z-index 5：低于弹窗遮罩层(10)，弹窗打开时工具栏退到遮罩下面，不压住弹窗的按钮 */
     #toolbar { display: flex; position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); gap: 6px; z-index: 5; }
@@ -267,7 +149,6 @@
       <div class="tab active" data-mode="free" id="tab-free">自由搭建</div>
       <div class="tab" data-mode="guided" id="tab-guided">搭建模型</div>
       <div class="tab" data-mode="baby" id="tab-baby">宝宝模式</div>
-      <div class="tab" data-mode="cards" id="tab-cards">猜一猜</div>
       <div class="tab lang-toggle" id="tab-lang" style="flex:0 0 44px;background:#5b6770;color:#fff" title="中文 / English">EN</div>
     </div>
     <h2>颜色</h2>
@@ -284,7 +165,10 @@
       <button id="btn-save">保存</button>
       <button id="btn-load">读取</button>
       <button id="btn-clear" class="red">清空</button>
+      <button id="btn-restore" class="blue hidden">↩ 复原</button>
       <button id="btn-home-d" class="gray">回到积木</button>
+      <button id="btn-sfx">🔊 音效</button>
+      <button id="btn-spin" class="gray">🔄 展示</button>
     </div>
     <div id="helpMobile">
       单指拖动 → 转视角<br />
@@ -305,7 +189,8 @@
       右键点击 → 删除<br />
       滚轮 → 缩放 · Shift+拖动 → 平移<br />
       R → 斜面/滑梯/轨道转向<br />
-      <b>球 / 小车</b>：点一下放出来，会沿斜面滚动<br />
+      <b>小车</b>：方向键 / WASD 驾驶，空格跳跃<br />
+      <b>炮弹</b>：能把积木砸飞，点「复原」恢复<br />
       <b>按住积木不松手</b>：拿起来移动，松手放下<br />
     </div>
     <div id="helpGuided">
@@ -412,6 +297,5 @@
 <script src="models.js"></script>
 <script src="i18n.js"></script>
 <script src="main.js"></script>
-<script src="cards.js"></script>
 </body>
 </html>

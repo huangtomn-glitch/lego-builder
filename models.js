@@ -294,7 +294,7 @@ window.LEGO_MODELS = (function () {
     for (const x of [10, 11]) b.push(slope(x, 3, 0, 1, 2, WHITE, 0), slope(x, 3, 2, 1, 2, WHITE, 0)); // 船头两级收尖
     tileP(b, 2, 0, 8, 4, 6, TAN, 2, 4);                    // 甲板
     b.push(brick(2, 7, 1, 2, 2, WHITE), plate(2, 10, 1, 2, 2, LBLUE));        // 船舱
-    for (const y of [7, 10, 13, 16, 19]) b.push(round(6, y, 1, WHITE));       // 桅杆
+    for (const y of [7, 10, 13, 16, 19]) b.push(round(6, y, 1, BROWN));       // 棕色木桅杆（和白帆形成对比）
     b.push(brick(7, 7, 1, 2, 1, WHITE), brick(7, 10, 1, 2, 1, WHITE), brick(7, 13, 1, 2, 1, WHITE), brick(7, 16, 1, 1, 1, WHITE)); // 主帆
     b.push(brick(4, 7, 1, 2, 1, WHITE), brick(4, 10, 1, 2, 1, WHITE), brick(4, 13, 1, 1, 1, WHITE)); // 前帆
     b.push(roundPlate(6, 22, 1, RED));                     // 小旗
@@ -317,24 +317,33 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 霸王龙（头朝 +x） ----------
+  // ---------- 霸王龙（头朝 +x：强壮后腿、悬空长尾、小短手、张嘴露白牙） ----------
   function trex() {
     const b = [];
-    // 两条 3 块高的腿，脚掌往前伸
-    for (const x of [1, 5]) { b.push(brick(x, 0, 1, 2, 4, LGREEN), brick(x, 3, 1, 2, 4, LGREEN), brick(x, 6, 1, 2, 4, LGREEN)); }   // 腿 2 格宽、4 格深，身体才能架在上面
-    b.push(plate(3, 0, 1, 1, 2, LGREEN), plate(7, 0, 1, 1, 2, LGREEN));
-    // 尾巴从地面立起来，越往尖上越窄越矮
-    b.push(brick(-5, 0, 1, 1, 1, LGREEN), slope(-5, 3, 1, 1, 1, LGREEN, 2));
-    b.push(brick(-4, 0, 1, 2, 1, LGREEN), brick(-4, 3, 1, 2, 1, LGREEN), brick(-4, 6, 1, 2, 1, LGREEN));
-    b.push(brick(-2, 0, 1, 2, 2, LGREEN), brick(-2, 3, 1, 2, 2, LGREEN), brick(-2, 6, 1, 2, 2, LGREEN), brick(-2, 9, 1, 2, 2, LGREEN));
-    tile(b, 0, 1, 8, 4, 9, LGREEN, 2, 4);                      // 身体（架在腿上）
-    tile(b, 0, 1, 8, 4, 12, LGREEN, 2, 4);
-    for (const x of [0, 2]) b.push(slope(x, 15, 2, 1, 1, LGREEN, 2));   // 背上的骨板
-    b.push(brick(3, 15, 0, 3, 3, LGREEN));                      // 脖子：3x3 的墩子，头架在上面
-    b.push(brick(3, 18, 0, 2, 2, LGREEN), brick(5, 18, 0, 1, 2, WHITE), brick(3, 18, 2, 2, 2, LGREEN), brick(5, 18, 2, 1, 2, WHITE)); // 头下层，前排是白牙齿
-    b.push(brick(3, 21, 0, 2, 1, LGREEN), brick(5, 21, 0, 1, 1, BLACK), brick(3, 21, 3, 2, 1, LGREEN), brick(5, 21, 3, 1, 1, BLACK)); // 眼睛
-    b.push(brick(3, 21, 1, 2, 2, LGREEN));                      // 头上层
-    b.push(slope(5, 21, 1, 1, 1, LGREEN, 0), slope(5, 21, 2, 1, 1, LGREEN, 0));    // 吻部往前收
+    // 头朝 +x。后腿把身体撑离地面，脖子往前上方探，大头张着嘴，尾巴往上翘——这是霸王龙的辨识点
+    // 1. 粗壮的后腿（两条，z=1..2 和 z=4..5），三块砖高；脚掌往前伸
+    for (const z of [1, 4]) {
+      b.push(brick(2, 0, z, 2, 2, DGREEN), brick(2, 3, z, 2, 2, DGREEN), brick(2, 6, z, 2, 2, DGREEN));
+      b.push(plate(4, 0, z, 2, 2, DGREEN));
+    }
+    // 2. 身体：骑在两条腿上，一层层往前、往后长出来
+    b.push(brick(2, 9, 1, 2, 4, DGREEN));                        // 髋部（压在两条腿上）
+    b.push(brick(1, 12, 1, 2, 4, DGREEN), brick(3, 12, 1, 2, 4, DGREEN));   // 肚子
+    b.push(brick(4, 15, 1, 2, 4, CREAM), brick(0, 15, 2, 2, 2, DGREEN));    // 胸口（奶白色）+ 尾根
+    // 3. 小短手：从胸口两侧往前伸出一块薄板
+    for (const z of [1, 4]) b.push(plate(5, 18, z, 2, 1, LGREEN), roundPlate(6, 19, z, LGREEN));
+    // 4. 尾巴：从尾根往后一格、往上一格地翘起来，越往后是一样的粗细（霸王龙的尾巴很粗）
+    for (let i = 0; i < 5; i++) b.push(plate(-1 - i, 18 + i, 2, 2, 2, DGREEN));
+    b.push(slope(-5, 23, 2, 2, 2, DGREEN, 2));
+    // 5. 脖子：从胸口往前上方探
+    b.push(brick(4, 18, 2, 2, 2, DGREEN), brick(5, 21, 2, 2, 2, DGREEN));
+    // 6. 大头：下颌 + 上颌，中间留出张开的嘴，前面的牙是白色的
+    b.push(brick(4, 24, 2, 2, 2, DGREEN), brick(6, 24, 2, 2, 2, DGREEN));    // 下颌
+    b.push(brick(5, 27, 2, 2, 2, DGREEN));                                   // 上颌后半
+    b.push(plate(7, 27, 2, 1, 1, WHITE), plate(7, 27, 3, 1, 1, WHITE));      // 露出来的白牙
+    b.push(brick(5, 30, 2, 3, 2, DGREEN));                                   // 上颌（比下颌长，盖在牙上面）
+    b.push(roundPlate(7, 33, 2, YELLOW), roundPlate(7, 33, 3, YELLOW));      // 黄色的眼睛
+    b.push(slope(5, 33, 2, 1, 2, DGREEN, 0), slope(6, 33, 2, 1, 2, DGREEN, 0));   // 头顶往前收
     return b;
   }
 
@@ -615,28 +624,66 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 东方明珠（三根柱子、三个球、细高比例） ----------
+  // ---------- 东方明珠（宽底座斜撑三脚架 + 巨型下球 + 三柱 + 中型上球 + 太空舱 + 塔尖） ----------
   function pearl() {
     const b = [];
-    for (const [cx, cz] of [[1, 1], [3, 1], [2, 3]]) for (const y of [0, 3, 6, 9, 12]) b.push(round(cx, y, cz, GRAY)); // 三根柱子
-    const sphere = (y, layers) => {                          // 球体：几层 3x3 的砖 + 顶上一圈斜面收圆
-      for (let i = 0; i < layers; i++) b.push(brick(1, y + i * 3, 1, 3, 3, PINK));
-      const ty = y + layers * 3;
-      for (let x = 1; x <= 3; x++) for (let z = 1; z <= 3; z++) {
-        if (x === 2 && z === 2) { b.push(brick(2, ty, 2, 1, 1, PINK)); continue; }
-        const dir = z === 1 ? 3 : z === 3 ? 1 : x === 1 ? 2 : 0;
-        b.push(slope(x, ty, z, 1, 1, PINK, dir));
-      }
+    const octPlate = (y, ci) => {
+      b.push(plate(2, y, 3, 2, 3, ci), plate(4, y, 3, 3, 3, ci));
+      b.push(plate(3, y, 2, 3, 1, ci), plate(3, y, 6, 3, 1, ci));
     };
-    b.push(brick(1, 15, 1, 1, 2, GRAY), brick(3, 15, 1, 1, 2, GRAY), brick(2, 15, 2, 1, 2, GRAY));   // 柱子顶上先各接一块，再铺一层板，球才站得稳
-    b.push(brick(1, 18, 1, 3, 2, PINK));
-    sphere(21, 1);                                            // 下球
-    for (const y of [27, 30, 33]) b.push(round(2, y, 2, GRAY)); // 中柱
-    b.push(brick(2, 36, 2, 1, 2, GRAY), brick(1, 39, 2, 2, 2, GRAY), brick(1, 42, 1, 2, 3, GRAY));   // 小球下面：柱子一级级加粗（1→2→2x3），像真的东方明珠那样
-    sphere(45, 1);                                            // 小球
-    b.push(brick(2, 51, 2, 1, 2, GRAY), brick(1, 54, 2, 2, 2, GRAY), brick(1, 57, 1, 2, 3, GRAY));
-    sphere(60, 2);                                            // 上球
-    b.push(round(2, 69, 2, DGRAY), round(2, 72, 2, DGRAY), roundPlate(2, 75, 2, RED)); // 天线
+    const octBrick = (y, ci) => {
+      b.push(brick(2, y, 3, 2, 3, ci), brick(4, y, 3, 3, 3, ci));
+      b.push(brick(3, y, 2, 3, 1, ci), brick(3, y, 6, 3, 1, ci));
+    };
+    // 1. 9x9 八角形广场底座（中心在 x=4, z=4，全部使用 SIZES 合法规格）
+    tileP(b, 0, 2, 9, 5, 0, DGRAY, 3, 3);
+    b.push(plate(1, 0, 1, 3, 1, DGRAY), plate(4, 0, 1, 4, 1, DGRAY));
+    b.push(plate(1, 0, 7, 3, 1, DGRAY), plate(4, 0, 7, 4, 1, DGRAY));
+    b.push(plate(2, 0, 0, 3, 1, DGRAY), plate(5, 0, 0, 2, 1, DGRAY));
+    b.push(plate(2, 0, 8, 3, 1, DGRAY), plate(5, 0, 8, 2, 1, DGRAY));
+    // 2. 三条斜向内的三脚架巨柱（120° 分布，每步向中心收 1 格，保证 >=50% 支撑）
+    // 左后斜柱
+    b.push(brick(1, 1, 2, 2, 1, GRAY), brick(1, 4, 2, 2, 1, GRAY), brick(2, 7, 2, 1, 2, GRAY), brick(2, 10, 3, 2, 1, GRAY), brick(3, 13, 3, 1, 2, GRAY));
+    // 右后斜柱（沿 x=4 镜像）
+    b.push(brick(6, 1, 2, 2, 1, GRAY), brick(6, 4, 2, 2, 1, GRAY), brick(6, 7, 2, 1, 2, GRAY), brick(5, 10, 3, 2, 1, GRAY), brick(5, 13, 3, 1, 2, GRAY));
+    // 前斜柱（沿 z 轴向中心斜撑）
+    b.push(brick(4, 1, 6, 1, 2, GRAY), brick(4, 4, 5, 1, 2, GRAY), brick(4, 7, 5, 1, 2, GRAY), brick(4, 10, 4, 1, 2, GRAY), brick(4, 13, 4, 1, 2, GRAY));
+    // 3. 承托大球的托架（y=16..19）：先由 3 根柱顶连成中心 3x3 托盘，再外扩成十字托住 5x5 八角形下球
+    b.push(plate(3, 16, 3, 3, 2, GRAY), plate(4, 16, 5, 1, 1, GRAY));
+    b.push(plate(3, 17, 3, 3, 1, GRAY), plate(3, 17, 4, 3, 2, GRAY));
+    b.push(plate(3, 18, 3, 3, 3, GRAY));
+    // y=19（粉色下球底圈：覆盖 x=3..5, z=2..6 与 x=2..6, z=4，每块至少 50% 压在 3x3 托盘上）
+    b.push(plate(3, 19, 2, 1, 2, PINK), plate(4, 19, 2, 1, 2, PINK), plate(5, 19, 2, 1, 2, PINK));
+    b.push(plate(3, 19, 5, 1, 2, PINK), plate(4, 19, 5, 1, 2, PINK), plate(5, 19, 5, 1, 2, PINK));
+    b.push(plate(2, 19, 4, 2, 1, PINK), plate(5, 19, 4, 2, 1, PINK), plate(4, 19, 4, 1, 1, PINK));
+    // 4. 标志性巨大下球（5x5 八角球体，y=20..30，中间带白色观光环）
+    b.push(brick(2, 20, 3, 2, 3, PINK), brick(5, 20, 3, 2, 3, PINK));
+    b.push(brick(4, 20, 2, 1, 2, PINK), brick(4, 20, 5, 1, 2, PINK), brick(4, 20, 4, 1, 1, PINK));
+    b.push(brick(3, 20, 2, 1, 1, PINK), brick(5, 20, 2, 1, 1, PINK), brick(3, 20, 6, 1, 1, PINK), brick(5, 20, 6, 1, 1, PINK));
+    octPlate(23, WHITE);                                           // 白色灯带
+    octBrick(24, PINK);
+    // 下球顶部向内收圆（外圈斜面向外斜，中心 3x3 实心）
+    b.push(brick(3, 27, 3, 3, 3, PINK));
+    for (const z of [3, 4, 5]) { b.push(slope(2, 27, z, 1, 1, PINK, 2), slope(6, 27, z, 1, 1, PINK, 0)); }
+    for (const x of [3, 4, 5]) { b.push(slope(x, 27, 2, 1, 1, PINK, 3), slope(x, 27, 6, 1, 1, PINK, 1)); }
+    b.push(plate(3, 30, 3, 3, 3, PINK));
+    // 5. 中段三根细立柱（y=31..39，三柱合一）
+    for (const [cx, cz] of [[3, 3], [5, 3], [4, 5]]) for (const y of [31, 34, 37, 40, 43, 46, 49, 52, 55, 58]) b.push(round(cx, y, cz, GRAY));   // 这一段拉长，塔才显得细高
+    // 6. 中型上球（3x3，明显小于下球，y=40..49）
+    b.push(plate(3, 61, 3, 3, 1, GRAY), plate(4, 61, 4, 1, 2, GRAY)); // 先把 3 根细柱桥接起来
+    b.push(plate(3, 62, 3, 3, 3, GRAY));
+    b.push(brick(3, 63, 3, 3, 3, PINK));
+    b.push(plate(3, 66, 3, 3, 3, WHITE));                            // 上球白色观光带
+    b.push(brick(4, 67, 4, 1, 1, PINK));
+    for (let x = 3; x <= 5; x++) for (let z = 3; z <= 5; z++) {
+      if (x === 4 && z === 4) continue;
+      const dir = z === 3 ? 3 : z === 5 ? 1 : x === 3 ? 2 : 0;
+      b.push(slope(x, 67, z, 1, 1, PINK, dir));
+    }
+    // 7. 太空舱小球 + 细长红白塔尖（y=49..59）
+    b.push(round(4, 70, 4, GRAY));
+    b.push(round(4, 73, 4, PINK));                                    // 迷你太空舱
+    b.push(round(4, 76, 4, WHITE), round(4, 79, 4, WHITE), roundPlate(4, 82, 4, RED), roundPlate(4, 83, 4, RED)); // 细长的天线
     return b;
   }
 
@@ -708,7 +755,7 @@ window.LEGO_MODELS = (function () {
     { id: 'lighthouse', name: '灯塔', cat: '建筑', build: lighthouse },
     { id: 'helicopter', name: '直升机', cat: '交通', build: helicopter, diff: 3 },
     { id: 'firetruck', name: '消防车', cat: '交通', build: firetruck, diff: 3 },
-    { id: 'pyramid', name: '金字塔', cat: '地标', build: pyramid, diff: 2 },   // 轮圈、辐条、座舱挂在轮轴上——摩天轮的真实结构，也是唯一允许"脚下没东西"的模型
+    { id: 'pyramid', name: '金字塔', cat: '地标', build: pyramid, diff: 2 },
     { id: 'robot', name: '机器人', cat: '科幻', build: robot, diff: 3 },
     { id: 'windmill', name: '风车', cat: '建筑', build: windmill, diff: 3 },
     { id: 'eiffel', name: '埃菲尔铁塔', cat: '地标', build: eiffel },

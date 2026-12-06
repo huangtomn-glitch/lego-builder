@@ -3,7 +3,7 @@ window.LEGO_I18N = (function () {
   const KEY = 'lego-builder-lang';
   const EN = {
     // 标签页 / 面板
-    '自由搭建': 'Free Build', '搭建模型': 'Build a Model', '宝宝模式': 'Toddler Mode', '猜一猜': 'Guess It',
+    '自由搭建': 'Free Build', '搭建模型': 'Build a Model', '宝宝模式': 'Toddler Mode', 
     '颜色': 'Colors', '尺寸': 'Size', '零件': 'Parts', '旋转 (R)': 'Rotate (R)', '撤销 (Ctrl+Z)': 'Undo (Ctrl+Z)',
     '示例：': 'Demo: ', '示例：小别墅 ▸': 'Demo: Little Villa ▸', '换一个模型': 'Other models', '保存': 'Save', '读取': 'Load', '清空': 'Clear',
     '操作说明': 'How to play',
@@ -11,6 +11,10 @@ window.LEGO_I18N = (function () {
     '左键拖动 → 旋转视角': 'Left drag → orbit camera', '右键点击 → 删除': 'Right click → delete',
     '滚轮 → 缩放 · Shift+拖动 → 平移': 'Wheel → zoom · Shift+drag → pan', 'R → 斜面/滑梯/轨道转向': 'R → turn slopes / slides / tracks',
     '球 / 小车': 'Ball / Car', '：点一下放出来，会沿斜面滚动': ': click to drop one, it rolls down slopes',
+    '：方向键 / WASD 驾驶，空格跳跃': ': steer with Arrows/WASD, Space to jump', '：能把积木砸飞，点「复原」恢复': ': knocks bricks flying; press Restore to rebuild',
+    '炮弹': 'Cannon', '点任意积木发射炮弹砸飞它，点「复原」随时还原': 'Click any brick to blast it away! Click Restore anytime to rebuild',
+    '↩ 复原': '↩ Restore', '已复原建筑': 'Build restored', '小车已出发！方向键/WASD 驾驶，空格跳跃': 'Car launched! Steer with Arrows/WASD, Space to jump',
+    '连击 x': 'Combo x',
     '搭建规则': 'Rules', '1. 看"本步需要"的零件': '1. Look at the parts needed this step', '2. 点零件把它选中': '2. Click a part to select it',
     '3. 点闪烁的高亮位置放下': '3. Click a glowing slot to place it', '选错零件算一次失误': 'Wrong part = one mistake', '0 次失误 = ★★★': '0 mistakes = ★★★',
     '左键拖动 / 滚轮 → 视角': 'Left drag / wheel → camera', '块积木': 'pieces',
@@ -29,6 +33,8 @@ window.LEGO_I18N = (function () {
     '按住一块积木不松手': 'Press and hold a brick', '：拿起来移动，松手放下': ': pick it up and move it, let go to place',
     '按住一块积木约半秒': 'Press and hold a brick for about half a second',
     '回到积木': 'Back to bricks', '已回到积木': 'Back at the bricks', '找不到画面时，点「回到积木」': 'Lost the view? Tap "Back to bricks"',
+    '🔊 音效': '🔊 Sound', '🔇 静音': '🔇 Muted', '音效已开启': 'Sound on', '音效已静音': 'Sound muted',
+    '🔄 展示': '🔄 Spin', '⏸ 停止展示': '⏸ Stop spin', '已开启旋转展示': 'Turntable on', '已停止旋转展示': 'Turntable off',
     '拿起来移动，松手放下': 'to pick it up and move it, let go to place',
     // 颜色
     '红': 'Red', '橙': 'Orange', '黄': 'Yellow', '绿': 'Green', '蓝': 'Blue', '浅蓝': 'Light blue', '紫': 'Purple', '粉': 'Pink', '棕': 'Brown', '白': 'White',
@@ -50,11 +56,11 @@ window.LEGO_I18N = (function () {
     '4 块砖高的梯子，按 R 转方向': 'A ladder 4 bricks tall; press R to turn it', '固定 2x2；棕色树干、绿色树冠': 'Fixed 2x2; brown trunk, green crown',
     '按住一块积木约半秒 → 拿起来移动，松手放下': 'Hold a brick for about half a second to pick it up, then let go to place it',
     '按住积木不松手': 'Press and hold a brick',
-    '固定 1x1 的小花': 'A fixed 1x1 flower', '4 块砖高的小人，按 R 转方向': 'A minifigure 4 bricks tall; press R to turn it', '车轮': 'Wheel', '立着的车轮：黑色轮胎 + 灰色轮毂；按 R 换朝向，让轮子对准要滚的方向': 'An upright wheel: black tyre on a grey hub; press R to turn it to face the direction of travel', '表面没有凸点的薄板，做地板、桌面、屋顶': 'Smooth plate without studs - for floors, tabletops and roofs', '斜面': 'Slope', '格架': 'Lattice', '滑梯': 'Slide', '轨道': 'Track', '拱门': 'Arch', '圆砖': 'Round brick', '圆板': 'Round plate', '轮胎': 'Tire', '球': 'Ball', '小车': 'Car',
+    '固定 1x1 的小花': 'A fixed 1x1 flower', '4 块砖高的小人，按 R 转方向': 'A minifigure 4 bricks tall; press R to turn it', '车轮': 'Wheel', '立着的车轮：黑色轮胎 + 灰色轮毂；按 R 换朝向，让轮子对准要滚的方向': 'An upright wheel: black tyre on a grey hub; press R to turn it to face the direction of travel', '表面没有凸点的薄板，做地板、桌面、屋顶': 'Smooth plate without studs - for floors, tabletops and roofs', '斜面': 'Slope', '格架': 'Lattice', '滑梯': 'Slide', '轨道': 'Track', '拱门': 'Arch', '圆砖': 'Round brick', '圆板': 'Round plate', '球': 'Ball', '小车': 'Car',
     '点底板放下': 'Click the baseplate to place', '薄板，砖的三分之一厚': 'Thin plate, 1/3 of a brick',
     '铁艺格架梁：做塔架、铁桥，按 R 换方向': 'Iron lattice beam for towers and bridges; press R to turn it', '按 R 或"转向"换方向，箭头=往下斜的那边': 'Press R or "Turn" to change direction; the arrow points downhill',
     '小球/小车会顺着滑下去': 'Balls and cars roll down it', '铺在地上，上面放火车': 'Lay on the ground, put a train on top', '下面有洞可以穿过': 'Has a tunnel you can pass through',
-    '圆砖：固定 1x1': 'Round brick: fixed 1x1', '圆板：固定 1x1 薄片': 'Round plate: fixed 1x1', '固定 1x1，叠起来当轮子': 'Fixed 1x1; stack them into wheels',
+    '圆砖：固定 1x1': 'Round brick: fixed 1x1', '圆板：固定 1x1 薄片': 'Round plate: fixed 1x1',
     '点底板放出来，会往下滚': 'Click the baseplate to drop it; it rolls downhill', '点一下放出来，会沿斜面滑': 'Click to drop it; it slides down slopes',
     '转向 ': 'Turn ', '— 不用转 —': '— no turning —', '朝向 ': 'Facing ', '已旋转 90°': 'Rotated 90°', '已旋转回原方向': 'Rotated back',
     // 提示
@@ -67,7 +73,7 @@ window.LEGO_I18N = (function () {
     ' 搭好了！': ' is done!', '用时 ': 'Time ', '，失误 ': ', misses ', ' 次': '', '，用了"帮我放"': ', used Auto-place', '，完美！': ', perfect!', '，再来一次拿三星？': ', try again for 3 stars?',
     ' · 难度 ': ' · Level ', ' 块 · ': ' pcs · ', ' 步</div>': ' steps</div>', '最佳 ': 'Best ', '还没搭过': 'Not built yet',
     '开始搭模型会清空底板上的积木，继续？': 'Building a model clears the baseplate. Continue?',
-    '已保存 ': 'Saved ', ' 块零件': ' parts', '没有存档': 'No saved build', '已读取 ': 'Loaded ', '已经是空的': 'Already empty', '确定清空所有零件？': 'Clear all parts?', '已清空': 'Cleared',
+    '已保存 ': 'Saved ', ' 块零件': ' parts', '保存失败': 'Failed to save', '没有存档': 'No saved build', '已读取 ': 'Loaded ', '存档格式无效': 'Invalid save data', '存档读取失败': 'Failed to load save', '已经是空的': 'Already empty', '确定清空所有零件？': 'Clear all parts?', '已清空': 'Cleared',
     '示例「': 'Demo "', '」已加载（': '" loaded (', ' 块），再点一下换一个': ' pcs). Click again for another one',
     '稍等，正在进入下一步…': 'One moment, next step…',
     '宝宝模式会清空底板上的积木，继续？': 'Toddler mode clears the baseplate. Continue?',

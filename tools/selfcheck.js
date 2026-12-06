@@ -25,7 +25,9 @@ function grid(m, pick) {                                   // pick(x,y,z) -> 这
   return { text: rows.join('\n'), minx, maxx, miny, maxy };
 }
 function ferriswheel() {
-  const m = byId.ferriswheel, cells = cellsOf(m);
+  const m = byId.ferriswheel;
+  if (!m) { console.log('=== ferriswheel === (已从模型库移除，跳过)'); return; }
+  const cells = cellsOf(m);
   const z0 = [...cells.entries()].filter(([k]) => +k.split(',')[2] === 0);
   const zs = new Set(m.bricks.flatMap(b => Array.from({ length: b.d }, (_, i) => b.z + i)));
   const zsOfWheel = new Set(z0.map(([k]) => +k.split(',')[2]));
