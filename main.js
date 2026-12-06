@@ -27,39 +27,39 @@
   const SIZES = [...SIZES_UNIQUE, [4, 2], [2, 1], [4, 1]];
   // 零件种类：dirs=2 左右翻转，dirs=4 四个朝向；fixed 固定尺寸；minLen 长边至少几格；dyn 是会动的东西
   const SHAPES = [
-    { id: 'brick', name: '砖', h: 3, dirs: 2 },
-    { id: 'plate', name: '板', h: 1, dirs: 2 },
-    { id: 'tile', name: '光面板', h: 1, dirs: 2 },     // 表面没有凸点的薄板
-    { id: 'slope', name: '斜面', h: 3, dirs: 4 },
-    { id: 'lattice', name: '格架', h: 3, dirs: 4, minLen: 2, size: 3 },   // 铁艺梁：上下横杆 + 每格一个 X，做塔架、桥梁
-    { id: 'slide', name: '滑梯', h: 3, dirs: 4, minLen: 2, size: 7 },   // 默认 2x4
-    { id: 'track', name: '轨道', h: 1, dirs: 4, minLen: 2, size: 15 },
-    { id: 'arch', name: '拱门', h: 3, dirs: 4, size: 14 },
-    { id: 'round', name: '圆砖', h: 3, dirs: 1, size: 0 },
-    { id: 'roundplate', name: '圆板', h: 1, dirs: 1, size: 0 },
-    { id: 'wheel', name: '车轮', h: 5, dirs: 4, size: 1 },                   // 立着的车轮：黑色轮胎 + 灰色轮毂，2x1 占地、2 格高
+    { id: 'brick', name: '砖', h: 3, dirs: 2 , cat: '基础' },
+    { id: 'plate', name: '板', h: 1, dirs: 2 , cat: '基础' },
+    { id: 'tile', name: '光面板', h: 1, dirs: 2 , cat: '基础' },     // 表面没有凸点的薄板
+    { id: 'slope', name: '斜面', h: 3, dirs: 4 , cat: '斜面件' },
+    { id: 'lattice', name: '格架', h: 3, dirs: 4, minLen: 2, size: 3 , cat: '结构件' },   // 铁艺梁：上下横杆 + 每格一个 X，做塔架、桥梁
+    { id: 'slide', name: '滑梯', h: 3, dirs: 4, minLen: 2, size: 7 , cat: '能玩' },   // 默认 2x4
+    { id: 'track', name: '轨道', h: 1, dirs: 4, minLen: 2, size: 15 , cat: '能玩' },
+    { id: 'arch', name: '拱门', h: 3, dirs: 4, size: 14 , cat: '结构件' },
+    { id: 'round', name: '圆砖', h: 3, dirs: 1, size: 0 , cat: '基础' },
+    { id: 'roundplate', name: '圆板', h: 1, dirs: 1, size: 0 , cat: '基础' },
+    { id: 'wheel', name: '车轮', h: 5, dirs: 4, size: 1 , cat: '结构件' },                   // 立着的车轮：黑色轮胎 + 灰色轮毂，2x1 占地、2 格高
     // ---- 仿乐高的基础零件（真实乐高套装里常见的装饰/结构件）----
-    { id: 'jumper', name: '跳板', h: 1, dirs: 2, size: 1 },                  // 1x2 薄板，中间只有 1 个凸点：能在半格位置上接零件
-    { id: 'cone', name: '圆锥', h: 3, dirs: 1, size: 0 },                    // 1x1 圆锥：底是圆柱、顶上收成尖
-    { id: 'fence', name: '栅栏', h: 3, dirs: 4, size: 3 },                   // 1x4 矮栅栏：两根立柱 + 两条横杆 + 中间竖条
-    { id: 'grille', name: '百叶板', h: 1, dirs: 2, size: 1 },                // 1x2 光面板，表面有几条平行的条
-    { id: 'flag', name: '旗子', h: 12, dirs: 4, size: 0 },                   // 1x1：细杆 + 一面旗，4 块砖高
-    { id: 'bush', name: '灌木', h: 3, dirs: 1, size: 0 },                    // 1x1 的绿色圆球
-    { id: 'trafficcone', name: '交通锥', h: 3, dirs: 1, size: 0 },           // 1x1 橙色锥体 + 白色条
-    { id: 'rooftile', name: '屋顶瓦', h: 1, dirs: 2, size: 1 },              // 1x2 薄板，表面是半个圆柱（弧形）
-    { id: 'roundtile', name: '圆光面板', h: 1, dirs: 1, size: 0 },           // 1x1 带孔的圆光面板
-    { id: 'handle', name: '把手板', h: 1, dirs: 2, size: 1 },                // 1x2 带把手的光面板
+    { id: 'jumper', name: '跳板', h: 1, dirs: 2, size: 1 , cat: '基础' },                  // 1x2 薄板，中间只有 1 个凸点：能在半格位置上接零件
+    { id: 'cone', name: '圆锥', h: 3, dirs: 1, size: 0 , cat: '成品件' },                    // 1x1 圆锥：底是圆柱、顶上收成尖
+    { id: 'fence', name: '栅栏', h: 3, dirs: 4, size: 3 , cat: '结构件' },                   // 1x4 矮栅栏：两根立柱 + 两条横杆 + 中间竖条
+    { id: 'grille', name: '百叶板', h: 1, dirs: 2, size: 1 , cat: '结构件' },                // 1x2 光面板，表面有几条平行的条
+    { id: 'flag', name: '旗子', h: 12, dirs: 4, size: 0 , cat: '结构件' },                   // 1x1：细杆 + 一面旗，4 块砖高
+    { id: 'bush', name: '灌木', h: 3, dirs: 1, size: 0 , cat: '成品件' },                    // 1x1 的绿色圆球
+    { id: 'trafficcone', name: '交通锥', h: 3, dirs: 1, size: 0 , cat: '成品件' },           // 1x1 橙色锥体 + 白色条
+    { id: 'rooftile', name: '屋顶瓦', h: 1, dirs: 2, size: 1 , cat: '斜面件' },              // 1x2 薄板，表面是半个圆柱（弧形）
+    { id: 'roundtile', name: '圆光面板', h: 1, dirs: 1, size: 0 , cat: '基础' },           // 1x1 带孔的圆光面板
+    { id: 'handle', name: '把手板', h: 1, dirs: 2, size: 1 , cat: '结构件' },                // 1x2 带把手的光面板
     // ---- 仿乐高的成品零件（固定尺寸；窗户/门/小树/小花/小人是多颜色的，不跟随所选颜色）----
-    { id: 'curved', name: '圆弧斜面', h: 3, dirs: 4, minLen: 1, size: 7 },   // 顶面是弧形的斜面，做流线型的车头、屋顶
-    { id: 'stairs', name: '台阶', h: 6, dirs: 4, size: 5 },                 // 2 级台阶，2x2
-    { id: 'window', name: '窗户', h: 6, dirs: 4, size: 0 },                 // 1 格宽 2 块砖高，带浅蓝色玻璃
-    { id: 'door', name: '门', h: 9, dirs: 4, size: 0 },                     // 1 格宽 3 块砖高，门框 + 棕色门板 + 上方玻璃
-    { id: 'ladder', name: '梯子', h: 12, dirs: 4, size: 0 },                // 4 块砖高
-    { id: 'tree', name: '小树', h: 9, dirs: 1, size: 5 },                   // 2x2，棕色树干 + 绿色树冠
-    { id: 'flower', name: '小花', h: 3, dirs: 1, size: 0 },
-    { id: 'minifig', name: '小人', h: 12, dirs: 4, size: 0 },               // 4 块砖高
-    { id: 'ball', name: '球', dyn: true },
-    { id: 'car', name: '小车', dyn: true },
+    { id: 'curved', name: '圆弧斜面', h: 3, dirs: 4, minLen: 1, size: 7 , cat: '斜面件' },   // 顶面是弧形的斜面，做流线型的车头、屋顶
+    { id: 'stairs', name: '台阶', h: 6, dirs: 4, size: 5 , cat: '斜面件' },                 // 2 级台阶，2x2
+    { id: 'window', name: '窗户', h: 6, dirs: 4, size: 0 , cat: '成品件' },                 // 1 格宽 2 块砖高，带浅蓝色玻璃
+    { id: 'door', name: '门', h: 9, dirs: 4, size: 0 , cat: '成品件' },                     // 1 格宽 3 块砖高，门框 + 棕色门板 + 上方玻璃
+    { id: 'ladder', name: '梯子', h: 12, dirs: 4, size: 0 , cat: '结构件' },                // 4 块砖高
+    { id: 'tree', name: '小树', h: 9, dirs: 1, size: 5 , cat: '成品件' },                   // 2x2，棕色树干 + 绿色树冠
+    { id: 'flower', name: '小花', h: 3, dirs: 1, size: 0 , cat: '成品件' },
+    { id: 'minifig', name: '小人', h: 12, dirs: 4, size: 0 , cat: '成品件' },               // 4 块砖高
+    { id: 'ball', name: '球', dyn: true, cat: '能玩' },
+    { id: 'car', name: '小车', dyn: true, cat: '能玩' },
   ];
   const DIR_ARROW = ['↘', '↙', '↖', '↗'];    // 从默认视角看，+x 在右下、+z 在左下
   const SAVE_KEY = 'lego-builder-save';
@@ -1136,18 +1136,27 @@
     const grid = $('modelGrid');
     grid.innerHTML = '';
     const prog = loadProgress();
-    MODELS.forEach(m => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const best = prog[m.id];
-      card.innerHTML = '<h3>' + modelName(m) + '</h3>'
-        + '<div class="meta">' + modelCat(m) + T(' · 难度 ') + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + T(' 块 · ') + makeSteps(m.bricks).length + T(' 步</div>')
-        + '<div class="best">' + (best ? T('最佳 ') + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : T('还没搭过')) + '</div>';
-      card.onclick = async () => {
-        if (mode !== 'guided' && state.bricks.length && !(await askConfirm(T('开始搭模型会清空底板上的积木，继续？')))) return;
-        startGuided(m);
-      };
-      grid.appendChild(card);
+    const catOrder = ['建筑', '地标', '交通', '动物', '自然', '游乐', '科幻'];
+    const rank = c => { const i = catOrder.indexOf(c); return i < 0 ? 99 : i; };
+    const cats = [...new Set(MODELS.map(m => m.cat))].sort((a, b) => rank(a) - rank(b));
+    cats.forEach(cat => {
+      const head = document.createElement('div');
+      head.className = 'group-head';
+      head.textContent = T(cat);
+      grid.appendChild(head);
+      MODELS.filter(m => m.cat === cat).forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const best = prog[m.id];
+        card.innerHTML = '<h3>' + modelName(m) + '</h3>'
+          + '<div class="meta">' + modelCat(m) + T(' · 难度 ') + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + T(' 块 · ') + makeSteps(m.bricks).length + T(' 步</div>')
+          + '<div class="best">' + (best ? T('最佳 ') + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : T('还没搭过')) + '</div>';
+        card.onclick = async () => {
+          if (mode !== 'guided' && state.bricks.length && !(await askConfirm(T('开始搭模型会清空底板上的积木，继续？')))) return;
+          startGuided(m);
+        };
+        grid.appendChild(card);
+      });
     });
     $('picker').classList.remove('hidden');
   }
@@ -1251,13 +1260,25 @@
   function renderShapes() {
     const el = $('shapes');
     el.innerHTML = '';
-    SHAPES.forEach((s, i) => {
+    // 按分类分组显示（SHAPES 本身是按"砖 → 特殊件"排的，直接顺序渲染会把分类打散）
+    const order = ['基础', '斜面件', '结构件', '能玩', '成品件'];
+    const rank = s => { const i = order.indexOf(s.cat); return i < 0 ? 99 : i; };
+    const list = SHAPES.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i);
+    let lastCat = null;
+    for (const { s, i } of list) {
+      if (s.cat !== lastCat) {
+        lastCat = s.cat;
+        const head = document.createElement('div');
+        head.className = 'group-head';
+        head.textContent = T(s.cat);
+        el.appendChild(head);
+      }
       const b = document.createElement('div');
       b.className = 'size' + (i === state.shapeIdx ? ' active' : '');
       b.textContent = shapeName(s);
       b.onclick = () => selectShape(i);
       el.appendChild(b);
-    });
+    }
   }
   function afterManualSelect() {
     if (mode === 'guided') { renderStepPanel(); updateHoverVisual(); }

@@ -75,6 +75,7 @@ window.LEGO_I18N = (function () {
     '颜色不对哦，找一找': 'Not this color — look for ', '～': ' ~', '真棒！还剩 ': 'Great! ', '真棒': 'Great job', '太棒了！你填完啦！': 'Awesome! You finished it!', '全部填完啦！': 'All done!',
     // 分类
     '动物': 'Animals', '自然': 'Nature', '交通': 'Vehicles', '游乐': 'Playground', '建筑': 'Buildings', '科幻': 'Sci-Fi', '地标': 'Landmarks',
+    '基础': 'Basics', '斜面件': 'Slopes', '结构件': 'Structure', '能玩': 'Play', '成品件': 'Decor',
     // 语音
     '先点一个颜色，再点一样颜色的格子': 'Pick a color, then tap a square of the same color',
   };
