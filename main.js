@@ -1813,7 +1813,11 @@
     return false;
   }
 
-  dom.addEventListener('pointerdown', () => { if (sfxOn) { try { ensureAudio(); } catch (e) {} } }, { capture: true });   // 一按下就唤醒声音（有的浏览器要求在用户手势里开启）
+  // 一有操作就唤醒声音：按下、点击、键盘都算（Safari 等浏览器要求声音必须在用户的操作里开启）
+  const wakeAudio = () => { if (sfxOn) { try { ensureAudio(); } catch (e) {} } };
+  dom.addEventListener('pointerdown', wakeAudio, { capture: true });
+  window.addEventListener('click', wakeAudio, { capture: true });
+  window.addEventListener('keydown', wakeAudio, { capture: true });
   dom.addEventListener('pointerdown', (e) => {
     lastMouse.x = e.clientX; lastMouse.y = e.clientY;   // 按下就记下位置：长按不移动时也要能按这个位置找积木
     if (e.pointerType === 'touch') {
@@ -2061,10 +2065,38 @@
       o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
     } catch (e) { /* 没声音也不影响玩 */ }
   }
+  // 备用的"嗒"声：用 <audio> 播放一段现场合成的 wav。个别浏览器（主要是 Safari）在某些情况下不让 WebAudio 出声，
+  // 这时 ctx.state 不是 running，就改走这条路
+  let snapWavUrl = null, snapAudioEl = null;
+  function mediaSnap(vol = 1) {
+    if (!snapWavUrl) {
+      const sr = 22050, n = Math.floor(sr * 0.1), d = new Int16Array(n);
+      let prev = 0, ph = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, raw = Math.random() * 2 - 1, hp = raw - prev; prev = raw;      // 高通噪声 = 清脆的碰撞
+        let v = t < 0.045 ? hp * 0.9 * Math.exp(-t / 0.014) : 0;
+        if (t < 0.09) { ph += 2 * Math.PI * (430 - (430 - 150) * Math.min(1, t / 0.06)) / sr; v += Math.sin(ph) * 0.5 * Math.exp(-t / 0.03); }
+        if (t >= 0.015) v += Math.sin(2 * Math.PI * 1300 * t) * 0.3 * Math.exp(-(t - 0.015) / 0.02);
+        d[i] = Math.max(-1, Math.min(1, v * vol)) * 32767;
+      }
+      const buf = new ArrayBuffer(44 + n * 2), u = new DataView(buf), w = (o, v) => u.setUint16(o, v, true), l = (o, v) => u.setUint32(o, v, true);
+      u.setUint8(0, 82); u.setUint8(1, 73); u.setUint8(2, 70); u.setUint8(3, 70); l(4, 36 + n * 2); u.setUint8(8, 87); u.setUint8(9, 65); u.setUint8(10, 86); u.setUint8(11, 69);
+      u.setUint8(12, 102); u.setUint8(13, 109); u.setUint8(14, 116); u.setUint8(15, 32); l(16, 16); w(20, 1); w(22, 1); l(24, sr); l(28, sr * 2); w(32, 2); w(34, 16);
+      u.setUint8(36, 100); u.setUint8(37, 97); u.setUint8(38, 116); u.setUint8(39, 97); l(40, n * 2);
+      for (let i = 0; i < n; i++) w(44 + i * 2, d[i] & 0xffff);
+      let bin = ''; const bytes = new Uint8Array(buf); for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      snapWavUrl = 'data:audio/wav;base64,' + btoa(bin);
+    }
+    if (!snapAudioEl) snapAudioEl = new Audio();
+    snapAudioEl.volume = Math.max(0.05, Math.min(1, 0.9 * vol));
+    snapAudioEl.src = snapWavUrl;
+    const pr = snapAudioEl.play(); if (pr && pr.catch) pr.catch(() => {});
+  }
   function playSnap(vol = 1, cells = 4, combo = 0) {
     if (!sfxOn) return;
     try {
       const ctx = ensureAudio(), t = ctx.currentTime;
+      if (ctx.state !== 'running') { mediaSnap(vol); return; }   // WebAudio 没醒：改用 <audio> 播
       const comboMul = combo > 1 ? Math.pow(1.06, Math.min(combo - 1, 8)) : 1;
       const pitch = (0.94 + Math.random() * 0.12) * (cells > 12 ? 0.86 : cells <= 2 ? 1.12 : 1) * comboMul;
       // 1) 清脆的 ABS 塑料碰撞瞬态噪声（约 35 毫秒）

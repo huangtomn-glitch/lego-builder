@@ -121,3 +121,4 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
 检查模型有没有悬空/重叠：`node tools/check-models.js`。
+每次改完 `models.js` / `i18n.js` / `main.js`，提交前运行 `node tools/bump-version.js` 给页面里的脚本换版本号，避免浏览器（尤其是 Safari）继续用缓存的旧文件。
