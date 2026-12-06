@@ -85,6 +85,7 @@
   const state = {
     bricks: [],          // {x, y, z, w, d, h, ci, color, shape?, dir?}
     cells: new Map(),    // "x,y,z" -> 砖的序号
+    cols: new Map(),     // "x,z" -> 这一列被占用的高度（从高到低），物理查询用
     colorIdx: 4,
     sizeIdx: 7,          // 2x4
     shapeIdx: 0,         // 砖
@@ -109,11 +110,25 @@
   }
   function rebuildCells() {
     state.cells.clear();
-    state.bricks.forEach((b, i) => cellsOf(b).forEach(([x, y, z]) => state.cells.set(key(x, y, z), i)));
+    state.cols.clear();
+    state.bricks.forEach((b, i) => {
+      for (const [x, y, z] of cellsOf(b)) {
+        state.cells.set(key(x, y, z), i);
+        noteCol(x, y, z);
+      }
+    });
+    // 每列只保留"被占用过的高度"并按从高到低排好：物理查询不再需要从 60 层往下逐层扫
+    for (const [ck, ys] of state.cols) state.cols.set(ck, [...ys].sort((a, b) => b - a));
+  }
+  // 记一列的占用高度（先用 Set 临时收集，rebuildCells 末尾统一转成从高到低的数组）
+  function noteCol(x, y, z) {
+    const ck = x + ',' + z;
+    if (!state.cols.has(ck)) state.cols.set(ck, new Set());
+    state.cols.get(ck).add(y);
   }
   function addBrick(b, undoExtra) {
     state.bricks.push(b);
-    cellsOf(b).forEach(([x, y, z]) => state.cells.set(key(x, y, z), state.bricks.length - 1));
+    cellsOf(b).forEach(([x, y, z]) => { state.cells.set(key(x, y, z), state.bricks.length - 1); noteCol(x, y, z); });
     state.undo.push(Object.assign({ type: 'add' }, undoExtra));
   }
   function setBricks(bricks) {
@@ -130,7 +145,10 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));   // 手机上 2x 太吃填充率，1.75 肉眼几乎看不出差别
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // 柔和阴影(PCFSoft)的着色器在手机上很贵：实测 12.7 → 22.7 fps（同一模型，只换算法）。
+  // 触屏设备用普通 PCF，桌面保留 PCFSoft。
+  const coarsePointer = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || innerWidth < 900;
+  renderer.shadowMap.type = coarsePointer ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -630,7 +648,11 @@
     const cx = Math.floor(x + HALF), cz = Math.floor(z + HALF);
     if (cx < 0 || cx >= GRID || cz < 0 || cz >= GRID) return null;
     let best = { h: 0, gx: 0, gz: 0 };
-    for (let y = Math.min(MAX_Y, Math.floor(maxY / PLATE_H)); y >= 0; y--) {
+    const col = state.cols.get((cx - HALF) + ',' + (cz - HALF));
+    if (!col) return best;
+    const yMax = Math.min(MAX_Y, Math.floor(maxY / PLATE_H));
+    for (const y of col) {
+      if (y > yMax) continue;                       // 这一层比查询上限还高，跳过
       const i = state.cells.get(key(cx - HALF, y, cz - HALF));
       if (i === undefined) continue;
       const s = pieceSurface(state.bricks[i], x, z);
@@ -1715,7 +1737,7 @@
   $('btn-baby-free').onclick = toFreeMode;
 
   // 调试/自动化测试用句柄
-  window.__lego = { state, cam, camera, scene, entities, spawn, surfaceAt, pieceGeometry, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
+  window.__lego = { state, cam, camera, scene, renderer, sun, entities, spawn, surfaceAt, pieceGeometry, setBricks, rebuildCells, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
     pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
