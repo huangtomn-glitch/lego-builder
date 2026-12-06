@@ -1813,6 +1813,7 @@
     return false;
   }
 
+  dom.addEventListener('pointerdown', () => { if (sfxOn) { try { ensureAudio(); } catch (e) {} } }, { capture: true });   // 一按下就唤醒声音（有的浏览器要求在用户手势里开启）
   dom.addEventListener('pointerdown', (e) => {
     lastMouse.x = e.clientX; lastMouse.y = e.clientY;   // 按下就记下位置：长按不移动时也要能按这个位置找积木
     if (e.pointerType === 'touch') {
@@ -2066,28 +2067,29 @@
       const ctx = ensureAudio(), t = ctx.currentTime;
       const comboMul = combo > 1 ? Math.pow(1.06, Math.min(combo - 1, 8)) : 1;
       const pitch = (0.94 + Math.random() * 0.12) * (cells > 12 ? 0.86 : cells <= 2 ? 1.12 : 1) * comboMul;
-      // 1) 清脆的 ABS 塑料碰撞瞬态噪声
+      // 1) 清脆的 ABS 塑料碰撞瞬态噪声（约 35 毫秒）
       const src = ctx.createBufferSource(); src.buffer = noiseBuf;
-      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 2300 * pitch; flt.Q.value = 2.0;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 2300 * pitch; flt.Q.value = 1.6;
       const ng = ctx.createGain();
       ng.gain.setValueAtTime(0.0001, t);
-      ng.gain.exponentialRampToValueAtTime(0.26 * vol, t + 0.002);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+      ng.gain.exponentialRampToValueAtTime(0.55 * vol, t + 0.002);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
       src.connect(flt); flt.connect(ng); ng.connect(ctx.destination);
-      src.start(t); src.stop(t + 0.03);
-      // 2) 实心底座闷响 + 二段凸点扣合“咔哒”
+      src.start(t); src.stop(t + 0.045);
+      // 2) 实心底座闷响（频率抬高一些，笔记本的小喇叭也听得见）
       const o1 = ctx.createOscillator(), g1 = ctx.createGain();
       o1.type = 'triangle';
-      o1.frequency.setValueAtTime(340 * pitch, t);
-      o1.frequency.exponentialRampToValueAtTime(115 * pitch, t + 0.045);
-      g1.gain.setValueAtTime(0.0001, t); g1.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.003); g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-      o1.connect(g1); g1.connect(ctx.destination); o1.start(t); o1.stop(t + 0.055);
+      o1.frequency.setValueAtTime(430 * pitch, t);
+      o1.frequency.exponentialRampToValueAtTime(150 * pitch, t + 0.06);
+      g1.gain.setValueAtTime(0.0001, t); g1.gain.exponentialRampToValueAtTime(0.42 * vol, t + 0.003); g1.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      o1.connect(g1); g1.connect(ctx.destination); o1.start(t); o1.stop(t + 0.09);
+      // 3) 凸点扣合的"咔哒"（约 60 毫秒）
       const o2 = ctx.createOscillator(), g2 = ctx.createGain();
       o2.type = 'sine';
-      o2.frequency.setValueAtTime(1600 * pitch, t + 0.013);
-      o2.frequency.exponentialRampToValueAtTime(780 * pitch, t + 0.034);
-      g2.gain.setValueAtTime(0.0001, t + 0.013); g2.gain.exponentialRampToValueAtTime(0.14 * vol, t + 0.016); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.038);
-      o2.connect(g2); g2.connect(ctx.destination); o2.start(t + 0.013); o2.stop(t + 0.045);
+      o2.frequency.setValueAtTime(1700 * pitch, t + 0.015);
+      o2.frequency.exponentialRampToValueAtTime(900 * pitch, t + 0.06);
+      g2.gain.setValueAtTime(0.0001, t + 0.015); g2.gain.exponentialRampToValueAtTime(0.3 * vol, t + 0.018); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      o2.connect(g2); g2.connect(ctx.destination); o2.start(t + 0.015); o2.stop(t + 0.085);
     } catch (e) {}
   }
   function playPop() {
