@@ -202,24 +202,25 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 小火箭 ----------
+  // ---------- 小火箭（细长箭体 + 收尖的头锥 + 四片尾翼 + 两侧助推器） ----------
   function rocket() {
     const b = [];
-    b.push(slope(-1, 0, 1, 1, 2, RED, 2), slope(4, 0, 1, 1, 2, RED, 0), slope(1, 0, -1, 2, 1, RED, 3), slope(1, 0, 4, 2, 1, RED, 1)); // 尾翼
-    tile(b, 0, 0, 4, 4, 0, WHITE, 2, 2);
-    tile(b, 0, 0, 4, 4, 3, WHITE, 2, 2);
-    b.push(brick(0, 6, 0, 2, 2, WHITE), brick(2, 6, 0, 2, 2, WHITE), brick(0, 6, 2, 2, 2, WHITE)); // 舷窗这一层：拆成小块
-    b.push(brick(2, 6, 2, 1, 1, WHITE), brick(2, 6, 3, 1, 1, WHITE), brick(3, 6, 2, 1, 1, WHITE), round(3, 6, 3, LBLUE));
-    tile(b, 0, 0, 4, 4, 9, RED, 2, 2);                                                // 红环
-    tile(b, 0, 0, 4, 4, 12, WHITE, 2, 2);
-    for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) {                         // 弹头底座：外圈斜面
-      if (x === 0 || x === 3 || z === 0 || z === 3) {
-        const dir = z === 0 ? 3 : z === 3 ? 1 : x === 0 ? 2 : 0;
-        b.push(slope(x, 15, z, 1, 1, RED, dir));
-      }
+    // 箭体：2x2 的圆砖柱，6 层（第 5 层是红环），细长
+    for (let L = 0; L < 7; L++) {
+      const y = L * 3, ci = L === 4 ? RED : WHITE;
+      for (const x of [0, 1]) for (const z of [0, 1]) b.push(round(x, y, z, ci));
     }
-    b.push(brick(1, 15, 1, 2, 2, RED), brick(1, 18, 1, 2, 2, RED));
-    b.push(slope(1, 21, 1, 1, 1, RED, 3), slope(2, 21, 1, 1, 1, RED, 0), slope(1, 21, 2, 1, 1, RED, 2), slope(2, 21, 2, 1, 1, RED, 1)); // 尖头
+    b.push(plate(0, 21, 0, 2, 2, RED));                                        // 头锥底座（薄板收口）
+    b.push({ x: 0, y: 22, z: 0, w: 1, d: 1, h: 3, ci: RED, shape: 'cone' });   // 单根圆锥尖头
+    // 四片尾翼：前后左右各一片 1x2 的砖 + 向外收尖的斜面
+    b.push(brick(-1, 0, 0, 1, 2, RED), slope(-1, 3, 0, 1, 2, RED, 2));
+    b.push(brick(2, 0, 0, 1, 2, RED), slope(2, 3, 0, 1, 2, RED, 0));
+    b.push(brick(0, 0, -1, 2, 1, RED), slope(0, 3, -1, 2, 1, RED, 3));
+    b.push(brick(0, 0, 2, 2, 1, RED), slope(0, 3, 2, 2, 1, RED, 1));
+    // 助推器：左右各一根圆砖柱，红底白身
+    for (const [px, pz] of [[-2, 1], [3, 1]]) {
+      b.push(round(px, 0, pz, RED), round(px, 3, pz, WHITE), round(px, 6, pz, WHITE), roundPlate(px, 9, pz, WHITE));
+    }
     return b;
   }
 
@@ -267,23 +268,44 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 火车站 ----------
+  // ---------- 火车站（两层砖高的站台 + 柱廊雨棚 + 长椅 + 站钟 + 停靠的列车） ----------
+  // 镜头从 +x/+z 看：列车放在站台前面（z=6..8），车头朝向镜头一侧
   function station() {
     const b = [];
-    for (const x of [0, 4, 8]) { b.push(track(x, 0, 1, 4, 1, DGRAY, 0), track(x, 0, 5, 4, 1, DGRAY, 0)); } // 两条轨道
-    tileP(b, 1, 2, 11, 3, 0, GRAY, 2, 3);                   // 站台
-    tileP(b, 1, 2, 11, 3, 1, GRAY, 2, 3);
-    for (const x of [0, 2, 4, 6, 8]) for (const z of [2, 4]) b.push(brick(x, 2, z, 2, 1, DGRAY), brick(x, 5, z, 2, 1, DGRAY));
-    b.push(brick(10, 2, 2, 2, 1, DGRAY), brick(10, 5, 2, 2, 1, DGRAY)); // 柱子：2 格宽，前后各一排
-    for (const x of [0, 2, 4, 6, 8, 10]) b.push(plate(x, 8, 2, 2, 3, DRED)); // 顶棚：一块块 2x3 的板，前后两排柱子各压住一行
-    b.push(brick(0, 1, 1, 2, 1, RED), brick(2, 1, 1, 2, 1, RED), brick(0, 4, 1, 2, 1, BLUE), round(3, 4, 1, BLACK)); // 火车头
-    b.push(brick(5, 1, 1, 2, 1, GREEN), brick(8, 1, 1, 2, 1, YELLOW)); // 车厢
-    b.push(brick(2, 1, 5, 2, 1, ORANGE), brick(5, 1, 5, 2, 1, DGRAY), brick(8, 1, 5, 2, 1, ORANGE)); // 货车
-    b.push(arch(10, 2, 3, 1, 2, DRED, 1), arch(10, 5, 3, 1, 2, DRED, 1));   // 站台出口拱门（两层高，顶住顶棚）
-    b.push(round(11, 0, 0, DGRAY), roundPlate(11, 3, 0, GREEN)); // 信号灯
+    // 站台：两层灰砖 + 一层沙色薄板，靠轨道一侧（z=5）铺黄色安全线
+    tile(b, -11, 0, 21, 6, 0, GRAY, 4, 6);
+    tile(b, -11, 0, 21, 6, 3, GRAY, 4, 6);
+    tileP(b, -11, 0, 21, 6, 6, TAN, 4, 6);
+    for (let x = -5; x < 7; x += 4) b.push(plate(x, 7, 5, 4, 1, YELLOW));
+    // 雨棚：2x2 灰柱子两排（z=1 / z=3），柱顶 4x2 暗红顶板 + 白色檐口
+    for (const x of [-8, -4, 0, 4]) for (const z of [1, 3]) {
+      b.push(brick(x, 7, z, 2, 2, DGRAY), brick(x, 10, z, 2, 2, DGRAY));
+    }
+    for (const x of [-8, -4, 0, 4]) for (const z of [1, 3]) b.push(plate(x, 13, z, 4, 2, DRED));
+    for (const x of [-8, -4, 0, 4]) b.push(plate(x, 14, 4, 4, 1, WHITE));
+    // 长椅（站台右端，正对镜头）：两条椅腿 + 椅面 + 靠背
+    b.push(brick(7, 7, 5, 1, 1, GRAY), brick(9, 7, 5, 1, 1, GRAY));
+    b.push(plate(7, 10, 5, 3, 1, BROWN), brick(7, 11, 5, 3, 1, CREAM));
+    // 站房（站台左端）：两砖高的墙 + 浅蓝窗 + 人字红屋顶，比雨棚高一截
+    b.push(brick(-11, 7, 2, 3, 3, TAN));
+    b.push(brick(-11, 10, 2, 3, 2, CREAM), brick(-11, 10, 4, 1, 1, CREAM), brick(-9, 10, 4, 1, 1, CREAM), brick(-10, 10, 4, 1, 1, LBLUE));
+    b.push(slope(-11, 13, 2, 3, 1, DRED, 3), slope(-11, 13, 4, 3, 1, DRED, 1), brick(-11, 13, 3, 3, 1, DRED));
+    b.push(plate(-11, 16, 3, 3, 1, DRED));
+    // 站钟：2x2 的钟柱，柱顶一块 2x2 白表盘 + 黑点，高过雨棚
+    for (const y of [7, 10, 13]) for (const x of [8, 9]) for (const z of [1, 2]) b.push(round(x, y, z, DGRAY));
+    b.push(plate(8, 16, 1, 2, 2, WHITE));
+    b.push(roundPlate(9, 17, 2, BLACK), roundPlate(8, 17, 1, BLACK));
+    // 停靠的列车：深灰轨道床 + 白色车厢 + 红色车头（车头朝镜头）
+    for (let x = -6; x < 6; x += 2) b.push(plate(x, 0, 6, 2, 3, DGRAY));
+    for (const x of [-5, -3, -1]) {
+      b.push(brick(x, 1, 6, 2, 3, WHITE), brick(x, 4, 6, 2, 3, LBLUE), plate(x, 7, 6, 2, 3, BLUE));
+    }
+    for (const x of [1, 3]) {
+      b.push(brick(x, 1, 6, 2, 3, RED), brick(x, 4, 6, 2, 3, LBLUE), plate(x, 7, 6, 2, 3, DRED));
+    }
+    b.push(slope(5, 1, 6, 1, 3, RED, 0));                                       // 车头斜面
     return b;
   }
-
 
   // ---------- 帆船（船头朝 +x） ----------
   function sailboat() {
@@ -387,19 +409,41 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 蒸汽小火车（车头朝 +x） ----------
+  // ---------- 蒸汽小火车（车头朝 +x：车头 + 煤水车 + 客车厢） ----------
   function train() {
     const b = [];
-    for (const [x, z] of [[1, -1], [1, 4], [5, -1], [5, 4]]) b.push(wheel(x, z));         // 四个立着的车轮，伸出车架两侧
-    for (const x of [1, 5]) b.push(brick(x, 0, 0, 2, 4, DGRAY), plate(x, 3, 0, 2, 4, DGRAY), plate(x, 4, 0, 2, 4, DGRAY)); // 车轴：连接左右车轮，上面架车架
-    b.push(brick(0, 5, 0, 4, 4, RED), brick(4, 5, 0, 4, 4, RED));                   // 车架（架在车轴上）
-    b.push(brick(0, 8, 0, 2, 4, BLUE));                                            // 驾驶室
-    b.push(brick(0, 11, 0, 1, 4, BLUE), brick(1, 11, 0, 1, 4, LBLUE));               // 驾驶室上层，前面是窗
-    b.push(plate(0, 14, 0, 2, 4, DGRAY));                                          // 驾驶室顶
-    b.push(brick(2, 8, 0, 2, 4, GREEN), brick(4, 8, 0, 2, 4, GREEN));              // 锅炉
-    b.push(slope(6, 8, 0, 1, 2, RED, 0), slope(6, 8, 2, 1, 2, RED, 0));            // 车头
-    for (let x = 2; x <= 4; x++) for (const z of [1, 2]) b.push(round(x, 11, z, GREEN)); // 锅炉顶是圆的
-    for (const y of [11, 14]) for (const z of [1, 2]) b.push(round(5, y, z, DGRAY)); // 烟囱
+    const wheelY = (x, y, z) => ({ x, y, z, w: 2, d: 1, h: 5, ci: BLACK, shape: 'wheel', dir: 1 });
+    const win = (x, y, z, dir) => ({ x, y, z, w: 1, d: 1, h: 6, ci: LBLUE, shape: 'window', dir });
+    for (const x of [0, 3, 7, -4, -10, -8]) for (const z of [-1, 4]) b.push(wheelY(x, 0, z));   // 三组 + 一组 + 两组车轮
+    tile(b, -11, 0, 22, 4, 0, DGRAY, 4, 4);                   // 车架梁：贯通全车，压在两根轮轴之间
+    tileP(b, -11, 0, 22, 4, 3, DGRAY, 4, 4);
+    tileP(b, -11, 0, 22, 4, 4, DGRAY, 4, 4);
+    for (let x = 0; x < 10; x += 2) b.push(brick(x, 5, 0, 2, 4, DGRAY));   // 车头走台板
+    // 驾驶室（x=0..3）：红色墙，两侧各两扇窗，顶上暗红车顶
+    b.push(brick(0, 8, 0, 1, 1, RED), win(1, 8, 0, 3), win(2, 8, 0, 3), brick(3, 8, 0, 1, 1, RED));
+    b.push(brick(0, 8, 3, 1, 1, RED), win(1, 8, 3, 0), win(2, 8, 3, 0), brick(3, 8, 3, 1, 1, RED));
+    b.push(brick(0, 8, 1, 4, 2, RED));
+    b.push(brick(0, 11, 0, 1, 1, RED), brick(3, 11, 0, 1, 1, RED), brick(0, 11, 3, 1, 1, RED), brick(3, 11, 3, 1, 1, RED), brick(0, 11, 1, 4, 2, RED));
+    b.push(brick(0, 14, 0, 4, 4, RED), plate(0, 17, 0, 4, 4, DRED));
+    // 锅炉（x=4..9）：绿色，顶上两排圆砖做出圆柱感
+    b.push(brick(4, 8, 0, 2, 4, DGREEN), brick(6, 8, 0, 2, 4, DGREEN), brick(8, 8, 0, 2, 4, DGREEN));
+    for (let x = 4; x < 10; x++) for (const z of [1, 2]) b.push(round(x, 11, z, DGREEN));
+    b.push(round(8, 14, 1, BLACK), round(8, 17, 1, BLACK), roundPlate(8, 20, 1, BLACK));   // 烟囱
+    b.push(round(5, 14, 2, GOLD), roundPlate(5, 17, 2, GOLD));                             // 金色汽包
+    b.push(roundPlate(9, 14, 2, YELLOW));                                                  // 车头灯
+    b.push(slope(10, 5, 0, 1, 2, RED, 0), slope(10, 5, 2, 1, 2, RED, 0));                 // 排障器
+    // 煤水车（x=-4..-1）：暗红车斗 + 顶上黑煤
+    b.push(brick(-4, 5, 0, 2, 4, DRED), brick(-2, 5, 0, 2, 4, DRED));
+    b.push(brick(-4, 8, 0, 2, 4, DRED), brick(-2, 8, 0, 2, 4, DRED));
+    b.push(brick(-4, 11, 0, 2, 4, BLACK), brick(-2, 11, 0, 2, 4, BLACK));
+    b.push(round(-3, 14, 1, BLACK), round(-3, 14, 2, BLACK));
+    // 客车厢（x=-10..-7）：红车身 + 两侧各两扇窗 + 奶白腰线 + 暗红车顶（比车头低一头）
+    b.push(brick(-10, 5, 0, 4, 4, RED));
+    b.push(brick(-10, 8, 0, 1, 1, RED), win(-9, 8, 0, 3), win(-8, 8, 0, 3), brick(-7, 8, 0, 1, 1, RED));
+    b.push(brick(-10, 8, 3, 1, 1, RED), win(-9, 8, 3, 0), win(-8, 8, 3, 0), brick(-7, 8, 3, 1, 1, RED));
+    b.push(brick(-10, 8, 1, 4, 2, CREAM), brick(-10, 11, 1, 4, 2, CREAM));
+    b.push(brick(-10, 11, 0, 1, 1, RED), brick(-7, 11, 0, 1, 1, RED), brick(-10, 11, 3, 1, 1, RED), brick(-7, 11, 3, 1, 1, RED));
+    b.push(plate(-10, 14, 0, 4, 4, DRED));
     return b;
   }
 
@@ -444,38 +488,41 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 消防车（车头朝 +x，三轴六轮） ----------
+  // ---------- 消防车（车头朝 +x：长车身 + 白色腰线 + 车顶云梯，三轴六轮） ----------
   function firetruck() {
     const b = [];
-    const win = (x, y, z, dir) => ({ x, y, z, w: 1, d: 1, h: 6, ci: WHITE, shape: 'window', dir });
-    for (const [x, z] of [[1, -1], [1, 4], [5, -1], [5, 4], [9, -1], [9, 4]]) b.push(wheel(x, z));   // 六个立着的车轮
-    for (const x of [1, 5, 9]) b.push(brick(x, 0, 0, 2, 4, DGRAY), plate(x, 3, 0, 2, 4, DGRAY), plate(x, 4, 0, 2, 4, DGRAY)); // 车轴
-    tile(b, 0, 0, 12, 4, 5, RED, 2, 4);                    // 底盘（架在三根车轴上）
-    // 设备箱（车尾 x=0..6）：两层红色 + 灰色顶板
-    tile(b, 0, 0, 7, 4, 8, RED, 2, 4);
-    tile(b, 0, 0, 7, 4, 11, RED, 2, 4);
-    tileP(b, 0, 0, 7, 4, 14, GRAY, 2, 4);
-    // 云梯：两条导轨（3x1 薄板，架在设备箱顶和后保险杠上）每升 1 板向后退 2 格，每级中间横一根 1x4 横档，共 6 级
+    const wheelY = (x, y, z) => ({ x, y, z, w: 2, d: 1, h: 5, ci: BLACK, shape: 'wheel', dir: 1 });
+    for (const [x, z] of [[0, -1], [0, 4], [4, -1], [4, 4], [8, -1], [8, 4]]) b.push(wheelY(x, 0, z));
+    for (const x of [0, 4, 8]) b.push(brick(x, 0, 0, 2, 4, DGRAY));        // 三根车轴
+    tileP(b, 0, 0, 12, 4, 3, GRAY, 4, 4);                                 // 底板
+    tileP(b, 0, 0, 12, 4, 4, GRAY, 4, 4);
+    b.push(brick(0, 5, 0, 4, 4, RED), brick(4, 5, 0, 4, 4, RED), brick(8, 5, 0, 4, 4, RED));   // 底盘
+    tileP(b, 0, 0, 12, 4, 8, WHITE, 4, 4);                                                      // 白色腰线
+    // 设备箱（车尾 x=0..7）
+    b.push(brick(0, 9, 0, 4, 4, RED), brick(4, 9, 0, 4, 4, RED));
+    b.push(brick(0, 12, 0, 4, 4, RED), brick(4, 12, 0, 4, 4, RED));
+    tileP(b, 0, 0, 8, 4, 15, GRAY, 4, 4);
+    // 驾驶室（x=8..11）：侧窗一层、前挡风两砖高，白色车顶
+    b.push(brick(8, 9, 0, 1, 1, RED), brick(9, 9, 0, 2, 1, LBLUE), brick(11, 9, 0, 1, 1, RED));
+    b.push(brick(8, 9, 3, 1, 1, RED), brick(9, 9, 3, 2, 1, LBLUE), brick(11, 9, 3, 1, 1, RED));
+    b.push(brick(8, 9, 1, 3, 2, RED), brick(11, 9, 1, 1, 2, LBLUE));
+    b.push(brick(8, 12, 0, 4, 1, RED), brick(8, 12, 3, 4, 1, RED), brick(8, 12, 1, 3, 2, RED), brick(11, 12, 1, 1, 2, LBLUE));
+    b.push(brick(8, 15, 0, 4, 4, RED));
+    b.push(plate(8, 18, 0, 4, 4, WHITE));                                  // 白色车顶
+    b.push(round(9, 19, 1, RED), round(10, 19, 1, RED), round(9, 19, 2, BLUE), round(10, 19, 2, BLUE)); // 红蓝警灯条
+    // 云梯：箱顶先铺一块深灰转台，再两条白色导轨逐级向后上方抬升，中间 1x4 横档
+    b.push(plate(0, 16, 0, 4, 4, DGRAY), plate(4, 16, 0, 4, 4, DGRAY));
     for (let i = 0; i < 6; i++) {
-      const x = 4 - i, y = 15 + i;
-      b.push(plate(x, y, 0, 2, 1, DGRAY), plate(x, y, 3, 2, 1, DGRAY));   // 导轨：每升一层向后退一格，一半压在下层的导轨上
-      b.push(plate(x + 1, y + 1, 0, 1, 4, WHITE));                        // 横档：两头架在两条导轨上
+      const x = 4 - i, y = 17 + i;
+      b.push(plate(x, y, 0, 2, 1, WHITE), plate(x, y, 3, 2, 1, WHITE));
+      b.push(plate(x + 1, y + 1, 0, 1, 4, WHITE));
     }
-    b.push(plate(-1, 22, 0, 2, 4, DGRAY));                                 // 云梯顶端的平台
-    b.push(round(0, 23, 1, DGRAY), round(0, 23, 2, DGRAY), roundPlate(0, 26, 1, DGRAY), roundPlate(0, 26, 2, DGRAY)); // 水炮
-    // 驾驶室（x=7..10）：侧窗、前挡风
-    tile(b, 7, 0, 4, 4, 8, RED, 2, 4);
-    b.push(brick(7, 11, 0, 1, 4, RED), brick(7, 14, 0, 1, 4, RED));
-    for (const z of [0, 3]) { b.push(brick(10, 11, z, 1, 1, RED), brick(10, 14, z, 1, 1, RED), win(8, 11, z, 0), win(9, 11, z, 0)); }
-    b.push(brick(8, 11, 1, 2, 2, RED), brick(8, 14, 1, 2, 2, RED));
-    b.push(win(10, 11, 1, 1), win(10, 11, 2, 1));
-    b.push(brick(7, 17, 0, 4, 4, RED));                    // 驾驶室顶
-    for (const x of [7, 9]) b.push(round(x, 20, 1, RED), round(x, 20, 2, BLUE)); // 警灯
-    // 引擎盖（斜面）+ 前灯 + 保险杠
-    b.push(slope(11, 8, 0, 1, 4, RED, 0));
-    b.push(roundPlate(11, 11, 0, YELLOW), roundPlate(11, 11, 3, YELLOW));
-    b.push(brick(12, 0, 0, 1, 4, GRAY), plate(12, 3, 0, 1, 4, GRAY), plate(11, 4, 0, 2, 4, GRAY)); // 前保险杠：最上层横跨到车架下面
-    b.push(brick(-1, 0, 0, 1, 4, GRAY), plate(-1, 3, 0, 1, 4, GRAY), plate(-1, 4, 0, 2, 4, GRAY)); // 后保险杠：最上层横跨到车架下面
+    b.push(plate(-1, 23, 0, 1, 4, DGRAY));                                 // 云梯顶端的平台
+    b.push(round(-1, 24, 1, DGRAY), round(-1, 27, 1, DGRAY), roundPlate(-1, 30, 1, DGRAY));  // 水炮
+    // 前后保险杠 + 前灯
+    b.push(brick(12, 0, 0, 1, 4, GRAY), plate(12, 3, 0, 1, 4, GRAY), plate(12, 4, 0, 1, 4, GRAY));
+    b.push(roundPlate(12, 5, 0, YELLOW), roundPlate(12, 5, 3, YELLOW));
+    b.push(brick(-1, 0, 0, 1, 4, GRAY), plate(-1, 3, 0, 1, 4, GRAY), plate(-1, 4, 0, 1, 4, GRAY));
     return b;
   }
 
