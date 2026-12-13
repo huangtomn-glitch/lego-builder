@@ -63,6 +63,7 @@
     { id: 'flower', name: '小花', h: 3, dirs: 1, fixed: true, size: sizeIdxOf(1, 1), cat: '成品件' },
     { id: 'minifig', name: '小人', h: 12, dirs: 4, fixed: true, size: sizeIdxOf(1, 1), cat: '成品件' }, // 4 块砖高
     { id: 'ball', name: '球', dyn: true, cat: '能玩' },
+    { id: 'gear', name: '齿轮', h: 1, dirs: 1, size: 0, cat: '能玩' },        // 会自己慢慢转的装饰件
     { id: 'car', name: '小车', dyn: true, cat: '能玩' },
     { id: 'cannon', name: '炮弹', dyn: true, cat: '能玩' },
   ];
@@ -96,11 +97,13 @@
     shapeIdx: 0,         // 砖
     dir: 0,
     undo: [],
+    redo: [],            // 撤销的反向栈：撤销后还能重做回去
   };
   let mode = 'free';     // 'free' | 'guided'
   let guided = null;
   let baby = null;       // 宝宝模式的状态
   let delMode = false;   // 触屏「删除」开关（代替鼠标右键删除）
+  let paintMode = false; // 涂色模式：点一块已有积木，把它改成当前选中的颜色
 
   function cellsOf(b) {
     const out = [];
@@ -132,7 +135,8 @@
   function addBrick(b, undoExtra) {
     state.bricks.push(b);
     cellsOf(b).forEach(([x, y, z]) => { state.cells.set(key(x, y, z), state.bricks.length - 1); noteCol(x, y, z); });
-    state.undo.push(Object.assign({ type: 'add' }, undoExtra));
+    state.undo.push(Object.assign({ type: 'add', brick: b }, undoExtra));
+    state.redo.length = 0;                 // 有新操作就把"重做"作废
   }
   function clearAnim() {
     clearGroup(animGroup);
@@ -147,6 +151,9 @@
   function setBricks(bricks, keepSnapshot) {
     state.bricks = bricks;
     state.undo = [];
+    state.redo = [];
+    challenge = null;
+    if ($('challengeBar')) $('challengeBar').classList.add('hidden');
     if (!keepSnapshot) { preBlastBricks = null; syncRestoreBtn(); }
     clearAnim();
     rebuildCells();
@@ -591,6 +598,15 @@
       parts.push(paint(cyl(0.95, 0.9, 0, 1.8, 0), 0x2f8f3e));                                   // 树冠（三层）
       parts.push(paint(cyl(0.7, 0.85, 0, 2.675, 0), 0x37a347));
       parts.push(paint(cyl(0.42, 0.7, 0, 3.45, 0), 0x3fb350));
+    } else if (shape === 'gear') {
+      // 齿轮：自己会转的装饰件（1x1、一个板厚）。绕自身中轴旋转，所以几何必须居中
+      parts.push(paint(cyl(0.3, H - GAP, 0, H / 2, 0), 0x6f7b84));            // 齿轮盘
+      for (let i = 0; i < 8; i++) {
+        const t = box(0.2, H - GAP, 0.15, 0.4, H / 2, 0);
+        t.rotateY(i / 8 * Math.PI * 2);                                        // 8 个齿均匀分布
+        parts.push(paint(t, 0x8a959e));
+      }
+      parts.push(paint(cyl(0.1, H - GAP + 0.04, 0, H / 2, 0), 0xf5cd2f));     // 轴心
     } else if (shape === 'flower') {
       parts.push(paint(cyl(0.3, 0.2, 0, 0.1, 0), 0x2f8f3e));                                   // 底座：绿色小圆板
       parts.push(paint(cyl(0.08, 0.7, 0, 0.55, 0), 0x2f8f3e));                                   // 茎
@@ -634,6 +650,7 @@
   }
 
   const brickGroup = new THREE.Group();
+  let spinMeshes = [];               // 会自己转的零件（齿轮）
   const animGroup = new THREE.Group();
   const slotGroup = new THREE.Group();
   const previewGroup = new THREE.Group();
@@ -671,10 +688,18 @@
     // 拾取不再依赖 Mesh 的身份：见 brickIndexFromPoint（从命中点和法线反算格子）。
     const byColor = new Map();
     const solo = [];
+    const spin = [];
     state.bricks.forEach((b) => {
       if (animatingSet.has(b)) return;
       const m = meshOf(b, brickMaterial(b.color), true);
       m.castShadow = true; m.receiveShadow = true;
+      if (pieceId(b) === 'gear') {          // 齿轮：单独一个 Mesh，主循环里让它转
+        m.userData.brick = b;
+        m.rotation.y = b.angle || 0;
+        spin.push(m);
+        brickGroup.add(m);
+        return;
+      }
       if (m.material === paintedMaterial) solo.push(m);
       else {
         if (!byColor.has(b.color)) byColor.set(b.color, []);
@@ -690,7 +715,10 @@
     }
     for (const m of solo) brickGroup.add(m);
     brickGroup.updateMatrixWorld(true);
+    spinMeshes = spin;
     $('count').textContent = state.bricks.length;
+    $('hudHeight').textContent = T('最高 ') + maxHeight() + T(' 层');
+    checkChallenge();
   }
 
   // 把若干 Mesh（各自带 position 偏移）的几何合并成一个：位置/法线/索引直接拼接
@@ -1207,6 +1235,7 @@
     const i = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
     if (i < 0) return;
     state.undo.push({ type: 'remove', brick: state.bricks[i], index: i });
+    state.redo.length = 0;
     state.bricks.splice(i, 1);
     playPop();
     rebuildCells();
@@ -1216,8 +1245,10 @@
     const a = state.undo.pop();
     if (!a) { playWarn(); return toast(T('没有可撤销的操作')); }
     if (a.type === 'add') {
-      const removed = state.bricks.pop();
-      if (removed && animatingSet.has(removed)) clearAnim();
+      // 按引用找这块积木：中途做过别的操作也不会删错
+      const i = state.bricks.indexOf(a.brick);
+      if (i >= 0) state.bricks.splice(i, 1);
+      if (animatingSet.has(a.brick)) clearAnim();
       if (mode === 'guided' && guided && a.slot !== undefined) {
         guided.placed.delete(a.slot);
         renderSlots(); renderStepPanel(); selectNextPart();
@@ -1225,12 +1256,115 @@
     } else if (a.type === 'move') {
       // 长按移动过：这块积木还在的话，放回原来的位置
       if (state.bricks.includes(a.brick)) Object.assign(a.brick, a.from);
+    } else if (a.type === 'paint') {
+      setBrickColor(a.brick, a.fromCi);
     } else {
       state.bricks.splice(a.index, 0, a.brick);
     }
+    state.redo.push(a);
     playUndo();
     rebuildCells();
     syncBrickMeshes();
+  }
+  // 重做：把撤销掉的操作再做一遍（和撤销共用同一个操作栈，方向相反）
+  function redo() {
+    const a = state.redo.pop();
+    if (!a) { playWarn(); return toast(T('没有可重做的操作')); }
+    if (a.type === 'add') {
+      state.bricks.push(a.brick);
+    } else if (a.type === 'move') {
+      if (state.bricks.includes(a.brick)) Object.assign(a.brick, a.to || a.from);
+    } else if (a.type === 'paint') {
+      setBrickColor(a.brick, a.toCi);
+    } else {
+      const i = state.bricks.indexOf(a.brick);
+      if (i >= 0) state.bricks.splice(i, 1);
+    }
+    state.undo.push(a);
+    playSnap(0.7, 1);
+    rebuildCells();
+    syncBrickMeshes();
+  }
+  // 给一块积木换色（涂色模式用）
+  function setBrickColor(b, ci) {
+    b.ci = ci;
+    b.color = COLORS[ci].hex;
+  }
+  // 多色零件自带配色，涂色对它们无意义 → 直接提示，不假装成功
+  const OWN_COLOR = new Set(['window', 'door', 'tree', 'flower', 'minifig', 'wheel', 'bush', 'trafficcone']);
+  function paintAt(clientX, clientY) {
+    if (mode === 'guided') { toast(T('按步骤模式下不能涂色')); playWarn(); return; }
+    setRay(clientX, clientY);
+    const hits = raycaster.intersectObjects(brickGroup.children, false);
+    if (!hits.length) return;
+    const i = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
+    if (i < 0) return;
+    const b = state.bricks[i], ci = state.colorIdx;
+    if (OWN_COLOR.has(pieceId(b))) { toast(T('这个零件有自己的配色，不能涂色')); return; }
+    if (b.ci === ci) { toast(T('这块已经是这个颜色了')); return; }
+    state.undo.push({ type: 'paint', brick: b, fromCi: b.ci, toCi: ci });
+    state.redo.length = 0;
+    setBrickColor(b, ci);
+    playSnap(0.8, 2);
+    syncBrickMeshes();
+  }
+
+  // ---------- 高度挑战（自由模式的小游戏） ----------
+  let challenge = null;                        // { target, t0, done }
+  const CHALLENGE_KEY = 'lego.challenge.best';
+  const maxHeight = () => state.bricks.reduce((m, b) => Math.max(m, b.y + b.h), 0);
+  function startChallenge() {
+    if (mode !== 'free') { toast(T('先回到自由模式再挑战')); playWarn(); return; }
+    const target = 12;
+    askConfirm(T('高度挑战：清空底板，从零搭到 ') + target + T(' 层高。开始？')).then(ok => {
+      if (!ok) return;
+      setBricks([]);
+      challenge = { target, t0: performance.now(), done: false };
+      $('challengeBar').classList.remove('hidden');
+      renderChallenge();
+      playSnap(1, 1);
+      toast(T('开始！搭到 ') + target + T(' 层'));
+    });
+  }
+  function renderChallenge() {
+    if (!challenge) { $('challengeBar').classList.add('hidden'); return; }
+    const secs = (performance.now() - challenge.t0) / 1000;
+    $('challengeBar').textContent = T('目标 ') + challenge.target + T(' 层 · 现在 ') + maxHeight()
+      + T(' 层 · ') + secs.toFixed(1) + T(' 秒');
+  }
+  function checkChallenge() {
+    if (!challenge || challenge.done) return;
+    if (maxHeight() < challenge.target) { renderChallenge(); return; }
+    challenge.done = true;
+    const secs = (performance.now() - challenge.t0) / 1000;
+    const stars = secs < 30 ? 3 : secs < 60 ? 2 : 1;
+    const best = Number(localStorage.getItem(CHALLENGE_KEY) || 0);
+    const record = !best || secs < best;
+    if (record) localStorage.setItem(CHALLENGE_KEY, String(secs.toFixed(1)));
+    toast(T('挑战完成 ') + secs.toFixed(1) + T(' 秒 ') + '★'.repeat(stars) + '☆'.repeat(3 - stars)
+      + (record ? T(' 新纪录！') : ''));
+    playSnap(3, 9);
+    challenge = null;
+    $('challengeBar').classList.add('hidden');
+  }
+  // ---------- 保存作品图片（截图） ----------
+  function shoot() {
+    renderer.render(scene, camera);           // 先画一帧，保证读到的是完整画面
+    const url = renderer.domElement.toDataURL('image/png');
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    if (isIOS) {
+      // iOS Safari 不支持 <a download>：新窗口打开图片，长按即可存到相册
+      const w = window.open('', '_blank');
+      if (w) { w.document.write('<title>' + stamp + '</title><img src="' + url + '" style="max-width:100%">'); }
+      toast(T('已打开图片，长按保存到相册'));
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lego-' + stamp + '.png';
+    a.click();
+    toast(T('已保存图片'));
   }
 
   // ---------- 分步搭建 ----------
@@ -1292,6 +1426,7 @@
     brick: '点底板放下', plate: '薄板，砖的三分之一厚', tile: '表面没有凸点的薄板，做地板、桌面、屋顶', slope: '按 R 或"转向"换方向，箭头=往下斜的那边', lattice: '铁艺格架梁：做塔架、铁桥，按 R 换方向',
     slide: '小球/小车会顺着滑下去', track: '铺在地上，上面放火车', arch: '下面有洞可以穿过',
     round: '圆砖：固定 1x1', roundplate: '圆板：固定 1x1 薄片', wheel: '立着的车轮：黑色轮胎 + 灰色轮毂；按 R 换朝向，让轮子对准要滚的方向',
+    gear: '会自己慢慢转的齿轮：做风车、钟表、机械装饰',
     curved: '顶面圆滑的斜面，按 R 换朝向；适合做流线型的车头、屋顶', stairs: '2x2 的两级台阶，按 R 换朝向（高的一边在箭头尾部）',
     window: '固定 1 格宽、2 块砖高；按 R 转方向；白色窗框不跟随所选颜色', door: '固定 1 格宽、3 块砖高；按 R 转方向',
     ladder: '4 块砖高的梯子，按 R 转方向', tree: '固定 2x2；棕色树干、绿色树冠', flower: '固定 1x1 的小花', minifig: '4 块砖高的小人，按 R 转方向',
@@ -1452,7 +1587,7 @@
         const card = document.createElement('div');
         card.className = 'card';
         const best = prog[m.id];
-        card.innerHTML = '<h3>' + modelName(m) + '</h3>'
+        card.innerHTML = '<img class="thumb" loading="lazy" alt="" src="thumbs/' + m.id + '.png" onerror="this.style.display=\'none\'"><h3>' + modelName(m) + '</h3>'
           + '<div class="meta">' + modelCat(m) + T(' · 难度 ') + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + T(' 块 · ') + makeSteps(m.bricks).length + T(' 步</div>')
           + '<div class="best">' + (best ? T('最佳 ') + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : T('还没搭过')) + '</div>';
         card.onclick = async () => {
@@ -1664,6 +1799,21 @@
   $('btn-models').onclick = openPicker;
   $('btn-rotate').onclick = rotate;
   $('btn-undo').onclick = undo;
+  $('btn-redo').onclick = redo;
+  // 涂色模式（桌面按钮 / 触屏按钮共用同一个开关状态）
+  function setPaint(v) {
+    paintMode = v;
+    if (v) delMode = false;
+    $('btn-del').classList.toggle('on', delMode);
+    $('btn-paint').classList.toggle('on', paintMode);
+    $('btn-paint-d').classList.toggle('on', paintMode);
+    toast(paintMode ? T('涂色模式：点一块积木，换成当前颜色') : T('涂色模式已关闭'));
+  }
+  $('btn-paint').onclick = () => setPaint(!paintMode);
+  $('btn-paint-d').onclick = () => setPaint(!paintMode);
+  $('btn-redo-m').onclick = redo;
+  $('btn-challenge').onclick = startChallenge;
+  $('btn-shot').onclick = shoot;
   // 触屏底部工具栏（桌面端不显示）
   $('btn-drawer').onclick = () => {
     const open = document.body.classList.toggle('drawer-open');
@@ -1680,6 +1830,7 @@
   for (const id of ['btn-home', 'btn-home-d']) $(id).onclick = resetView;
   $('btn-del').onclick = () => {
     delMode = !delMode;
+    if (delMode) setPaint(false);
     $('btn-del').classList.toggle('on', delMode);
     toast(delMode ? T('删除模式：点一下积木把它拿掉') : T('删除模式已关闭'));
   };
@@ -1746,7 +1897,7 @@
     if (ok) Object.assign(c.brick, { x: hover.x, y: hover.y, z: hover.z });   // 只改位置，形状/颜色/朝向都不变
     else Object.assign(c.brick, c.from);                                      // 放不下或被中断：回到原处
     putBrickBack(c.brick);
-    if (ok) { state.undo.push({ type: 'move', brick: c.brick, from: c.from }); animatePlace(c.brick); playSnap(1, c.brick.w * c.brick.d * c.brick.h); }
+    if (ok) { state.undo.push({ type: 'move', brick: c.brick, from: c.from, to: { x: c.brick.x, y: c.brick.y, z: c.brick.z } }); state.redo.length = 0; animatePlace(c.brick); playSnap(1, c.brick.w * c.brick.d * c.brick.h); }
     else if (!cancelled) playWarn();
     rebuildCells(); syncBrickMeshes();
     hover = null; updateHoverVisual();
@@ -1902,6 +2053,12 @@
         dragging = false; panning = false;
         return;
       }
+      // 涂色模式：点一下已有积木 = 换成当前颜色
+      if (paintMode) {
+        paintAt(e.clientX, e.clientY);
+        dragging = false; panning = false;
+        return;
+      }
       hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
       hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
       updateHoverVisual();
@@ -1960,7 +2117,10 @@
     }
     if (hasCar && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) return;
     if (k === 'r') rotate();
+    else if ((e.ctrlKey || e.metaKey) && k === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
     else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undo(); }
+    else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); }
+    else if (k === 'p') setPaint(!paintMode);
     else if (/^[0-9]$/.test(e.key)) {
       const sh = shape(), i = e.key === '0' ? 9 : parseInt(e.key, 10) - 1;
       if (i < SIZES.length && !(sh.dyn || sh.fixed)) {
@@ -1987,6 +2147,12 @@
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016);
     lastT = t;
+    if (challenge) renderChallenge();          // 挑战计时显示，每帧刷一次（只改一行文字）
+    for (const m of spinMeshes) {              // 齿轮自转
+      const b = m.userData.brick;
+      b.angle = (b.angle || 0) + dt * 1.4;
+      m.rotation.y = b.angle;
+    }
     if (spinOn && !dragging && !panning && !pinch && mode !== 'baby') {
       cam.theta += dt * 0.38;
       updateCamera();
@@ -2346,7 +2512,7 @@
   $('btn-baby-free').onclick = toFreeMode;
 
   // 调试/自动化测试用句柄
-  window.__lego = { state, cam, camera, scene, renderer, sun, entities, spawn, surfaceAt, pieceGeometry, setBricks, rebuildCells, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
+  window.__lego = { COLORS, MODELS: window.LEGO_MODELS, state, cam, camera, scene, renderer, sun, entities, spawn, surfaceAt, pieceGeometry, setBricks, rebuildCells, addBrick, syncBrickMeshes, startChallenge, redo, undo, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
     pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
