@@ -757,8 +757,8 @@ window.LEGO_MODELS = (function () {
     y = legs([3, 3, 4, 4, 5, 5], y, [0, 1, 2, 3, 4], [], BROWN);
     b.push(plate(4, y, 4, 4, 4, GRAY), plate(8, y, 4, 2, 4, GRAY), plate(4, y, 8, 4, 2, GRAY), plate(8, y, 8, 2, 2, GRAY));  y += 1;   // 第二层平台（115m），凸出腿外一圈
     // 第三段（115～276m）：又高又直的一段，中途往里收一格
-    const up = []; for (let k = 0; k < 18; k++) up.push(k < 11 ? 5 : 6);
-    y = legs(up, y, [1, 5, 9, 13], [], GRAY);
+    const up = []; for (let k = 0; k < 8; k++) up.push(k < 5 ? 5 : 6);   // 真塔 高:宽 ≈ 2.4:1 → 14 格宽 ≈ 84 板高，这段直筒不能再像旧版那样拉 18 层
+    y = legs(up, y, [1, 4], [], GRAY);
     b.push(plate(6, y, 6, 2, 2, GRAY));  y += 1;           // 顶层平台（276m）
     b.push(brick(6, y, 6, 2, 2, GRAY), brick(6, y + 3, 6, 2, 2, GRAY), plate(6, y + 6, 6, 2, 2, GRAY));  y += 7;   // 顶上的小塔
     for (const x of [6, 7]) for (const z of [6, 7]) b.push(round(x, y, z, GRAY));
