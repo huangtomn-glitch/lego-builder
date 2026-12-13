@@ -707,28 +707,43 @@ window.LEGO_MODELS = (function () {
   }
 
 
-  // ---------- 埃菲尔铁塔（按真塔比例：底座 14 格宽、高约 36 格；四条向内收的腿 + 铁艺格架 + 底层拱门 + 两层平台 + 天线） ----------
+  // ---------- 埃菲尔铁塔 ----------
+  // 引擎上限 20 块砖高（60 板）。比例按真塔约 2.4:1：底座 12 格宽、总高 59 板。
+  // 识别点：四条腿分四段向内收（每段只往一个轴内收一格，否则支撑不足一半会被判悬空）
+  //        + 底层四面拱门 + 两层外挑平台（带栏杆）+ 上段逐层收窄 + 塔尖天线。
   function eiffel() {
     const b = [];
-    const IRON = DBROWN, DECK = GRAY;
-    const feet = [[0, 0], [8, 0], [0, 8], [8, 8]];
-    // 塔基：四条 2x2 的腿（10 格见方），每面三座拱门 —— 中间全是空的，一眼看穿四个塔脚
-    for (const [x, z] of feet) b.push(brick(x, 0, z, 2, 2, IRON));
-    for (const x of [2, 4, 6]) b.push(arch(x, 0, 0, 2, 1, IRON, 0), arch(x, 0, 9, 2, 1, IRON, 3));
-    for (const z of [2, 4, 6]) b.push(arch(0, 0, z, 1, 2, IRON, 1), arch(9, 0, z, 1, 2, IRON, 1));
-    for (const y of [3, 6, 9]) for (const [x, z] of feet) b.push(brick(x, y, z, 2, 2, IRON));
-    // 第一层平台：铺成一块完整的方台（三层薄板，一层层从四条腿上长出来）
-    for (let k = 0; k < 3; k++) slab(b, 12 + k, boxCells(0, 0, 10, 10), DECK, 1);
-    // 中段：四条腿往内收一格（8 格见方），中间照样是空的
-    for (const y of [15, 18, 21, 24, 27]) for (const [x, z] of [[1, 1], [7, 1], [1, 7], [7, 7]]) b.push(brick(x, y, z, 2, 2, IRON));
-    // 第二层平台
-    for (let k = 0; k < 3; k++) slab(b, 30 + k, boxCells(0, 0, 10, 10), DECK, 1);
-    // 上段：从平台中间长出一截实心的塔头，一路收成 2x2，再插上塔尖和天线
-    slab(b, 33, boxCells(2, 2, 6, 6), IRON, 3);
-    slab(b, 36, boxCells(3, 3, 4, 4), IRON, 3);
-    slab(b, 39, boxCells(4, 4, 2, 2), IRON, 3);
-    for (const x of [4, 5]) for (const z of [4, 5]) b.push({ x, y: 42, z, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' });
-    for (const dy of [0, 3, 6, 9, 12]) b.push(round(4, 45 + dy, 4, IRON));
+    const IRON = DBROWN, DECK = DGRAY;
+    const BASE = 12;
+    const legsAt = (ix, iz) => {
+      const a = ix, c = BASE - 2 - ix, p = iz, q = BASE - 2 - iz;
+      return [[a, p], [c, p], [a, q], [c, q]];
+    };
+    const legs = (y0, y1, ix, iz) => {
+      for (let y = y0; y < y1; y += 3) for (const [x, z] of legsAt(ix, iz)) b.push(brick(x, y, z, 2, 2, IRON));
+    };
+    // 底层拱门（四面，避开四个 2x2 塔脚）
+    for (const x of [2, 4, 6, 8]) b.push(arch(x, 0, 0, 2, 1, IRON, 0), arch(x, 0, BASE - 1, 2, 1, IRON, 3));
+    for (const z of [2, 4, 6, 8]) b.push(arch(0, 0, z, 1, 2, IRON, 1), arch(BASE - 1, 0, z, 1, 2, IRON, 3));
+    // 下段四腿（不动）→ 第一层平台（3 层薄板从腿上往外长）
+    legs(0, 9, 0, 0);
+    for (let k = 0; k < 3; k++) slab(b, 9 + k, boxCells(0, 0, BASE, BASE), DECK, 1);
+    // 中段四腿：先在 x 方向收一格，再在 z 方向收一格（每次只有一格错位，支撑才够）
+    legs(12, 21, 1, 0);
+    legs(21, 27, 1, 1);
+    for (let k = 0; k < 3; k++) slab(b, 27 + k, boxCells(2, 2, 8, 8), DECK, 1);
+    // 上段四腿再收一格 → 塔身
+    legs(30, 36, 2, 1);
+    slab(b, 36, boxCells(2, 2, 8, 8), IRON, 1);      // 从腿顶往外长一层
+    slab(b, 37, boxCells(3, 3, 6, 6), IRON, 1);
+    slab(b, 38, boxCells(3, 3, 6, 6), IRON, 1);
+    slab(b, 39, boxCells(3, 3, 6, 6), IRON, 3);
+    slab(b, 42, boxCells(4, 4, 4, 4), IRON, 3);
+    slab(b, 45, boxCells(5, 5, 2, 2), IRON, 3);
+    // 塔尖：两个圆锥 + 递减的圆砖当尖塔，顶端一根细天线
+    b.push({ x: 5, y: 48, z: 5, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' },
+           { x: 6, y: 48, z: 6, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' });
+    for (const y of [51, 54, 57]) b.push(round(5, y, 5, IRON));
     return b;
   }
 
