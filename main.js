@@ -5,7 +5,7 @@
   const GAP = 0.06;
   const GRID = 32;
   const HALF = GRID / 2;
-  const MAX_Y = 60;
+  const MAX_Y = 126;   // 上限提高以容纳埃菲尔铁塔这类高塔（旧模型 121 板）
   const STEP_MAX = 14;          // 分步时每步最多多少块（单层超了也不拆）
   const GRAVITY = 22;           // 小球/小车重力（世界单位/秒²）
 
@@ -84,6 +84,7 @@
   const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const hexCss = (hex) => '#' + hex.toString(16).padStart(6, '0');
   // 零件种类 id：没写 shape 的按厚度区分砖/板；圆件按厚度区分圆砖/圆板
+  const SPAN_SHAPES = new Set(['lattice', 'arch', 'track', 'slide', 'plate', 'tile']);   // 可以两头搭柱子的"梁"
   const pieceId = (b) => b.shape ? (b.shape === 'round' && b.h === 1 ? 'roundplate' : b.shape) : (b.h === 1 ? 'plate' : 'brick');
   const shapeOf = (b) => SHAPES.find(s => s.id === pieceId(b));
 
@@ -1667,7 +1668,34 @@
       const j = state.cells.get(key(b.x + x, b.y - 1, b.z + z));   // 下面那块顶上必须有凸点（光面板、栅栏、植物、门窗等上面不能插东西）
       if (j !== undefined && !NO_TOP.has(pieceId(state.bricks[j]))) under++;
     }
-    return under * 2 >= total;
+    if (under >= 1) return true;   // 只要有一个凸点咬着就算接上（放宽：允许梁/平台悬挑）
+    // 桁架梁/拱门/轨道/滑梯 可以"两头搭在柱子上"：真实乐高就是靠两端凸点咬合，
+    // 中间悬空是结构的一部分（铁塔的横撑、桥面、过山车轨道都靠这个）
+    if (SPAN_SHAPES.has(pieceId(b))) {
+      const alongX = b.w >= b.d, n = alongX ? b.w : b.d, w2 = alongX ? b.d : b.w;
+      let ends = 0;
+      for (const e of [0, n - 1]) {
+        let sup = 0;
+        for (let k = 0; k < w2; k++) {
+          const x = alongX ? b.x + e : b.x + k;
+          const z = alongX ? b.z + k : b.z + e;
+          if (b.y === 0) { sup++; continue; }
+          const j = state.cells.get(key(x, b.y - 1, z));
+          if (j !== undefined && !NO_TOP.has(pieceId(state.bricks[j]))) sup++;
+        }
+        if (sup > 0) ends++;
+      }
+      if (ends >= 2) return true;
+      // 桁架梁只要端头侧面贴着别的零件就算装上（真实乐高的梁端就是这样咬在柱子上）
+      for (const e of [0, n - 1]) for (let k = 0; k < w2; k++) {
+        const x = alongX ? b.x + e : b.x + k, z = alongX ? b.z + k : b.z + e;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          for (let y = 0; y < b.h; y++) if (state.cells.has(key(x + dx, b.y + y, z + dz))) return true;
+        }
+      }
+      return false;
+    }
+    return false;
   }
 
 

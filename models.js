@@ -725,41 +725,46 @@ window.LEGO_MODELS = (function () {
   }
 
 
-// ---------- 埃菲尔铁塔 ----------
-  // 引擎限制：只能向上堆叠，不允许横向跨接 —— 大平台、横梁、镂空塔腿都会被判悬空，
-  // 所以真正的埃菲尔结构造不出来。这里用"同心方环逐层内收"（每 3 块砖收一圈）：
-  // 靠下一圈的一格重叠拿到一半支撑，天然对称、不破面，外形是由宽到窄的阶梯塔身，
-  // 底部四面留拱门、顶部收成塔尖。总高用满 60 板（20 块砖）。
+// ---------- 埃菲尔铁塔（按真塔比例：底座 14 格宽、高约 36 格；四条向内收的腿 + 铁艺格架 + 底层拱门 + 两层平台 + 天线） ----------
   function eiffel() {
     const b = [];
-    const IRON = DBROWN, DECK = DGRAY;
-    const a = 12;
-    const ring = (w, y, ci, layers) => {
-      const o = Math.floor((a - w) / 2);
-      for (let k = 0; k < (layers || 1) * 3; k += 3) {
-        if (w <= 2) { b.push(brick(o, y + k, o, 2, 2, ci)); continue; }
-        for (let x = 0; x < w; x += 2) {
-          b.push(brick(o + x, y + k, o, Math.min(2, w - x), 2, ci));
-          b.push(brick(o + x, y + k, o + w - 2, Math.min(2, w - x), 2, ci));
+    const W = 14, IRON = DBROWN;                              // 真塔是"埃菲尔铁塔棕"
+    const lat = (x, y, z, len, dir) => ({ x, y, z, w: dir % 2 === 0 ? len : 1, d: dir % 2 === 0 ? 1 : len, h: 3, ci: IRON, shape: 'lattice', dir });
+    // 一段塔身：offsets 是每一层腿离外角的格数；腿往里挪的那一层用 2x2 的砖跨在新旧位置上；thick 里的层用 2x2 粗腿
+    const legs = (offsets, y0, railAt, thick, col) => {
+      offsets.forEach((o, k) => {
+        const y = y0 + k * 3, prev = k > 0 ? offsets[k - 1] : o, step = o !== prev;
+        const m = Math.min(o, prev), big = step || thick.includes(k), sz = big ? 2 : 1;
+        const lo = big ? m : o, hi = big ? W - 2 - m : W - 1 - o;
+        for (const [cx, cz] of [[lo, lo], [hi, lo], [lo, hi], [hi, hi]]) b.push(brick(cx, y, cz, sz, sz, col));
+        if (railAt.includes(k)) {
+          const inner = big ? m + 2 : o + 1, outer = big ? W - 3 - m : W - 2 - o;
+          const fill = (place) => { let x = inner; while (x <= outer) { const len = Math.min(4, outer - x + 1); if (len === 3) { place(x, 2); place(x + 2, 1); x += 3; } else { place(x, len); x += len; } } };
+          for (const zz of [big ? m : o, big ? W - 1 - m : W - 1 - o]) fill((x, len) => b.push({ ...lat(x, y, zz, len, 0), ci: col }));
+          for (const xx of [big ? m : o, big ? W - 1 - m : W - 1 - o]) fill((x, len) => b.push({ ...lat(xx, y, x, len, 1), ci: col }));
         }
-        for (let z = 2; z < w - 2; z += 2) {
-          b.push(brick(o, y + k, o + z, 2, Math.min(2, w - 2 - z), ci));
-          b.push(brick(o + w - 2, y + k, o + z, 2, Math.min(2, w - 2 - z), ci));
-        }
-      }
+      });
+      return y0 + offsets.length * 3;
     };
-    // 底层：四角塔脚 + 每面四座拱门（拱门 2 格厚，正好补满这一圈的厚度）
-    for (const [x, z] of [[0, 0], [a - 2, 0], [0, a - 2], [a - 2, a - 2]]) b.push(brick(x, 0, z, 2, 2, IRON));
-    for (const x of [2, 4, 6, 8]) b.push(arch(x, 0, 0, 2, 2, IRON, 0), arch(x, 0, a - 2, 2, 2, IRON, 3));
-    for (const z of [2, 4, 6, 8]) b.push(arch(0, 0, z, 2, 2, IRON, 1), arch(a - 2, 0, z, 2, 2, IRON, 3));
-    // 塔身：每圈 3 块砖，逐圈内收 2 格（12 → 10 → 8 → 6 → 4 → 2）
-    let y = 3;
-    for (const w of [10, 8, 6, 4]) { ring(w, y, IRON, 3); y += 9; }
-    ring(2, y, IRON, 1);
-    // 塔尖：圆锥 + 递减圆砖 + 细天线
-    b.push({ x: 5, y: y + 3, z: 5, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' },
-           { x: 6, y: y + 3, z: 6, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' });
-    b.push(round(5, y + 6, 5, IRON), round(5, y + 9, 5, IRON), round(5, y + 12, 5, DECK));
+    let y = 0;
+    // 第一段（0～57m）：底部两层是粗腿 + 一圈拱门，往上腿一格一格往里收，腿之间是格架
+    y = legs([0, 0, 1, 1, 2, 2, 3], y, [3, 4, 5, 6], [0, 1], IRON);   // 真塔下面深、上面浅
+    for (const yy of [0, 3]) for (let x = 2; x <= 10; x += 2) {
+      b.push(arch(x, yy, 0, 2, 1, IRON, 0), arch(x, yy, W - 1, 2, 1, IRON, 0), arch(0, yy, x, 1, 2, IRON, 1), arch(W - 1, yy, x, 1, 2, IRON, 1));
+    }
+    tileP(b, 2, 2, 10, 10, y, GRAY, 4, 4);  y += 1;         // 第一层平台（57m），比腿宽出一圈
+    // 第二段（57～115m）
+    y = legs([3, 3, 4, 4, 5, 5], y, [0, 1, 2, 3, 4], [], BROWN);
+    b.push(plate(4, y, 4, 4, 4, GRAY), plate(8, y, 4, 2, 4, GRAY), plate(4, y, 8, 4, 2, GRAY), plate(8, y, 8, 2, 2, GRAY));  y += 1;   // 第二层平台（115m），凸出腿外一圈
+    // 第三段（115～276m）：又高又直的一段，中途往里收一格
+    const up = []; for (let k = 0; k < 18; k++) up.push(k < 11 ? 5 : 6);
+    y = legs(up, y, [1, 5, 9, 13], [], GRAY);
+    b.push(plate(6, y, 6, 2, 2, GRAY));  y += 1;           // 顶层平台（276m）
+    b.push(brick(6, y, 6, 2, 2, GRAY), brick(6, y + 3, 6, 2, 2, GRAY), plate(6, y + 6, 6, 2, 2, GRAY));  y += 7;   // 顶上的小塔
+    for (const x of [6, 7]) for (const z of [6, 7]) b.push(round(x, y, z, GRAY));
+    for (const x of [6, 7]) for (const z of [6, 7]) b.push({ x, y: y + 3, z, w: 1, d: 1, h: 3, ci: GRAY, shape: 'cone' });
+    y += 6;
+    for (const dy of [0, 3, 6, 9]) b.push(round(6, y + dy, 6, GRAY));   // 天线
     return b;
   }
 

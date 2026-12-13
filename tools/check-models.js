@@ -5,6 +5,7 @@
 const path = require('path');
 global.window = {};
 require(path.join(__dirname, '..', 'models.js'));
+const SPAN_SHAPES = new Set(['lattice', 'arch', 'track', 'slide', 'plate', 'tile']);
 const SIZES = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6], [2, 8], [4, 4], [4, 6], [4, 8], [4, 2], [2, 1], [4, 1], [3, 3], [1, 8], [2, 10], [4, 10], [6, 6], [6, 8], [8, 8]];
 const key = (x, y, z) => x + ',' + y + ',' + z;
 // 顶上没有凸点的零件（真实乐高里上面不能再插东西）：光面板类、栅栏、植物、交通锥、小人、车轮、梯子、旗子、门窗
@@ -30,7 +31,29 @@ for (const m of window.LEGO_MODELS) {
       if (b.y === 0) under++;
       else { const j = below.get(key(b.x + x, b.y - 1, b.z + z)); if (j !== undefined && j !== i && !NO_TOP.has(pieceId(m.bricks[j]))) under++; }   // 下面那块顶上必须有凸点
     }
-    const ok = under * 2 >= total;
+    let ok = under >= 1;   // 规则放宽：只要有凸点咬着（梁/平台不再强求一半）
+    if (!ok && SPAN_SHAPES.has(pieceId(b)) && b.y > 0) {          // 梁：两头搭住柱子即可
+      const alongX = b.w >= b.d, n = alongX ? b.w : b.d, w2 = alongX ? b.d : b.w;
+      let ends = 0;
+      for (const e of [0, n - 1]) {
+        let sup = 0;
+        for (let k = 0; k < w2; k++) {
+          const x = alongX ? b.x + e : b.x + k, z = alongX ? b.z + k : b.z + e;
+          const j = below.get(key(x, b.y - 1, z));
+          if (j !== undefined && !NO_TOP.has(pieceId(m.bricks[j]))) sup++;
+        }
+        if (sup > 0) ends++;
+      }
+      ok = ends >= 2;
+      if (!ok) {                                        // 端头侧面贴着别的零件也算装上
+        for (const e of [0, n - 1]) for (let k = 0; k < w2; k++) {
+          const x = alongX ? b.x + e : b.x + k, z = alongX ? b.z + k : b.z + e;
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            for (let y = 0; y < b.h; y++) if (below.has(key(x + dx, b.y + y, z + dz))) { ok = true; }
+          }
+        }
+      }
+    }
     if (!ok) floating.push([b.x, b.y, b.z, b.w, b.d, b.shape || (b.h === 1 ? 'plate' : 'brick')]);
   });
   // 连通：上下左右贴着的零件算相连，必须能连到地面
