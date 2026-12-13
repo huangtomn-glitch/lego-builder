@@ -180,79 +180,73 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 小别墅（门朝 +z） ----------
+  // ---------- 小别墅（门朝 +z：屋脊沿 x 的坡屋顶 + 屋脊烟囱 + 门窗 + 门前台阶） ----------
   function villa() {
     const b = [];
-    const W = 10, D = 6, LAYERS = 4;
+    const W = 8, D = 8, LAYERS = 4;                       // 8x8 的方盒，4 块砖高（顶层当楼板）
     const xs = range(0, W), zs = range(1, D - 1);
-    const posts = new Set([0, W - 1]);
+    const front = D - 1, back = 0;
+    const doorX = 4, winX = [1, 6], sideZ = [2, 5], backX = [2, 5];
     for (let L = 0; L < LAYERS; L++) {
       const y = L * 3, odd = L % 2 === 1;
-      const win = L >= 2 ? new Set([2, 3, 6, 7]) : new Set();
-      const fb = (z) => (a, len, yy) => b.push(brick(a, yy, z, len, 1, posts.has(a) ? DBROWN : CREAM));
-      wall(b, xs, L <= 1 ? new Set([4, 5]) : win, posts, y, fb(D - 1), odd, 4);
-      wall(b, xs, win, posts, y, fb(0), odd, 4);
-      const sideOpen = L >= 2 ? new Set([2, 3]) : new Set();
-      wall(b, zs, sideOpen, new Set(), y, (a, len, yy) => b.push(brick(0, yy, a, 1, len, CREAM)), odd, 4);
-      wall(b, zs, sideOpen, new Set(), y, (a, len, yy) => b.push(brick(W - 1, yy, a, 1, len, CREAM)), odd, 4);
+      const ci = L === 0 ? DBROWN : CREAM;                // 底层深棕石基，上面奶白墙
+      if (L === LAYERS - 1) { tile(b, 0, 0, W, D, y, TAN, 4, 4); continue; }   // 顶层实心楼板，托住屋顶
+      const win = L >= 1;                                 // 窗户占 2 块砖高（y=3..8）
+      wall(b, xs, new Set(win ? [doorX].concat(winX) : [doorX]), new Set(), y, (a, len, yy) => b.push(brick(a, yy, front, len, 1, ci)), odd, 6);
+      wall(b, xs, win ? new Set(backX) : new Set(), new Set(), y, (a, len, yy) => b.push(brick(a, yy, back, len, 1, ci)), odd, 6);
+      wall(b, zs, win ? new Set(sideZ) : new Set(), new Set(), y, (a, len, yy) => b.push(brick(0, yy, a, 1, len, ci)), odd, 6);
+      wall(b, zs, win ? new Set(sideZ) : new Set(), new Set(), y, (a, len, yy) => b.push(brick(W - 1, yy, a, 1, len, ci)), odd, 6);
+      b.push(brick(1, y, 1, 6, 6, ci));                   // 里屋填实，上层填块和楼板才站得住
     }
-    b.push(brick(4, 0, D - 1, 2, 1, DBROWN), brick(4, 3, D - 1, 2, 1, DBROWN));   // 门
-    for (const x of [2, 6]) {                                                          // 前后窗
-      b.push(brick(x, 6, D - 1, 2, 1, LBLUE), brick(x, 9, D - 1, 2, 1, LBLUE));
-      b.push(brick(x, 6, 0, 2, 1, LBLUE), brick(x, 9, 0, 2, 1, LBLUE));
+    b.push({ x: doorX, y: 0, z: front, w: 1, d: 1, h: 9, ci: DBROWN, shape: 'door', dir: 0 });
+    for (const x of winX) b.push({ x, y: 3, z: front, w: 1, d: 1, h: 6, ci: LBLUE, shape: 'window', dir: 0 });
+    for (const x of backX) b.push({ x, y: 3, z: back, w: 1, d: 1, h: 6, ci: LBLUE, shape: 'window', dir: 2 });
+    for (const z of sideZ) {
+      b.push({ x: 0, y: 3, z, w: 1, d: 1, h: 6, ci: LBLUE, shape: 'window', dir: 3 });
+      b.push({ x: W - 1, y: 3, z, w: 1, d: 1, h: 6, ci: LBLUE, shape: 'window', dir: 1 });
     }
-    for (const x of [0, W - 1]) b.push(brick(x, 6, 2, 1, 2, LBLUE), brick(x, 9, 2, 1, 2, LBLUE)); // 侧窗
-    // 人字屋顶：底层斜面压在墙上，上面一层压在"阁楼楼板"上；楼板两端搭在山墙上
+    // 屋顶：屋脊沿 x。前后各三级斜面，一级比一级高、往里收，形成真正的坡屋顶和红三角山墙
     const ry = LAYERS * 3;
-    const row = (z0, y, dir) => { b.push(slope(0, y, z0, 4, 2, DRED, dir), slope(4, y, z0, 4, 2, DRED, dir), slope(8, y, z0, 2, 2, DRED, dir)); };
-    row(-1, ry, 3); row(D - 1, ry, 1);
-    // 第二层屋顶在烟囱位置 (x6-7, z2-3) 留一个 2x2 的洞，其余照常铺
-    b.push(slope(0, ry + 3, 1, 4, 2, DRED, 3), slope(4, ry + 3, 1, 2, 2, DRED, 3), slope(8, ry + 3, 1, 2, 2, DRED, 3));
-    b.push(slope(0, ry + 3, 3, 4, 2, DRED, 1), slope(4, ry + 3, 3, 2, 2, DRED, 1), slope(8, ry + 3, 3, 2, 2, DRED, 1));
-    b.push(slope(6, ry + 3, 1, 2, 1, DRED, 3), slope(6, ry + 3, 4, 2, 1, DRED, 1));
-    for (const cx of [2, 4, 6]) for (const y of [0, 3, 6, 9]) b.push(brick(cx, y, 1, 2, 4, CREAM)); // 屋里的柱子：三根 2x4 的粗柱子，把阁楼楼板稳稳托住
-    tile(b, 0, 1, W, D - 2, ry, CREAM, 2, 4);                   // 阁楼楼板（奶白，山墙从两头看就是它）
-    // 烟囱：从阁楼楼板往上砌，穿过屋顶的洞，高出屋脊两块
-    for (let i = 0; i < 3; i++) b.push(brick(6, ry + 3 + i * 3, 2, 2, 2, DGRAY));
-    b.push(plate(6, ry + 12, 2, 2, 2, DGRAY));
-    b.push(plate(4, 0, D, 2, 1, GRAY), plate(4, 0, D + 1, 2, 1, GRAY));           // 门前台阶和小路
-    b.push(round(1, 0, D, DGRAY), round(1, 3, D, DGRAY), roundPlate(1, 6, D, YELLOW)); // 路灯
-    for (const x of [7, 8]) b.push(round(x, 0, D, LGREEN), roundPlate(x, 3, D, LGREEN)); // 灌木
+    b.push(slope(0, ry, 0, W, 2, DRED, 3), slope(0, ry, 6, W, 2, DRED, 1));
+    b.push(slope(0, ry + 3, 1, W, 2, DRED, 3), slope(0, ry + 3, 5, W, 2, DRED, 1));
+    b.push(slope(0, ry + 6, 2, W, 2, DRED, 3), slope(0, ry + 6, 4, W, 2, DRED, 1));
+    b.push(plate(0, ry + 9, 3, W, 2, DRED));                       // 屋脊压条
+    b.push(brick(2, ry + 10, 3, 2, 2, DGRAY), plate(2, ry + 13, 3, 2, 2, DGRAY));   // 烟囱：长在屋脊上
+    b.push(brick(3, 0, D, 2, 1, GRAY), plate(3, 0, D + 1, 2, 1, GRAY));             // 门前台阶 + 小路
+    b.push(round(1, 0, D, LGREEN), roundPlate(1, 3, D, LGREEN));                    // 门边灌木
+    b.push(round(6, 0, D, LGREEN), roundPlate(6, 3, D, LGREEN));
     return b;
   }
 
-  // ---------- 城堡（城门朝 +z） ----------
+  // ---------- 城堡（城门朝 +z：四角红顶塔楼 + 城垛 + 拱形城门 + 红顶主楼） ----------
   function castle() {
     const b = [];
-    const towers = [[0, 0], [9, 0], [0, 9], [9, 9]];
-    for (const [tx, tz] of towers) {
-      for (let L = 0; L < 4; L++) {
-        const y = L * 3;
-        if (L % 2 === 0) b.push(brick(tx, y, tz, 1, 3, GRAY), brick(tx + 1, y, tz, 2, 3, GRAY));
-        else b.push(brick(tx, y, tz, 3, 1, GRAY), brick(tx, y, tz + 1, 3, 2, GRAY));
-      }
-      const ty = 12;
-      for (let dx = 0; dx < 3; dx++) for (let dz = 0; dz < 3; dz++) {    // 塔顶：一圈斜面 + 中间一块
-        if (dx === 1 && dz === 1) { b.push(brick(tx + 1, ty, tz + 1, 1, 1, DRED)); continue; }
+    const N = 12, front = N - 1, back = 0;
+    const xs = range(3, N - 3), zs = range(3, N - 3);      // 城墙只铺在角楼之间
+    for (const [tx, tz] of [[0, 0], [N - 3, 0], [0, N - 3], [N - 3, N - 3]]) {
+      for (let i = 0; i < 5; i++) b.push(brick(tx, i * 3, tz, 3, 3, GRAY));        // 3x3 实心塔身，5 块砖高
+      for (let dx = 0; dx < 3; dx++) for (let dz = 0; dz < 3; dz++) {               // 红色四坡尖顶
+        if (dx === 1 && dz === 1) { b.push(brick(tx + 1, 15, tz + 1, 1, 1, DRED)); continue; }
         const dir = dz === 0 ? 3 : dz === 2 ? 1 : dx === 0 ? 2 : 0;
-        b.push(slope(tx + dx, ty, tz + dz, 1, 1, DRED, dir));
+        b.push(slope(tx + dx, 15, tz + dz, 1, 1, DRED, dir));
       }
-      b.push(round(tx + 1, ty + 3, tz + 1, DRED), roundPlate(tx + 1, ty + 6, tz + 1, DRED));
     }
-    const xs = range(3, 9);
-    for (let L = 0; L < 3; L++) {
-      const y = L * 3, odd = L % 2 === 1;
-      wall(b, xs, L <= 1 ? new Set([5, 6]) : new Set(), new Set(), y, (a, len, yy) => b.push(brick(a, yy, 10, len, 1, GRAY)), odd, 2);
-      wall(b, xs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(a, yy, 1, len, 1, GRAY)), odd, 2);
-      wall(b, xs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(1, yy, a, 1, len, GRAY)), odd, 2);
-      wall(b, xs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(10, yy, a, 1, len, GRAY)), odd, 2);
+    for (let i = 0; i < 3; i++) {                                                  // 城墙 3 块砖高
+      const y = i * 3, odd = i % 2 === 1;
+      wall(b, xs, new Set([5, 6]), new Set(), y, (a, len, yy) => b.push(brick(a, yy, front, len, 1, GRAY)), odd, 3);
+      wall(b, xs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(a, yy, back, len, 1, GRAY)), odd, 3);
+      wall(b, zs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(0, yy, a, 1, len, GRAY)), odd, 3);
+      wall(b, zs, new Set(), new Set(), y, (a, len, yy) => b.push(brick(N - 1, yy, a, 1, len, GRAY)), odd, 3);
     }
-    for (const c of [3, 5, 7]) {                                                      // 城垛
-      b.push(brick(c, 9, 10, 1, 1, GRAY), brick(c, 9, 1, 1, 1, GRAY));
-      b.push(brick(1, 9, c, 1, 1, GRAY), brick(10, 9, c, 1, 1, GRAY));
-    }
-    b.push(brick(5, 0, 10, 2, 1, DBROWN), brick(5, 3, 10, 2, 1, DBROWN));            // 城门
-    b.push(plate(3, 0, 11, 6, 1, GRAY));                                             // 门前石板
+    b.push(brick(5, 0, front, 2, 1, DBROWN), brick(5, 3, front, 2, 1, DBROWN));     // 木门板
+    b.push(arch(5, 6, front, 2, 1, GRAY, 0));                                       // 石拱门楣（中间带圆弧）
+    for (const x of [3, 7]) { b.push(brick(x, 9, front, 2, 1, GRAY), brick(x, 9, back, 2, 1, GRAY)); }   // 城垛
+    for (const z of [3, 7]) { b.push(brick(0, 9, z, 1, 2, GRAY), brick(N - 1, 9, z, 1, 2, GRAY)); }
+    b.push(brick(5, 9, front, 2, 1, GRAY), brick(5, 12, front, 2, 1, GRAY), plate(5, 15, front, 2, 1, DRED));   // 城门楼 + 红顶
+    for (let i = 0; i < 6; i++) b.push(brick(4, i * 3, 1, 4, 4, GRAY));             // 主楼 4x4，6 块砖高（贴着后墙）
+    b.push(plate(4, 18, 1, 4, 4, GRAY));
+    b.push(slope(4, 19, 1, 4, 2, DRED, 3), slope(4, 19, 3, 4, 2, DRED, 1), plate(4, 22, 2, 4, 2, DRED));   // 主楼红色人字屋顶
+    b.push(plate(5, 0, N, 2, 1, GRAY));                                             // 门前石板
     return b;
   }
 
@@ -327,22 +321,31 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 滑梯乐园 ----------
+  // ---------- 滑梯乐园（攀爬塔台在中间，左边秋千架，右边两段滑梯接沙坑） ----------
   function playground() {
     const b = [];
-    tile(b, 0, 0, 2, 2, 0, BLUE, 2, 2);                    // 塔台
-    tile(b, 0, 0, 2, 2, 3, BLUE, 2, 2);
-    tile(b, 0, 0, 2, 2, 6, BLUE, 2, 2);
-    b.push(plate(0, 9, 0, 2, 2, YELLOW));                  // 平台
-    b.push(brick(0, 10, 0, 1, 1, YELLOW), brick(1, 10, 0, 1, 1, YELLOW)); // 平台后沿的扶手
-    b.push(brick(-1, 0, 0, 1, 1, RED), brick(-2, 0, 0, 1, 1, RED), plate(-2, 3, 0, 2, 1, GRAY)); // 梯子：两根立柱 + 横档
-    b.push(brick(-1, 4, 0, 1, 1, RED), brick(-2, 4, 0, 1, 1, RED), plate(-2, 7, 0, 2, 1, GRAY));
-    b.push(brick(2, 0, 0, 2, 2, RED), brick(2, 3, 0, 2, 2, RED));   // 撑住第一段滑梯的柱子
-    b.push(brick(6, 0, 0, 2, 2, RED));                            // 撑住第二段的柱子
-    b.push(slideP(2, 6, 0, 4, 2, RED, 0), slideP(6, 3, 0, 4, 2, RED, 0), slideP(10, 0, 0, 4, 2, RED, 0)); // 三段滑梯逐级往下
-    b.push(plate(14, 0, -1, 2, 4, TAN), plate(16, 0, -1, 2, 4, TAN));  // 沙坑
-    b.push(round(14, 0, 3, LGREEN), roundPlate(14, 3, 3, LGREEN), round(16, 0, 3, LGREEN), roundPlate(16, 3, 3, LGREEN)); // 灌木
-    b.push(round(0, 0, 4, GREEN), roundPlate(0, 3, 4, PINK));          // 花
+    // 攀爬塔台：x=0..3, z=2..5
+    for (const [px, pz] of [[0, 2], [2, 2], [0, 4], [2, 4]]) for (let i = 0; i < 2; i++)
+      b.push(brick(px, i * 3, pz, 2, 2, [BLUE, YELLOW][i]));
+    b.push(plate(0, 6, 2, 4, 4, YELLOW));                                                        // 平台
+    b.push(slope(0, 7, 2, 4, 1, BLUE, 3), slope(0, 7, 5, 4, 1, BLUE, 1), slope(0, 7, 3, 1, 2, BLUE, 2), slope(3, 7, 3, 1, 2, BLUE, 0), brick(1, 7, 3, 2, 2, BLUE));
+    b.push({ x: 1, y: 0, z: 6, w: 1, d: 1, h: 12, ci: DBROWN, shape: 'ladder', dir: 3 });         // 塔台爬梯
+    // 右边：两段红色滑梯接到沙坑
+    b.push(brick(4, 0, 2, 2, 2, RED));
+    b.push(slideP(4, 3, 2, 3, 2, RED, 0), slideP(6, 0, 2, 3, 2, RED, 0));
+    b.push(plate(9, 0, 2, 4, 4, TAN));                                                           // 沙坑
+    // 左边：秋千架（两根 2x2 白柱 + 红色横杆 + 两根链条 + 金色座椅）
+    for (const sx of [-6, -2]) for (let i = 0; i < 3; i++) b.push(brick(sx, i * 3, 3, 2, 2, WHITE));
+    b.push(plate(-6, 9, 3, 6, 1, RED));
+    for (const cx of [-4, -3]) {
+      b.push(brick(cx, 0, 3, 1, 1, GRAY), brick(cx, 4, 3, 1, 1, GRAY), plate(cx, 7, 3, 1, 1, GRAY), plate(cx, 8, 3, 1, 1, GRAY));
+    }
+    b.push(plate(-4, 3, 3, 2, 1, GOLD));                                                         // 座椅
+    b.push(round(0, 0, 6, LGREEN), roundPlate(0, 3, 6, LGREEN), round(3, 0, 6, LGREEN), roundPlate(3, 3, 6, LGREEN));   // 塔边灌木
+    // 三处独立的绿地
+    b.push({ x: 6, y: 0, z: -3, w: 2, d: 2, h: 9, ci: GREEN, shape: 'tree' });
+    b.push({ x: 9, y: 0, z: -3, w: 2, d: 2, h: 9, ci: GREEN, shape: 'tree' });
+    b.push({ x: 13, y: 0, z: 6, w: 1, d: 1, h: 3, ci: RED, shape: 'flower' });
     return b;
   }
 
@@ -475,43 +478,60 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 旋转木马 ----------
+  // ---------- 旋转木马（八角圆台 + 红白大鼓 + 尖顶条纹帐篷 + 外圈木马挂杆） ----------
   function carousel() {
     const b = [];
-    b.push(plate(0, 0, 0, 4, 4, RED));                         // 底盘
-    const seats = [[0, 0, YELLOW, RED], [3, 0, PINK, WHITE], [0, 3, LBLUE, WHITE], [3, 3, LGREEN, WHITE]];
-    for (const [x, z, c1, c2] of seats) b.push(round(x, 1, z, c1), roundPlate(x, 4, z, c2)); // 四个座位
-    for (const y of [1, 4, 7, 10]) for (const x of [1, 2]) for (const z of [1, 2]) b.push(round(x, y, z, GRAY)); // 2x2 的柱子
-    b.push(plate(1, 13, 0, 2, 4, BLUE), plate(0, 14, 1, 4, 2, BLUE));   // 柱子顶上先用薄板搭成一个十字，再放顶棚
-    b.push(brick(0, 15, 0, 4, 4, BLUE));                       // 顶棚底
-    for (let x = 0; x < 4; x++) for (let z = 0; z < 4; z++) {  // 锥形顶：外圈斜面
-      if (x === 0 || x === 3 || z === 0 || z === 3) {
-        const dir = z === 0 ? 3 : z === 3 ? 1 : x === 0 ? 2 : 0;
-        b.push(slope(x, 18, z, 1, 1, BLUE, dir));
-      }
+    // 八角圆台（12x12 切角）
+    b.push(plate(2, 0, 2, 8, 8, DRED), plate(0, 0, 2, 2, 8, DRED), plate(10, 0, 2, 2, 8, DRED), plate(2, 0, 0, 8, 2, DRED), plate(2, 0, 10, 8, 2, DRED));
+    for (let i = 0; i < 4; i++) b.push(brick(3, 1 + i * 3, 3, 6, 6, i % 2 ? WHITE : RED));        // 红白大鼓
+    // 帐篷顶：6x6 -> 4x4 -> 2x2，每层边上加一圈斜面，一层层收成尖顶
+    b.push(brick(4, 13, 4, 4, 4, WHITE));
+    for (const [rx, rw] of [[3, 2], [5, 2], [7, 2]]) {                                    // 檐口一圈红白相间的斜面
+      b.push(slope(rx, 13, 3, rw, 1, rw === 2 && rx === 5 ? WHITE : RED, 3), slope(rx, 13, 8, rw, 1, rx === 5 ? WHITE : RED, 1));
     }
-    b.push(brick(1, 18, 1, 2, 2, BLUE));
-    for (const x of [1, 2]) for (const z of [1, 2]) b.push(roundPlate(x, 21, z, WHITE));
-    b.push(round(1, 22, 1, RED), roundPlate(1, 25, 1, YELLOW));
+    for (const rz of [4, 6]) { b.push(slope(3, 13, rz, 1, 2, rz === 6 ? WHITE : RED, 2), slope(8, 13, rz, 1, 2, rz === 6 ? WHITE : RED, 0)); }
+    b.push(brick(5, 16, 5, 2, 2, RED));
+    b.push(slope(4, 16, 4, 4, 1, WHITE, 3), slope(4, 16, 7, 4, 1, WHITE, 1), slope(4, 16, 5, 1, 2, WHITE, 2), slope(7, 16, 5, 1, 2, WHITE, 0));
+    b.push(slope(4, 19, 4, 1, 1, RED, 2), slope(5, 19, 4, 1, 1, RED, 0), slope(4, 19, 5, 1, 1, RED, 2), slope(5, 19, 5, 1, 1, RED, 0));
+    b.push(roundPlate(4, 22, 4, RED), roundPlate(5, 22, 4, RED), roundPlate(4, 22, 5, RED), roundPlate(5, 22, 5, RED));   // 尖顶上的红球
+    // 外圈四匹木马：铜柱 + 马身 + 马头
+    for (const [px, pz, bx, bz, bw, bd, hx, hz] of [
+      [1, 5, 1, 5, 2, 1, 2, 5], [10, 5, 9, 5, 2, 1, 9, 5],
+      [5, 1, 5, 1, 1, 2, 5, 2], [5, 10, 5, 9, 1, 2, 5, 9],
+    ]) {
+      b.push(round(px, 1, pz, GOLD), round(px, 4, pz, GOLD));
+      b.push(brick(bx, 7, bz, bw, bd, DBROWN));
+      b.push(round(hx, 10, hz, WHITE));
+    }
+    for (const [lx, lz] of [[0, 5], [11, 5], [5, 0], [5, 11]]) b.push(roundPlate(lx, 1, lz, YELLOW));   // 台边的灯
     return b;
   }
 
-  // ---------- 灯塔（门朝 +z） ----------
+  // ---------- 灯塔（门朝 +z：红白条纹塔身 + 瞭望台栏杆 + 灯室 + 红色尖顶） ----------
   function lighthouse() {
     const b = [];
-    b.push(brick(0, 0, 0, 2, 6, RED), brick(4, 0, 0, 2, 6, RED), brick(2, 0, 0, 2, 4, RED), brick(2, 0, 4, 2, 1, RED));
-    b.push(brick(2, 0, 5, 2, 1, DBROWN));                      // 门
-    b.push(brick(0, 3, 0, 2, 6, WHITE), brick(2, 3, 0, 2, 6, WHITE), brick(4, 3, 0, 2, 6, WHITE));
-    b.push(brick(1, 6, 1, 4, 4, RED), brick(1, 9, 1, 4, 4, WHITE), brick(1, 12, 1, 4, 4, RED), brick(1, 15, 1, 4, 4, WHITE)); // 红白条纹
-    b.push(brick(1, 18, 1, 4, 4, LBLUE), brick(1, 21, 1, 4, 4, DGRAY));   // 灯室 + 顶
-    for (let x = 1; x < 5; x++) for (let z = 1; z < 5; z++) {  // 尖顶
-      if (x === 1 || x === 4 || z === 1 || z === 4) {
-        const dir = z === 1 ? 3 : z === 4 ? 1 : x === 1 ? 2 : 0;
-        b.push(slope(x, 24, z, 1, 1, DGRAY, dir));
-      }
+    const N = 4, stripes = [GRAY, RED, WHITE, RED, WHITE, RED, WHITE, RED];   // 底层灰色石基，上面红白相间
+    b.push(plate(-1, 0, 0, 1, 4, GRAY), plate(N, 0, 0, 1, 4, GRAY), plate(0, 0, -1, N, 1, GRAY), plate(0, 0, N, N, 1, GRAY));
+    for (let i = 0; i < stripes.length; i++) {
+      const y = i * 3, ci = stripes[i];
+      b.push(brick(0, y, 0, 2, 3, ci), brick(2, y, 0, 2, 3, ci));               // 塔身里侧
+      if (i < 3) b.push(brick(0, y, 3, 1, 1, ci), brick(2, y, 3, 2, 1, ci));     // 底下三层正面留门洞
+      else b.push(brick(0, y, 3, N, 1, ci));                                      // 上面几层正面是整条
     }
-    b.push(brick(2, 24, 2, 2, 2, DGRAY), round(2, 27, 2, DGRAY), roundPlate(2, 30, 2, RED));
-    b.push(plate(2, 0, 6, 2, 1, GRAY));                        // 门口台阶
+    b.push({ x: 1, y: 0, z: 3, w: 1, d: 1, h: 9, ci: DBROWN, shape: 'door', dir: 0 });
+    const gy = stripes.length * 3;                                              // 24：瞭望台
+    b.push(plate(0, gy, 0, 4, 4, GRAY));
+    b.push({ x: 0, y: gy + 1, z: 0, w: 4, d: 1, h: 3, ci: WHITE, shape: 'fence', dir: 0 });
+    b.push({ x: 0, y: gy + 1, z: 3, w: 4, d: 1, h: 3, ci: WHITE, shape: 'fence', dir: 0 });
+    b.push(brick(1, gy + 1, 1, 2, 2, LBLUE), brick(1, gy + 4, 1, 2, 2, LBLUE), brick(1, gy + 7, 1, 2, 2, LBLUE));   // 灯室玻璃
+    b.push(brick(1, gy + 10, 1, 2, 2, DGRAY));                                   // 塔帽底座
+    b.push(slope(1, gy + 13, 1, 1, 1, RED, 2), slope(2, gy + 13, 1, 1, 1, RED, 0), slope(1, gy + 13, 2, 1, 1, RED, 2), slope(2, gy + 13, 2, 1, 1, RED, 0));
+    b.push(brick(2, gy + 16, 2, 1, 1, RED));                                          // 尖顶下面再收一节
+    b.push({ x: 2, y: gy + 19, z: 2, w: 1, d: 1, h: 3, ci: RED, shape: 'cone' });   // 红色尖顶
+    b.push({ x: 5, y: 0, z: 1, w: 1, d: 1, h: 12, ci: DBROWN, shape: 'ladder', dir: 3 });   // 靠在塔边的梯子
+    b.push(round(-2, 0, 2, GRAY), roundPlate(-2, 3, 2, GRAY), round(5, 0, 2, GRAY), roundPlate(5, 3, 2, GRAY));   // 礁石
+    b.push(round(0, 0, -2, GRAY), round(3, 0, -2, GRAY));
+    b.push(round(-1, 0, 4, LGREEN), roundPlate(-1, 3, 4, LGREEN), round(5, 0, 3, LGREEN), roundPlate(5, 3, 3, LGREEN));   // 灌木
     return b;
   }
 
@@ -676,38 +696,36 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 风车（门朝 +z，叶片在正面的十字架） ----------
+  // ---------- 风车（门朝 +z：深棕塔身 + 正面格架白风轮 + 白叶出头） ----------
   function windmill() {
     const b = [];
-    // 底层塔身 6x6 三层
-    for (const y of [0, 3, 6]) tile(b, 0, 0, 6, 6, y, TAN, 2, 6);
-    b.push({ x: 3, y: 0, z: 6, w: 1, d: 1, h: 9, ci: TAN, shape: 'door', dir: 0 });   // 门（贴着正面）
-    b.push({ x: 1, y: 0, z: 6, w: 1, d: 1, h: 6, ci: TAN, shape: 'window', dir: 0 }); // 底层的窗
-    b.push({ x: 2, y: 0, z: 7, w: 2, d: 2, h: 6, ci: GRAY, shape: 'stairs', dir: 0 }); // 门前台阶
-    // 二层 4x4 两层，正面多出一排用来放窗和撑住轴
-    for (const y of [9, 12]) tile(b, 1, 1, 4, 4, y, TAN, 2, 4);
-    b.push(brick(1, 9, 5, 2, 1, TAN), brick(3, 9, 5, 2, 1, TAN), brick(1, 12, 5, 2, 1, TAN), brick(3, 12, 5, 2, 1, TAN));
-    b.push({ x: 0, y: 9, z: 3, w: 1, d: 1, h: 6, ci: TAN, shape: 'window', dir: 3 }); // 二楼的窗（开在侧面，正面那排要留给叶片的轴）
-    // 屋顶：外圈斜面 + 屋顶尖
-    for (let x = 1; x <= 4; x++) for (let z = 1; z <= 4; z++) {
-      if (x > 1 && x < 4 && z > 1 && z < 4) continue;
-      const dir = z === 1 ? 3 : z === 4 ? 1 : x === 1 ? 2 : 0;
-      b.push(slope(x, 15, z, 1, 1, DRED, dir));
+    const lat = (x, y, z, len, ci) => b.push({ x, y, z, w: len, d: 1, h: 3, ci, shape: 'lattice', dir: 0 });
+    for (let i = 0; i < 8; i++) {                                   // 下段 6x6（4 块砖），上段 4x4（4 块砖），正面都在 z=5
+      const y = i * 3, ci = i === 0 ? DGRAY : DBROWN;
+      if (i < 4) {
+        b.push(brick(0, y, 0, 6, 4, ci), brick(0, y, 4, 6, 1, ci));  // 里侧
+        b.push(brick(2, y, 5, 2, 1, WHITE));                        // 正中的下叶片：一条白墙
+        if (i < 3) b.push(brick(0, y, 5, 1, 1, ci), brick(4, y, 5, 2, 1, ci));   // 门洞左边 + 右边
+        else b.push(brick(0, y, 5, 2, 1, ci), brick(4, y, 5, 2, 1, ci));          // 门洞上面补满
+      } else {
+        b.push(brick(1, y, 2, 4, 2, ci), brick(1, y, 4, 4, 1, ci));   // 4x4 段的里侧
+        b.push(brick(1, y, 5, 1, 1, ci), brick(2, y, 5, 2, 1, WHITE), brick(4, y, 5, 1, 1, ci));
+      }
     }
-    b.push(brick(2, 15, 2, 2, 2, DRED), brick(2, 18, 2, 2, 2, DRED));
-    // 轴：从屋顶前方伸出去
-    b.push(brick(2, 15, 5, 2, 2, DGRAY), brick(2, 18, 5, 2, 2, DGRAY));
-    // 叶片：竖柱 + 横杆 + 两端加厚，组成十字
-    b.push(brick(2, 21, 6, 2, 2, DGRAY), brick(2, 24, 6, 2, 2, DGRAY));
-    b.push(plate(1, 27, 6, 4, 2, WHITE), plate(0, 28, 6, 6, 2, WHITE));   // 叶片的横杆：先窄后宽两层薄板，从竖柱上长出来
-    b.push(brick(0, 29, 6, 2, 2, WHITE), brick(2, 29, 6, 2, 2, DGRAY), brick(4, 29, 6, 2, 2, WHITE));
-    b.push(plate(0, 32, 6, 2, 2, WHITE), brick(2, 32, 6, 2, 2, DGRAY), plate(4, 32, 6, 2, 2, WHITE));
-    b.push(plate(2, 35, 6, 2, 2, WHITE));
+    b.push({ x: 1, y: 0, z: 5, w: 1, d: 1, h: 9, ci: DBROWN, shape: 'door', dir: 0 });
+    // 风轮：两道格架横叶（下短上长，像张开的帆）+ 轴心 + 上叶
+    lat(-1, 24, 5, 4, WHITE); lat(3, 24, 5, 4, WHITE);
+    lat(-3, 27, 5, 4, WHITE); lat(1, 27, 5, 4, WHITE); lat(5, 27, 5, 4, WHITE);
+    b.push(brick(2, 30, 5, 2, 1, DGRAY));
+    b.push(brick(2, 33, 5, 2, 1, WHITE), brick(2, 36, 5, 2, 1, WHITE), plate(2, 39, 5, 2, 1, WHITE));
+    b.push(plate(1, 0, 6, 1, 1, GRAY));                             // 门口石板
+    b.push(round(0, 0, 6, LGREEN), roundPlate(0, 3, 6, LGREEN), round(4, 0, 6, LGREEN), roundPlate(4, 3, 6, LGREEN));
+    b.push({ x: 5, y: 0, z: 6, w: 1, d: 1, h: 3, ci: RED, shape: 'flower' });
     return b;
   }
 
 
-  // ---------- 埃菲尔铁塔 ----------
+// ---------- 埃菲尔铁塔 ----------
   // 引擎上限 20 块砖高（60 板）。比例按真塔约 2.4:1：底座 12 格宽、总高 59 板。
   // 识别点：四条腿分四段向内收（每段只往一个轴内收一格，否则支撑不足一半会被判悬空）
   //        + 底层四面拱门 + 两层外挑平台（带栏杆）+ 上段逐层收窄 + 塔尖天线。
