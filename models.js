@@ -749,22 +749,23 @@ window.LEGO_MODELS = (function () {
     let y = 0;
     // 第一段（0～57m）：底部两层是粗腿 + 一圈拱门，往上腿一格一格往里收，腿之间是格架
     y = legs([0, 0, 1, 1, 2, 2, 3], y, [3, 4, 5, 6], [0, 1], IRON);   // 真塔下面深、上面浅
-    for (const yy of [0, 3]) for (let x = 2; x <= 10; x += 2) {
-      b.push(arch(x, yy, 0, 2, 1, IRON, 0), arch(x, yy, W - 1, 2, 1, IRON, 0), arch(0, yy, x, 1, 2, IRON, 1), arch(W - 1, yy, x, 1, 2, IRON, 1));
+    for (const yy of [0, 3, 6]) for (let x = 2; x <= 10; x += 2) {
+      b.push(arch(x, yy, 0, 2, 2, IRON, 0), arch(x, yy, W - 2, 2, 2, IRON, 0));
+      if (x <= W - 6) b.push(arch(0, yy, x, 1, 2, IRON, 1), arch(W - 1, yy, x, 1, 2, IRON, 1));
     }
     tileP(b, 2, 2, 10, 10, y, GRAY, 4, 4);  y += 1;         // 第一层平台（57m），比腿宽出一圈
     // 第二段（57～115m）
-    y = legs([3, 3, 4, 4, 5, 5], y, [0, 1, 2, 3, 4], [], BROWN);
+    y = legs([3, 3, 4, 4, 5, 5], y, [0, 1, 2, 3, 4], [], IRON);
     b.push(plate(4, y, 4, 4, 4, GRAY), plate(8, y, 4, 2, 4, GRAY), plate(4, y, 8, 4, 2, GRAY), plate(8, y, 8, 2, 2, GRAY));  y += 1;   // 第二层平台（115m），凸出腿外一圈
     // 第三段（115～276m）：又高又直的一段，中途往里收一格
-    const up = []; for (let k = 0; k < 8; k++) up.push(k < 5 ? 5 : 6);   // 真塔 高:宽 ≈ 2.4:1 → 14 格宽 ≈ 84 板高，这段直筒不能再像旧版那样拉 18 层
-    y = legs(up, y, [1, 4], [], GRAY);
+    const up = []; for (let k = 0; k < 18; k++) up.push(k < 11 ? 5 : 6);
+    y = legs(up, y, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], [], IRON);
     b.push(plate(6, y, 6, 2, 2, GRAY));  y += 1;           // 顶层平台（276m）
-    b.push(brick(6, y, 6, 2, 2, GRAY), brick(6, y + 3, 6, 2, 2, GRAY), plate(6, y + 6, 6, 2, 2, GRAY));  y += 7;   // 顶上的小塔
-    for (const x of [6, 7]) for (const z of [6, 7]) b.push(round(x, y, z, GRAY));
-    for (const x of [6, 7]) for (const z of [6, 7]) b.push({ x, y: y + 3, z, w: 1, d: 1, h: 3, ci: GRAY, shape: 'cone' });
+    b.push(brick(6, y, 6, 2, 2, IRON), brick(6, y + 3, 6, 2, 2, IRON));  y += 6;   // 塔顶小屋
+    for (const dy of [0, 3]) b.push(round(6, y + dy, 6, IRON));                       // 收到 1x1
     y += 6;
-    for (const dy of [0, 3, 6, 9]) b.push(round(6, y + dy, 6, GRAY));   // 天线
+    b.push({ x: 6, y, z: 6, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' }); y += 3;
+    for (const dy of [0, 3, 6]) b.push(round(6, y + dy, 6, GRAY));                    // 细天线
     return b;
   }
 
