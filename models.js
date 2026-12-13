@@ -57,52 +57,65 @@ window.LEGO_MODELS = (function () {
     return bricks.map(b => ({ ...b, x: b.x + dx, z: b.z + dz }));
   }
 
-  // ---------- 小黄鸭（朝 +x） ----------
+  // ---------- 小黄鸭（朝 +x：胖身子、短脖子、小方头 + 橘色扁嘴、两只橘色脚蹼） ----------
   function duck() {
     const b = [];
-    tile(b, 1, 0, 8, 6, 0, YELLOW, 2, 3);                    // 脚上一层收窄（只在前后收，这样上面每一块砖都有一半以上压在它上面）
-    tile(b, 0, 0, 10, 6, 3, YELLOW, 2, 3);                   // 身体
-    tile(b, 0, 0, 10, 6, 6, YELLOW, 2, 3);
-    tile(b, 1, 1, 9, 4, 9, YELLOW, 2, 4);                    // 背
-    b.push(slope(0, 9, 2, 1, 2, YELLOW, 2));                 // 翘起的尾巴
-    b.push(brick(5, 12, 1, 4, 1, YELLOW), brick(5, 12, 4, 4, 1, YELLOW), brick(5, 12, 2, 2, 2, YELLOW), brick(7, 12, 2, 2, 2, YELLOW)); // 头的底座
-    b.push(slope(9, 12, 2, 1, 2, ORANGE, 0));                // 嘴：从底座前面伸出去
-    b.push(brick(5, 15, 2, 2, 2, YELLOW), brick(7, 15, 2, 2, 2, YELLOW));  // 头
-    for (const z of [1, 4]) {                                // 头两侧：眼睛是黑砖
-      b.push(brick(5, 15, z, 1, 1, YELLOW), brick(6, 15, z, 2, 1, YELLOW), brick(8, 15, z, 1, 1, BLACK));
+    const Y = YELLOW, O = ORANGE, K = BLACK, W = WHITE;
+    // 1. 两只橘色脚蹼踩在地上，前面露出脚趾
+    for (const z of [1, 3]) for (const x of [2, 4]) {
+      b.push(plate(x, 0, z, 2, 2, O));
     }
-    for (let x = 5; x <= 7; x++) b.push(brick(x, 18, 2, 1, 2, YELLOW));   // 头顶
-    b.push(slope(8, 18, 2, 1, 2, YELLOW, 0));                // 额头往前收
-    for (let x = 5; x <= 8; x++) { b.push(slope(x, 18, 1, 1, 1, YELLOW, 3)); b.push(slope(x, 18, 4, 1, 1, YELLOW, 1)); } // 头顶两侧收圆
-    b.push(plate(1, 12, 1, 4, 1, WHITE), plate(1, 12, 4, 4, 1, WHITE));   // 翅膀
-    b.push(plate(2, 0, -2, 2, 2, ORANGE), plate(2, 0, 6, 2, 2, ORANGE));  // 脚蹼
+    for (const z of [1, 4]) b.push(plate(7, 0, z, 1, 1, O), plate(8, 0, z, 1, 1, O));   // 露在前面的脚趾
+    // 2. 身体：肚子一层、背上一层、再收一层，屁股上翘
+    b.push(plate(2, 1, 1, 6, 4, Y));                        // 肚子底
+    b.push(brick(1, 2, 1, 2, 4, Y), brick(3, 2, 1, 2, 4, Y), brick(5, 2, 1, 2, 4, Y), brick(7, 2, 1, 2, 4, Y));
+    b.push(brick(1, 5, 1, 2, 4, Y), brick(3, 5, 1, 2, 4, Y), brick(5, 5, 1, 2, 4, Y), brick(7, 5, 1, 2, 4, Y));
+    b.push(brick(2, 8, 1, 2, 4, Y), brick(4, 8, 1, 2, 4, Y), brick(6, 8, 1, 2, 4, Y));
+    b.push(brick(1, 8, 2, 1, 2, Y), plate(1, 11, 2, 1, 2, Y));   // 翘起来的尾巴
+    // 3. 短脖子 + 小方头：两侧黑眼睛，前面一张橘色的扁嘴
+    b.push(brick(6, 11, 1, 2, 4, Y));                       // 脖子
+    b.push(brick(5, 14, 2, 2, 2, Y));                       // 头（中间）
+    for (const z of [1, 4]) b.push(brick(6, 14, z, 1, 1, Y), brick(7, 14, z, 1, 1, K));   // 黑眼睛
+    b.push(plate(7, 14, 2, 2, 2, O));                       // 橘色扁嘴（薄薄两片，鸭子嘴是扁的）
+    b.push(plate(7, 15, 2, 2, 2, O));                       // 嘴的上片
+    b.push(brick(5, 17, 2, 2, 2, Y));   // 头顶
+    for (const z of [1, 4]) b.push(plate(2, 11, z, 3, 1, W), plate(5, 11, z, 1, 1, W));   // 收在背上的白翅膀
+    for (const z of [1, 4]) b.push(plate(2, 12, z, 3, 1, W));   // 翅膀再垫一层
+    b.push(plate(1, 12, 2, 1, 2, Y));                      // 尾尖
+    b.push(plate(4, 11, 2, 1, 2, W), plate(4, 12, 2, 1, 2, W));
     return b;
   }
 
-  // ---------- 柴犬（坐姿，朝 +x） ----------
+  // ---------- 柴犬（站姿，朝 +x：尖三角耳、奶白的脸颊和腿、卷在背上的尾巴） ----------
   function dog() {
     const b = [];
-    tile(b, 0, 0, 6, 6, 0, ORANGE, 2, 6);                    // 后腿/屁股
-    tile(b, 0, 0, 6, 6, 3, ORANGE, 2, 6);
-    tile(b, 0, 1, 6, 4, 6, ORANGE, 2, 4);
-    for (const y of [9, 12, 15]) {                           // 直立的胸：前面是奶白色
-      b.push(brick(3, y, 1, 2, 4, ORANGE), brick(5, y, 1, 2, 4, CREAM), brick(7, y, 1, 2, 4, CREAM), brick(9, y, 1, 1, 4, CREAM));
+    const O = ORANGE, C = CREAM, K = BLACK;
+    const cone = (x, y, z, ci) => ({ x, y, z, w: 1, d: 1, h: 3, ci, shape: 'cone' });
+    // 1. 四条腿（前后各一对），脚是奶白的袜子、前面分趾
+    for (const x of [1, 5]) for (const z of [1, 3]) {
+      b.push(plate(x, 0, z, 2, 2, C));                     // 脚
+      b.push(plate(x + 2, 0, z, 1, 1, C), plate(x + 2, 0, z + 1, 1, 1, C));   // 脚趾
+      b.push(brick(x, 1, z, 2, 2, O));                     // 大腿
+      b.push(brick(x, 4, z, 2, 2, O));                     // 小腿
     }
-    for (const z of [1, 4]) {                                // 前腿：白爪子
-      b.push(brick(7, 0, z, 3, 1, CREAM), brick(7, 3, z, 3, 1, ORANGE), brick(7, 6, z, 3, 1, ORANGE));
-    }
-    b.push(brick(0, 9, 2, 1, 2, ORANGE), brick(0, 12, 2, 1, 2, ORANGE), slope(0, 15, 2, 1, 2, ORANGE, 2)); // 尾巴立在屁股上
-    b.push(brick(4, 18, 2, 4, 2, ORANGE), brick(8, 18, 2, 1, 2, CREAM));  // 头下层
-    for (const z of [1, 4]) b.push(brick(4, 18, z, 1, 1, ORANGE), brick(5, 18, z, 2, 1, ORANGE), brick(7, 18, z, 2, 1, CREAM)); // 奶白脸颊
-    b.push(brick(9, 18, 2, 1, 2, CREAM), roundPlate(9, 21, 2, BLACK), roundPlate(9, 21, 3, BLACK)); // 吻部 + 黑鼻头
-    b.push(brick(4, 21, 2, 4, 2, ORANGE), brick(8, 21, 2, 1, 2, ORANGE));  // 头上层
-    for (const z of [1, 4]) b.push(brick(4, 21, z, 1, 1, ORANGE), brick(5, 21, z, 2, 1, ORANGE), brick(7, 21, z, 1, 1, BLACK), brick(8, 21, z, 1, 1, ORANGE)); // 眼睛
-    b.push(brick(4, 24, 2, 1, 2, ORANGE));                   // 头顶
-    for (let x = 5; x <= 7; x++) b.push(brick(x, 24, 2, 1, 2, ORANGE));
-    b.push(slope(8, 24, 2, 1, 2, ORANGE, 0));                // 额头
-    for (let x = 5; x <= 7; x++) { b.push(slope(x, 24, 1, 1, 1, ORANGE, 3)); b.push(slope(x, 24, 4, 1, 1, ORANGE, 1)); }
-    for (const [z, dir] of [[1, 3], [4, 1]]) {               // 竖起的三角耳朵
-      b.push(brick(4, 24, z, 1, 1, ORANGE), slope(4, 27, z, 1, 1, ORANGE, dir));
+    // 2. 身体：下面一层奶白的肚子和胸，上面一层橘色的背
+    b.push(brick(0, 7, 1, 4, 4, C), brick(4, 7, 1, 4, 4, C));
+    b.push(brick(0, 10, 1, 4, 4, O), brick(4, 10, 1, 4, 4, O));
+    // 3. 尾巴：从屁股上立起来，再往前勾到背上 → 柴犬标志性的卷尾（侧看是个 J 形）
+    b.push(brick(0, 13, 2, 2, 2, O));
+    b.push(brick(1, 16, 2, 2, 2, O));
+    b.push(brick(1, 19, 2, 3, 2, C));                      // 卷到背上的蓬松尾尖（奶白，和橘色背对比）
+    b.push(plate(3, 22, 2, 1, 2, C));
+    // 4. 脖子 + 头：脸两侧奶白，头顶两只尖耳朵，前面是奶白的嘴筒和黑鼻头
+    b.push(brick(6, 13, 1, 2, 4, O));                      // 脖子
+    b.push(brick(5, 16, 2, 2, 2, O));                      // 头（中间）
+    for (const z of [1, 4]) b.push(brick(5, 16, z, 3, 1, C));           // 奶白的脸颊（短脸，柴犬不是长吻）
+    b.push(brick(7, 16, 2, 2, 2, C));                      // 往前伸出来的奶白嘴筒
+    b.push(plate(8, 19, 2, 1, 2, K));                      // 嘴筒尖上的黑鼻头
+    b.push(brick(5, 19, 2, 2, 2, O));                      // 头顶
+    for (const z of [1, 4]) b.push(brick(5, 19, z, 1, 1, C), brick(6, 19, z, 1, 1, K));   // 奶白的眉点 + 黑眼睛
+    for (const z of [1, 4]) {                                          // 竖起的尖三角耳
+      b.push(brick(6, 22, z, 1, 2, O), plate(6, 25, z, 1, 1, O));
     }
     return b;
   }
@@ -317,33 +330,41 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
-  // ---------- 霸王龙（头朝 +x：强壮后腿、悬空长尾、小短手、张嘴露白牙） ----------
+  // ---------- 霸王龙（朝 +x：高胯粗腿、水平长尾、又短又厚的方头 + 张嘴露牙） ----------
   function trex() {
     const b = [];
-    // 头朝 +x。后腿把身体撑离地面，脖子往前上方探，大头张着嘴，尾巴往上翘——这是霸王龙的辨识点
-    // 1. 粗壮的后腿（两条，z=1..2 和 z=4..5），三块砖高；脚掌往前伸
-    for (const z of [1, 4]) {
-      b.push(brick(2, 0, z, 2, 2, DGREEN), brick(2, 3, z, 2, 2, DGREEN), brick(2, 6, z, 2, 2, DGREEN));
-      b.push(plate(4, 0, z, 2, 2, DGREEN));
+    const G = DGREEN, C = CREAM, W = WHITE, Y = YELLOW;
+    // 1. 两条粗腿站在身体两侧（中间留缝，一眼看出是两条腿），脚掌往前伸、脚趾分开
+    for (const [z, fx] of [[0, 0], [4, 1]]) {
+      b.push(plate(fx, 0, z, 6, 2, G));                    // 脚掌（宽，稳稳地踩在地上）
+      b.push(brick(1, 1, z, 3, 2, G));                     // 小腿
+      b.push(brick(1, 4, z, 4, 2, G));                     // 大腿
+      b.push(brick(1, 7, z, 4, 2, G));                     // 大腿上段（把胯顶高）
+      b.push(plate(fx + 6, 0, z, 1, 2, G));                // 三趾的脚趾
+      b.push(plate(fx + 7, 0, z, 1, 1, C), plate(fx + 7, 0, z + 1, 1, 1, C));   // 爪子尖
     }
-    // 2. 身体：骑在两条腿上，一层层往前、往后长出来
-    b.push(brick(2, 9, 1, 2, 4, DGREEN));                        // 髋部（压在两条腿上）
-    b.push(brick(1, 12, 1, 2, 4, DGREEN), brick(3, 12, 1, 2, 4, DGREEN));   // 肚子
-    b.push(brick(4, 15, 1, 2, 4, CREAM), brick(0, 15, 2, 2, 2, DGREEN));    // 胸口（奶白色）+ 尾根
-    // 3. 小短手：从胸口两侧往前伸出一块薄板
-    for (const z of [1, 4]) b.push(plate(5, 18, z, 2, 1, LGREEN), roundPlate(6, 19, z, LGREEN));
-    // 4. 尾巴：从尾根往后一格、往上一格地翘起来，越往后是一样的粗细（霸王龙的尾巴很粗）
-    for (let i = 0; i < 5; i++) b.push(plate(-1 - i, 18 + i, 2, 2, 2, DGREEN));
-    b.push(slope(-5, 23, 2, 2, 2, DGREEN, 2));
-    // 5. 脖子：从胸口往前上方探
-    b.push(brick(4, 18, 2, 2, 2, DGREEN), brick(5, 21, 2, 2, 2, DGREEN));
-    // 6. 大头：下颌 + 上颌，中间留出张开的嘴，前面的牙是白色的
-    b.push(brick(4, 24, 2, 2, 2, DGREEN), brick(6, 24, 2, 2, 2, DGREEN));    // 下颌
-    b.push(brick(5, 27, 2, 2, 2, DGREEN));                                   // 上颌后半
-    b.push(plate(7, 27, 2, 1, 1, WHITE), plate(7, 27, 3, 1, 1, WHITE));      // 露出来的白牙
-    b.push(brick(5, 30, 2, 3, 2, DGREEN));                                   // 上颌（比下颌长，盖在牙上面）
-    b.push(roundPlate(7, 33, 2, YELLOW), roundPlate(7, 33, 3, YELLOW));      // 黄色的眼睛
-    b.push(slope(5, 33, 2, 1, 2, DGREEN, 0), slope(6, 33, 2, 1, 2, DGREEN, 0));   // 头顶往前收
+    // 2. 躯干：下面是奶白的肚子，上面是墨绿的背，胯再高一层 → 背高肚子沉
+    b.push(brick(1, 10, 1, 1, 4, C), brick(2, 10, 1, 1, 4, C), brick(3, 10, 1, 1, 4, C), brick(4, 10, 1, 1, 4, C));
+    b.push(brick(-1, 13, 1, 4, 4, G), brick(3, 13, 1, 4, 4, G));         // 背 / 胸（x=-1..6）
+    b.push(brick(1, 16, 1, 4, 4, G));                                    // 胯（比背高一层）
+    // 3. 尾巴：粗尾根，往后一块板一步只抬 1 块板 → 又粗又长又平
+    b.push(brick(-3, 16, 1, 4, 4, G));                                   // 尾根（粗）
+    b.push(plate(-5, 19, 1, 6, 4, G));                                   // 尾根后面还是 4 格宽
+    b.push(plate(-8, 20, 1, 6, 2, G));                                   // 收窄成 2 格宽
+    b.push(plate(-10, 21, 1, 4, 2, G));
+    b.push(plate(-12, 22, 1, 4, 2, G));
+    b.push(slope(-13, 23, 1, 2, 2, G, 2));                               // 尾尖
+    // 4. 头：长颚、厚头骨，张开的嘴是黑的口腔 + 前面一排白牙
+    b.push(brick(5, 16, 1, 4, 4, G));                                    // 脖子（一砖高，把头抬到和背同高）
+    b.push(brick(5, 19, 1, 6, 4, G));                                    // 下颚（长、厚）
+    b.push(plate(5, 22, 1, 2, 4, G));                                    // 咬合后部 / 脸颊
+    b.push(plate(7, 22, 1, 2, 2, BLACK), plate(7, 22, 3, 2, 2, BLACK));  // 口腔（黑色的嘴缝）
+    b.push(plate(9, 22, 1, 2, 2, W), plate(9, 22, 3, 2, 2, W));          // 前面的白牙
+    b.push(brick(5, 23, 2, 4, 2, G), brick(9, 23, 2, 2, 2, G));         // 上颚（前面收窄成 2 格宽）
+    for (const z of [1, 4]) b.push(brick(5, 23, z, 3, 1, G), brick(8, 23, z, 1, 1, Y));  // 侧墙 + 黄眼睛
+    b.push(plate(5, 26, 1, 2, 4, G));                                    // 头顶
+    b.push(slope(7, 26, 1, 2, 4, G, 0));                                 // 眉骨
+    b.push(slope(9, 26, 1, 2, 4, G, 0));                                 // 吻部往前下斜收
     return b;
   }
 
