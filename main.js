@@ -1587,7 +1587,7 @@
         const card = document.createElement('div');
         card.className = 'card';
         const best = prog[m.id];
-        card.innerHTML = '<img class="thumb" loading="lazy" alt="" src="thumbs/' + m.id + '.png" onerror="this.style.display=\'none\'"><h3>' + modelName(m) + '</h3>'
+        card.innerHTML = '<img class="thumb" loading="lazy" alt="" src="thumbs/' + m.id + '.jpg" onerror="this.style.display=\'none\'"><h3>' + modelName(m) + '</h3>'
           + '<div class="meta">' + modelCat(m) + T(' · 难度 ') + '★'.repeat(m.diff) + '☆'.repeat(3 - m.diff) + '<br />' + m.bricks.length + T(' 块 · ') + makeSteps(m.bricks).length + T(' 步</div>')
           + '<div class="best">' + (best ? T('最佳 ') + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars) + ' ' + fmtTime(best.time) : T('还没搭过')) + '</div>';
         card.onclick = async () => {
