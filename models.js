@@ -726,42 +726,40 @@ window.LEGO_MODELS = (function () {
 
 
 // ---------- 埃菲尔铁塔 ----------
-  // 引擎上限 20 块砖高（60 板）。比例按真塔约 2.4:1：底座 12 格宽、总高 59 板。
-  // 识别点：四条腿分四段向内收（每段只往一个轴内收一格，否则支撑不足一半会被判悬空）
-  //        + 底层四面拱门 + 两层外挑平台（带栏杆）+ 上段逐层收窄 + 塔尖天线。
+  // 引擎限制：只能向上堆叠，不允许横向跨接 —— 大平台、横梁、镂空塔腿都会被判悬空，
+  // 所以真正的埃菲尔结构造不出来。这里用"同心方环逐层内收"（每 3 块砖收一圈）：
+  // 靠下一圈的一格重叠拿到一半支撑，天然对称、不破面，外形是由宽到窄的阶梯塔身，
+  // 底部四面留拱门、顶部收成塔尖。总高用满 60 板（20 块砖）。
   function eiffel() {
     const b = [];
     const IRON = DBROWN, DECK = DGRAY;
-    const BASE = 12;
-    const legsAt = (ix, iz) => {
-      const a = ix, c = BASE - 2 - ix, p = iz, q = BASE - 2 - iz;
-      return [[a, p], [c, p], [a, q], [c, q]];
+    const a = 12;
+    const ring = (w, y, ci, layers) => {
+      const o = Math.floor((a - w) / 2);
+      for (let k = 0; k < (layers || 1) * 3; k += 3) {
+        if (w <= 2) { b.push(brick(o, y + k, o, 2, 2, ci)); continue; }
+        for (let x = 0; x < w; x += 2) {
+          b.push(brick(o + x, y + k, o, Math.min(2, w - x), 2, ci));
+          b.push(brick(o + x, y + k, o + w - 2, Math.min(2, w - x), 2, ci));
+        }
+        for (let z = 2; z < w - 2; z += 2) {
+          b.push(brick(o, y + k, o + z, 2, Math.min(2, w - 2 - z), ci));
+          b.push(brick(o + w - 2, y + k, o + z, 2, Math.min(2, w - 2 - z), ci));
+        }
+      }
     };
-    const legs = (y0, y1, ix, iz) => {
-      for (let y = y0; y < y1; y += 3) for (const [x, z] of legsAt(ix, iz)) b.push(brick(x, y, z, 2, 2, IRON));
-    };
-    // 底层拱门（四面，避开四个 2x2 塔脚）
-    for (const x of [2, 4, 6, 8]) b.push(arch(x, 0, 0, 2, 1, IRON, 0), arch(x, 0, BASE - 1, 2, 1, IRON, 3));
-    for (const z of [2, 4, 6, 8]) b.push(arch(0, 0, z, 1, 2, IRON, 1), arch(BASE - 1, 0, z, 1, 2, IRON, 3));
-    // 下段四腿（不动）→ 第一层平台（3 层薄板从腿上往外长）
-    legs(0, 9, 0, 0);
-    for (let k = 0; k < 3; k++) slab(b, 9 + k, boxCells(0, 0, BASE, BASE), DECK, 1);
-    // 中段四腿：先在 x 方向收一格，再在 z 方向收一格（每次只有一格错位，支撑才够）
-    legs(12, 21, 1, 0);
-    legs(21, 27, 1, 1);
-    for (let k = 0; k < 3; k++) slab(b, 27 + k, boxCells(2, 2, 8, 8), DECK, 1);
-    // 上段四腿再收一格 → 塔身
-    legs(30, 36, 2, 1);
-    slab(b, 36, boxCells(2, 2, 8, 8), IRON, 1);      // 从腿顶往外长一层
-    slab(b, 37, boxCells(3, 3, 6, 6), IRON, 1);
-    slab(b, 38, boxCells(3, 3, 6, 6), IRON, 1);
-    slab(b, 39, boxCells(3, 3, 6, 6), IRON, 3);
-    slab(b, 42, boxCells(4, 4, 4, 4), IRON, 3);
-    slab(b, 45, boxCells(5, 5, 2, 2), IRON, 3);
-    // 塔尖：两个圆锥 + 递减的圆砖当尖塔，顶端一根细天线
-    b.push({ x: 5, y: 48, z: 5, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' },
-           { x: 6, y: 48, z: 6, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' });
-    for (const y of [51, 54, 57]) b.push(round(5, y, 5, IRON));
+    // 底层：四角塔脚 + 每面四座拱门（拱门 2 格厚，正好补满这一圈的厚度）
+    for (const [x, z] of [[0, 0], [a - 2, 0], [0, a - 2], [a - 2, a - 2]]) b.push(brick(x, 0, z, 2, 2, IRON));
+    for (const x of [2, 4, 6, 8]) b.push(arch(x, 0, 0, 2, 2, IRON, 0), arch(x, 0, a - 2, 2, 2, IRON, 3));
+    for (const z of [2, 4, 6, 8]) b.push(arch(0, 0, z, 2, 2, IRON, 1), arch(a - 2, 0, z, 2, 2, IRON, 3));
+    // 塔身：每圈 3 块砖，逐圈内收 2 格（12 → 10 → 8 → 6 → 4 → 2）
+    let y = 3;
+    for (const w of [10, 8, 6, 4]) { ring(w, y, IRON, 3); y += 9; }
+    ring(2, y, IRON, 1);
+    // 塔尖：圆锥 + 递减圆砖 + 细天线
+    b.push({ x: 5, y: y + 3, z: 5, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' },
+           { x: 6, y: y + 3, z: 6, w: 1, d: 1, h: 3, ci: IRON, shape: 'cone' });
+    b.push(round(5, y + 6, 5, IRON), round(5, y + 9, 5, IRON), round(5, y + 12, 5, DECK));
     return b;
   }
 
