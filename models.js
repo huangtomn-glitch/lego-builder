@@ -881,7 +881,23 @@ window.LEGO_MODELS = (function () {
     return b;
   }
 
+  // 弹珠机关：出球口 → 三段斜坡 → 一排多米诺 → 终点靶（搭好后选中「球」点出球口，或按「放球」）
+  function marbleRun() {
+    const b = [];
+    for (let y = 0; y < 9; y += 3) b.push(brick(0, y, 4, 2, 2, BLUE));                 // 柱子
+    b.push({ x: 0, y: 9, z: 4, w: 2, d: 2, h: 3, ci: YELLOW, shape: 'feeder', dir: 0 }); // 出球口：朝 +x 吐球
+    for (const [x, y, n] of [[2, 9, 3], [4, 6, 2], [6, 3, 1]]) {                      // 三段斜坡逐级下降，下面用砖撑住
+      for (let i = 0; i < n; i++) b.push(brick(x, i * 3, 4, 2, 2, GRAY));
+      b.push(slope(x, y, 4, 2, 2, ORANGE, 0));
+    }
+    b.push(slope(8, 0, 4, 2, 2, ORANGE, 0));
+    for (let x = 11; x <= 14; x++) b.push({ x, y: 0, z: 4, w: 1, d: 1, h: 6, ci: WHITE, shape: 'domino', dir: 0 });   // 一排多米诺
+    b.push({ x: 15, y: 0, z: 4, w: 2, d: 2, h: 1, ci: WHITE, shape: 'target' });        // 终点靶
+    return b;
+  }
+
   const list = [
+    { id: 'marble', name: '弹珠机关', cat: '游乐', build: marbleRun, groups: 2 },   // 主体（柱子+斜坡）+ 平地上相邻的一排骨牌和终点靶
     { id: 'duck', name: '小黄鸭', cat: '动物', build: duck },
     { id: 'dog', name: '柴犬', cat: '动物', build: dog },
     { id: 'tree', name: '大树花园', cat: '自然', build: tree, groups: 5 },   // 主树 + 4 棵独立的小树

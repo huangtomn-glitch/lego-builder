@@ -54,6 +54,14 @@ window.LEGO_I18N = (function () {
     '固定 1 格宽、2 块砖高；按 R 转方向；白色窗框不跟随所选颜色': 'Fixed 1 stud wide, 2 bricks tall; press R to turn it; the white frame ignores the chosen colour',
     '固定 1 格宽、3 块砖高；按 R 转方向': 'Fixed 1 stud wide, 3 bricks tall; press R to turn it',
     '4 块砖高的梯子，按 R 转方向': 'A ladder 4 bricks tall; press R to turn it', '固定 2x2；棕色树干、绿色树冠': 'Fixed 2x2; brown trunk, green crown',
+    '出球口': 'Ball Feeder', '弹跳板': 'Bumper', '多米诺': 'Domino', '终点靶': 'Target',
+    '选中「球」再点它：朝箭头方向吐出一颗球（桌面也可按「放球」）': 'Select Ball, then tap it: it shoots a ball towards the arrow (or press Drop on desktop)',
+    '球撞上会被用力弹开，放在弯道或尽头': 'Bounces a ball away hard — use it at corners and dead ends',
+    '被球撞倒会推倒下一张；按 R 让牌面正对球来的方向': 'Falls when hit and knocks over the next one; press R to face it towards the ball',
+    '球滚到靶心就算命中：放彩带并计数': 'A ball rolling onto it scores: confetti and a counter',
+    '点底板放出来，会往下滚；选中球再点「出球口」= 从它那里发射': 'Click the board to drop one, it rolls downhill; with Ball selected, click a Ball Feeder to launch from it',
+    '▶ 放球': '▶ Drop', '放球': 'Drop', '先放一个「出球口」零件，再让弹珠从它这里出发': 'Place a Ball Feeder first — marbles start from it',
+    '弹珠出发！': 'Marble away!', '命中终点！': 'Bullseye! ', '累计 ': 'Total hits: ', ' 次': '',
     '齿轮': 'Gear', '会自己慢慢转的齿轮：做风车、钟表、机械装饰': 'A gear that turns by itself — windmills, clocks, machinery',
     '按住一块积木约半秒 → 拿起来移动，松手放下': 'Hold a brick for about half a second to pick it up, then let go to place it',
     '按住积木不松手': 'Press and hold a brick',
@@ -99,7 +107,7 @@ window.LEGO_I18N = (function () {
     // 语音
     '先点一个颜色，再点一样颜色的格子': 'Pick a color, then tap a square of the same color',
   };
-  const MODEL_EN = { duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle', sailboat: 'Sailboat', airplane: 'Airplane', train: 'Steam Train', trex: 'T-Rex', carousel: 'Carousel', lighthouse: 'Lighthouse', helicopter: 'Helicopter', firetruck: 'Fire Truck', pyramid: 'Pyramid', robot: 'Robot', windmill: 'Windmill', eiffel: 'Eiffel Tower', pearl: 'Oriental Pearl Tower', opera: 'Sydney Opera House', bigben: 'Big Ben' };
+  const MODEL_EN = { marble: 'Marble Run', duck: 'Rubber Duck', dog: 'Shiba Dog', tree: 'Tree & Garden', car: 'Little Car', rocket: 'Rocket', playground: 'Slide Playground', station: 'Train Station', villa: 'Little Villa', castle: 'Castle', sailboat: 'Sailboat', airplane: 'Airplane', train: 'Steam Train', trex: 'T-Rex', carousel: 'Carousel', lighthouse: 'Lighthouse', helicopter: 'Helicopter', firetruck: 'Fire Truck', pyramid: 'Pyramid', robot: 'Robot', windmill: 'Windmill', eiffel: 'Eiffel Tower', pearl: 'Oriental Pearl Tower', opera: 'Sydney Opera House', bigben: 'Big Ben' };
   const PIC_EN = { '爱心': 'Heart', '小星星': 'Star', '小黄鸭': 'Duck', '小汽车': 'Car', '蝴蝶': 'Butterfly', '小花': 'Flower', '小鱼': 'Fish', '小房子': 'House', '笑脸': 'Smiley', '小树': 'Tree', '西瓜': 'Watermelon', '彩虹': 'Rainbow' };
 
   let lang = 'zh';

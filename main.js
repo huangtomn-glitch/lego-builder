@@ -62,6 +62,11 @@
     { id: 'tree', name: '小树', h: 9, dirs: 1, fixed: true, size: sizeIdxOf(2, 2), cat: '成品件' },   // 2x2，棕色树干 + 绿色树冠
     { id: 'flower', name: '小花', h: 3, dirs: 1, fixed: true, size: sizeIdxOf(1, 1), cat: '成品件' },
     { id: 'minifig', name: '小人', h: 12, dirs: 4, fixed: true, size: sizeIdxOf(1, 1), cat: '成品件' }, // 4 块砖高
+    // ---- 弹珠机关：出球口 → 斜坡/弹跳板 → 多米诺 → 终点靶 ----
+    { id: 'feeder', name: '出球口', h: 3, dirs: 4, fixed: true, size: sizeIdxOf(2, 2), cat: '能玩' },   // 2x2：朝箭头方向吐出一颗球
+    { id: 'bumper', name: '弹跳板', h: 3, dirs: 1, fixed: true, size: sizeIdxOf(1, 1), cat: '能玩' },  // 1x1：球撞上会被用力弹开
+    { id: 'domino', name: '多米诺', h: 6, dirs: 4, fixed: true, size: sizeIdxOf(1, 1), cat: '能玩' },  // 1x1：2 块砖高的薄片，被撞倒会推倒下一张
+    { id: 'target', name: '终点靶', h: 1, dirs: 1, fixed: true, size: sizeIdxOf(2, 2), cat: '能玩' },  // 2x2：球滚到靶心就算命中
     { id: 'ball', name: '球', dyn: true, cat: '能玩' },
     { id: 'gear', name: '齿轮', h: 1, dirs: 1, size: 0, cat: '能玩' },        // 会自己慢慢转的装饰件
     { id: 'car', name: '小车', dyn: true, cat: '能玩' },
@@ -599,6 +604,41 @@
       parts.push(paint(cyl(0.95, 0.9, 0, 1.8, 0), 0x2f8f3e));                                   // 树冠（三层）
       parts.push(paint(cyl(0.7, 0.85, 0, 2.675, 0), 0x37a347));
       parts.push(paint(cyl(0.42, 0.7, 0, 3.45, 0), 0x3fb350));
+    } else if (shape === 'feeder') {
+      // 出球口：2x2 蓝色底座 + 黄色出球环 + 白色箭头（箭头 = 吐球方向），按朝向整体旋转
+      parts.push(paint(chamferBox(w - GAP, 0.34, d - GAP, 0, 0.17, 0), 0x2f6fd0));     // 蓝色底板
+      parts.push(paint(box(0.8, 0.3, 1.1, -0.15, 0.34 + 0.15, 0), 0xf5cd2f));         // 黄色炮架
+      const barrel = new THREE.CylinderGeometry(0.27, 0.3, 1.7, 20);                  // 横着的炮管：炮口朝 +x
+      barrel.rotateZ(-Math.PI / 2); barrel.translate(0, 0.66, 0);
+      parts.push(paint(barrel, 0x4a5158));
+      const muzzle = new THREE.CylinderGeometry(0.35, 0.35, 0.22, 20);               // 红色炮口环
+      muzzle.rotateZ(-Math.PI / 2); muzzle.translate(0.74, 0.66, 0);
+      parts.push(paint(muzzle, 0xd01012));
+      const knob = new THREE.SphereGeometry(0.16, 10, 8); knob.translate(-0.86, 0.66, 0);
+      parts.push(paint(knob, 0xd01012));                                             // 炮尾的小球
+      turn();
+    } else if (shape === 'bumper') {
+      // 弹跳板：黑色底座 + 红色柱身 + 一圈白环
+      parts.push(paint(cyl(0.46, 0.2, 0, 0.1, 0), 0x2b2f33));
+      parts.push(paint(cyl(0.38, H - GAP - 0.2, 0, 0.2 + (H - GAP - 0.2) / 2, 0), 0xd01012));
+      parts.push(paint(cyl(0.41, 0.2, 0, H * 0.5, 0), 0xf4f4f4));
+    } else if (shape === 'domino') {
+      // 多米诺：1x1、2 块砖高的黑色薄片（朝向 0 时薄片沿 x），带白点；白色小底座
+      const thin = 0.24, hh = H - GAP;
+      parts.push(paint(box(0.86, 0.14, 0.86, 0, 0.07, 0), 0xf4f4f4));
+      parts.push(paint(box(thin, hh - 0.14, 0.78, 0, 0.14 + (hh - 0.14) / 2, 0), 0x1b1b1b));
+      for (const y of [hh * 0.3, hh * 0.56, hh * 0.82]) for (const z of [-0.18, 0.18]) {
+        const pip = new THREE.SphereGeometry(0.06, 8, 6);
+        pip.scale(0.5, 1, 1); pip.translate(thin / 2 - 0.01, y, z);
+        parts.push(paint(pip, 0xf4f4f4));
+      }
+      turn();
+    } else if (shape === 'target') {
+      // 终点靶：2x2 白色薄板 + 红白同心圆
+      parts.push(paint(box(w - GAP, H - GAP, d - GAP, 0, H / 2, 0), 0xf4f4f4));
+      parts.push(paint(cyl(0.74, 0.04, 0, H - 0.03, 0), 0xd01012));
+      parts.push(paint(cyl(0.5, 0.04, 0, H - 0.01, 0), 0xf4f4f4));
+      parts.push(paint(cyl(0.26, 0.04, 0, H + 0.01, 0), 0xd01012));
     } else if (shape === 'gear') {
       // 齿轮：自己会转的装饰件（1x1、一个板厚）。绕自身中轴旋转，所以几何必须居中
       parts.push(paint(cyl(0.3, H - GAP, 0, H / 2, 0), 0x6f7b84));            // 齿轮盘
@@ -690,6 +730,7 @@
     const byColor = new Map();
     const solo = [];
     const spin = [];
+    dominoes.length = 0;
     state.bricks.forEach((b) => {
       if (animatingSet.has(b)) return;
       const m = meshOf(b, brickMaterial(b.color), true);
@@ -699,6 +740,12 @@
         m.rotation.y = b.angle || 0;
         spin.push(m);
         brickGroup.add(m);
+        return;
+      }
+      if (pieceId(b) === 'domino') {         // 多米诺：单独一个 Mesh，倒下时绕底边旋转（见 applyDominoPose）
+        applyDominoPose(m, b);
+        dominoes.push({ brick: b, mesh: m });
+        solo.push(m);
         return;
       }
       if (m.material === paintedMaterial) solo.push(m);
@@ -717,6 +764,9 @@
     for (const m of solo) brickGroup.add(m);
     brickGroup.updateMatrixWorld(true);
     spinMeshes = spin;
+    const hasFeeder = state.bricks.some(b => pieceId(b) === 'feeder');   // 有出球口才显示「放球」
+    $('btn-drop').classList.toggle('hidden', !hasFeeder || mode !== 'free');
+    $('btn-drop-m').classList.toggle('hidden', !hasFeeder || mode !== 'free');
     $('count').textContent = state.bricks.length;
     $('hudHeight').textContent = T('最高 ') + maxHeight() + T(' 层');
     checkChallenge();
@@ -881,6 +931,114 @@
     debris.forEach(d => debrisGroup.remove(d.mesh));
     debris.length = 0;
   }
+  // ---------- 弹珠机关：出球口 / 多米诺 / 弹跳板 / 终点靶 ----------
+  const dominoes = [];                  // { brick, mesh }：syncBrickMeshes 时重建
+  const marbleFlash = [];              // 刚被命中的终点靶，用来做短暂的高亮冷却
+  let marbleHitsTotal = 0;
+  // 多米诺的姿势：没倒 = 原样；b.fall = {x, z, t} 表示朝 (x,z) 方向、进度 t（0→1）倒下。
+  // 倒下时把几何原点挪到倒向那一侧的底边，再绕底边旋转，看起来就是从底边翻过去
+  function applyDominoPose(m, b) {
+    const f = b.fall;
+    if (!f) return;
+    const g = pieceGeometry('domino', b.w, b.d, b.h, b.dir || 0).clone();
+    g.translate(-f.x * 0.5, 0, -f.z * 0.5);
+    m.geometry = g;                     // 这份几何不在缓存里，clearGroup 会释放它
+    m.position.x += f.x * 0.5; m.position.z += f.z * 0.5;
+    const a = Math.PI / 2 * f.t * f.t;
+    if (f.x) m.rotation.z = -f.x * a; else m.rotation.x = f.z * a;
+  }
+  function topple(b, fx, fz) {
+    b.fall = { x: fx, z: fz, t: 0 };
+    const d = dominoes.find(o => o.brick === b);
+    if (d) applyDominoPose(d.mesh, b);
+  }
+  function marbleHits(e) {
+    const sp = Math.hypot(e.vel.x, e.vel.z);
+    for (const d of dominoes) {         // 球擦到立着的骨牌：朝球运动的方向把它撞倒
+      const b = d.brick;
+      if (b.fall) continue;
+      const cx = b.x + b.w / 2, cz = b.z + b.d / 2, top = (b.y + b.h) * PLATE_H;
+      const dx = e.pos.x - cx, dz = e.pos.z - cz;
+      if (Math.abs(dx) > 0.62 || Math.abs(dz) > 0.62 || e.pos.y - e.r > top || e.pos.y + e.r < b.y * PLATE_H || sp < 0.35) continue;
+      const alongX = (b.dir || 0) % 2 === 0;                       // 薄片沿 x（朝向 0/2）还是沿 z（1/3）
+      const v = alongX ? e.vel.x : e.vel.z;
+      const dir = v !== 0 ? Math.sign(v) : Math.sign(alongX ? dx : dz) || 1;
+      topple(b, alongX ? dir : 0, alongX ? 0 : dir);
+      e.vel.x *= 0.9; e.vel.z *= 0.9;
+      playPop();
+    }
+    for (const b of state.bricks) {
+      const id = pieceId(b);
+      const cx = b.x + b.w / 2, cz = b.z + b.d / 2, top = (b.y + b.h) * PLATE_H;
+      if (e.pos.y - e.r > top || e.pos.y + e.r < b.y * PLATE_H) continue;
+      if (id === 'bumper') {            // 弹跳板：把球朝远离柱心的方向弹出去
+        const dx = e.pos.x - cx, dz = e.pos.z - cz, dist = Math.hypot(dx, dz);
+        if (dist > 0.92 || dist < 1e-4) continue;
+        const out = Math.max(4.5, sp * 1.12);
+        e.vel.x = dx / dist * out; e.vel.z = dz / dist * out;
+        e.vel.y = Math.max(e.vel.y, 2.2);
+        e.pos.x = cx + dx / dist * 0.95; e.pos.z = cz + dz / dist * 0.95;
+        playBounce(6);
+      } else if (id === 'target' && !(b.hitCd > 0)) {   // 终点靶：球贴着靶面滚过就算命中
+        if (Math.abs(e.pos.x - cx) <= 1.0 && Math.abs(e.pos.z - cz) <= 1.0 && Math.abs(e.pos.y - e.r - top) < 0.45) {
+          b.hitCd = 1.2; e.dead = true; marbleHitsTotal++;
+          marbleFlash.push({ b, t: 0 });
+          confetti(); playStepDone();
+          setStatus('🎯 ' + T('命中终点！') + T('累计 ') + marbleHitsTotal + T(' 次'), false);
+        }
+      }
+    }
+  }
+  function stepMarbleBits(dt) {
+    let chain = false;
+    for (const d of dominoes) {         // 骨牌越倒越快；倒过约 23° 时推倒倒向那一侧的下一张
+      const b = d.brick, f = b.fall;
+      if (!f || f.t >= 1) continue;
+      f.t = Math.min(1, f.t + dt * 2.6);
+      const a = Math.PI / 2 * f.t * f.t;
+      if (f.x) d.mesh.rotation.z = -f.x * a; else d.mesh.rotation.x = f.z * a;
+      if (f.t > 0.5 && !f.pushed) {
+        f.pushed = true;
+        for (const n of dominoes) {
+          const nb = n.brick;
+          if (nb.fall) continue;
+          const ax = nb.x - b.x, az = nb.z - b.z;
+          const fwd = f.x ? ax * f.x : az * f.z, side = f.x ? Math.abs(az) : Math.abs(ax);
+          if (fwd > 0 && fwd <= 2 && side <= 0.5) { topple(nb, f.x, f.z); chain = true; }
+        }
+      }
+    }
+    if (chain) playPop();
+    for (let i = marbleFlash.length - 1; i >= 0; i--) {
+      const m = marbleFlash[i];
+      m.t += dt; m.b.hitCd = Math.max(0, 1.2 - m.t);
+      if (m.t > 1.2) { m.b.hitCd = 0; marbleFlash.splice(i, 1); }
+    }
+  }
+  // 让这些出球口各吐一颗球；放球前先把倒下的骨牌立起来
+  function releaseMarbles(feeders) {
+    if (!feeders.length) { toast(T('先放一个「出球口」零件，再让弹珠从它这里出发')); playWarn(); return; }
+    let stood = 0;
+    for (const d of dominoes) if (d.brick.fall) { delete d.brick.fall; stood++; }
+    if (stood) syncBrickMeshes();
+    for (const b of feeders) {
+      const a = (b.dir || 0) * Math.PI / 2;
+      const ca = Math.cos(a), sa = Math.sin(a), cx = b.x + b.w / 2, cz = b.z + b.d / 2;
+      spawn('ball', cx + ca * 1.25, b.y * PLATE_H + 0.66 - 0.36, cz + sa * 1.25);   // 从炮口出来
+      const e = entities[entities.length - 1];
+      if (e && e.type === 'ball') e.vel.set(ca * 4.2, 0.3, sa * 4.2);
+    }
+    toast(T('弹珠出发！'));
+  }
+  function dropMarbles() { releaseMarbles(state.bricks.filter(b => pieceId(b) === 'feeder')); }
+  function feederAt(clientX, clientY) {
+    setRay(clientX, clientY);
+    const hits = raycaster.intersectObjects(brickGroup.children, false);
+    if (!hits.length) return null;
+    const i = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
+    return i >= 0 && pieceId(state.bricks[i]) === 'feeder' ? state.bricks[i] : null;
+  }
+
   // 某个零件在 (x,z) 处的顶面高度和坡度（gx,gz = 高度对 x,z 的导数）
   function pieceSurface(b, x, z) {
     const base = b.y * PLATE_H;
@@ -907,6 +1065,7 @@
       if (y > yMax) continue;                       // 这一层比查询上限还高，跳过
       const i = state.cells.get(key(cx - HALF, y, cz - HALF));
       if (i === undefined) continue;
+      if (state.bricks[i].fall) continue;              // 倒下（或正在倒）的多米诺不再挡球
       const s = pieceSurface(state.bricks[i], x, z);
       if (s.h <= maxY + 1e-6 && s.h > best.h) best = s;
     }
@@ -947,6 +1106,7 @@
         if (e.pos.y < -6 || Math.abs(e.pos.x) > HALF + 16 || Math.abs(e.pos.z) > HALF + 16) e.dead = true;
         continue;
       }
+      if (e.type === 'ball') marbleHits(e);      // 弹珠机关：撞多米诺 / 弹跳板 / 命中终点靶
       const r = e.r;
       const s0 = surfaceAt(e.pos.x, e.pos.z, e.pos.y - r + 0.08);
       const onGround = s0 && e.pos.y - r <= s0.h + 0.03;
@@ -1155,7 +1315,10 @@
     if (mode === 'baby') { placeBaby(); return; }
     if (mode === 'guided') { placeGuided(); return; }
     if (!hover) return;
-    if (hover.dyn) { spawn(shape().id, hover.x, hover.y, hover.z); return; }
+    if (hover.dyn) {
+      if (shape().id === 'ball') { const f = feederAt(lastMouse.x, lastMouse.y); if (f) { releaseMarbles([f]); return; } }   // 点在出球口上 = 从它那里放球
+      spawn(shape().id, hover.x, hover.y, hover.z); return;
+    }
     if (!hoverValid) { playWarn(); return; }
     const b = { ...hover };
     addBrick(b);
@@ -1436,7 +1599,9 @@
     flag: '旗子：固定 1x1，4 块砖高；按 R 转方向，旗面朝箭头指的那边', bush: '灌木：固定 1x1 的绿色圆球',
     trafficcone: '交通锥：固定 1x1，橙色锥体 + 白色条', rooftile: '1x2 薄板，表面是弧形；按 R 旋转',
     roundtile: '圆光面板：固定 1x1 的圆形薄片，中间有个孔', handle: '1x2 光面板，顶上带一个把手；按 R 旋转',
-    ball: '点底板放出来，会往下滚', car: '点一下放出来，会沿斜面滑', cannon: '点任意积木发射炮弹砸飞它，点「复原」随时还原',
+    feeder: '选中「球」再点它：朝箭头方向吐出一颗球（桌面也可按「放球」）', bumper: '球撞上会被用力弹开，放在弯道或尽头',
+    domino: '被球撞倒会推倒下一张；按 R 让牌面正对球来的方向', target: '球滚到靶心就算命中：放彩带并计数',
+    ball: '点底板放出来，会往下滚；选中球再点「出球口」= 从它那里发射', car: '点一下放出来，会沿斜面滑', cannon: '点任意积木发射炮弹砸飞它，点「复原」随时还原',
   };
   function selectShape(i) {
     state.shapeIdx = i;
@@ -2205,6 +2370,7 @@
       if (needSync) syncBrickMeshes();
     }
     stepEntities(dt);
+    stepMarbleBits(dt);                 // 多米诺倒下的动画与连锁
     // 模型模式：待放位置呼吸闪烁，鼠标悬停的那个更亮
     const pulse = 0.32 + 0.12 * Math.sin(t * 0.004);
     const hm = mode === 'guided' && hover ? hover.mesh : null;
@@ -2541,7 +2707,7 @@
 
   // 调试/自动化测试用句柄
   window.__lego = { COLORS, MODELS: window.LEGO_MODELS, state, cam, camera, scene, renderer, sun, entities, spawn, surfaceAt, pieceGeometry, setBricks, rebuildCells, addBrick, syncBrickMeshes, startChallenge, redo, undo, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
-    pickGuidedAt: (x, y) => pickGuided(x, y), isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
+    pickGuidedAt: (x, y) => pickGuided(x, y), releaseMarbles, dropMarbles, marbleHits: () => marbleHitsTotal, dominoes, pieceId,  isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
 
   for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
   I18N.applyDom();
