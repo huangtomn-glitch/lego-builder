@@ -23,6 +23,20 @@
     ];
   }
 
+  // 四级阶梯（出球口在 y=12）：先用 4 块砖垫起柱子
+  function stairTop4(x, z) {
+    return [brick(x, 0, z, 2, 2, 11), brick(x, 3, z, 2, 2, 11), brick(x, 6, z, 2, 2, 11), brick(x, 9, z, 2, 2, 11), feeder(x, 12, z, 0, 2)];
+  }
+  function stairSlopes4(x, z) {
+    return [
+      brick(x + 2, 0, z, 2, 2, 11), brick(x + 2, 3, z, 2, 2, 11), brick(x + 2, 6, z, 2, 2, 11), brick(x + 2, 9, z, 2, 2, 11), slope(x + 2, 12, z, 2, 2, 1, 0),
+      brick(x + 4, 0, z, 2, 2, 11), brick(x + 4, 3, z, 2, 2, 11), brick(x + 4, 6, z, 2, 2, 11), slope(x + 4, 9, z, 2, 2, 1, 0),
+      brick(x + 6, 0, z, 2, 2, 11), brick(x + 6, 3, z, 2, 2, 11), slope(x + 6, 6, z, 2, 2, 1, 0),
+      brick(x + 8, 0, z, 2, 2, 11), slope(x + 8, 3, z, 2, 2, 1, 0),
+      slope(x + 10, 0, z, 2, 2, 1, 0),
+    ];
+  }
+
   window.LEGO_LEVELS = [
     {
       id: 'L1', name: '第一滴', nameEn: 'First Drop',
@@ -49,7 +63,15 @@
       solution: [bumper(3, 0, 0)],
     },
     {
-      id: 'L4', name: '终局', nameEn: 'Finale',
+      id: 'L4', name: '高塔', nameEn: 'High Tower',
+      goal: '这关塔更高、坡更长：球冲得更远，一路修到终点靶', goalEn: 'A taller tower and a longer way down: keep the ball rolling all the way to the target',
+      hint: '比上一座塔多垫一层，五段斜坡一级一级接下去', hintEn: 'One layer taller than the last tower — five slopes stepping down',
+      par: 15, palette: ['brick', 'slope', 'domino', 'bumper'], start: 'slope',
+      fixed: [...stairTop4(-8, -1), target(8, 0, -1)],
+      solution: stairSlopes4(-8, -1),
+    },
+    {
+      id: 'L5', name: '终局', nameEn: 'Finale',
       goal: '一边弹回来、一边推倒骨牌，最后滚进靶心：把三样东西都放对', goalEn: 'Bounce, topple and roll: put all three pieces in the right place',
       hint: '弹跳板在右，骨牌在出球口和终点靶之间，排成一排', hintEn: 'Bumper on the right, dominoes in a row between the feeder and the target',
       par: 4, palette: ['bumper', 'domino', 'brick', 'slope'], start: 'bumper',

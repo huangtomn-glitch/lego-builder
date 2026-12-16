@@ -4,7 +4,7 @@
 
 在线玩：https://huangtomn-glitch.github.io/lego-builder/ （GitHub Pages，首次需在仓库 Settings → Pages 里把 Source 设为 GitHub Actions）
 
-四种玩法：**自由搭建**沙盒（含会滚动的小球/小车/弹珠机关）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**弹珠闯关**（4 个关卡：用有限零件把弹珠送进终点靶，拿三星）、**宝宝模式**（3-5 岁填色）。
+四种玩法：**自由搭建**沙盒（含会滚动的小球/小车/弹珠机关）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**弹珠闯关**（5 个关卡：用有限零件把弹珠送进终点靶，拿三星）、**宝宝模式**（3-5 岁填色）。
 
 
 ## English
@@ -17,7 +17,7 @@ Four modes (中文 / EN toggle at the bottom-right, or inside the mobile drawer)
 |---|---|
 | **Free Build** | Sandbox with 31 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
 | **Build a Model** | Step-by-step instructions for 24 models (rubber duck, shiba dog, T-rex, tree & garden, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, pyramid, robot, windmill, Eiffel Tower, Oriental Pearl Tower, Sydney Opera House, Big Ben). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
-| **Marble Quest** | Four hand-made levels. Only a few parts are available per level (bricks, slopes, dominoes, bumpers); connect the pre-built ball feeder to the target plate. Locked pieces can't be moved. ≤ par pieces = ★★★, a hint caps you at ★★; best stars are saved. |
+| **Marble Quest** | Five hand-made levels. Only a few parts are available per level (bricks, slopes, dominoes, bumpers); connect the pre-built ball feeder to the target plate. Locked pieces can't be moved. ≤ par pieces = ★★★, a hint caps you at ★★; best stars are saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
@@ -85,7 +85,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 ## 弹珠闯关
 
-左上角第三个标签「弹珠闯关」：4 个手工设计的关卡，每关只给一小面板零件（砖 / 斜坡 / 多米诺 / 弹跳板），把预先摆好的出球口和终点靶连成一条路。
+左上角第三个标签「弹珠闯关」：5 个手工设计的关卡，每关只给一小面板零件（砖 / 斜坡 / 多米诺 / 弹跳板），把预先摆好的出球口和终点靶连成一条路。
 
 - 带锁的零件（关卡预先摆好的）不能拆、不能挪；面板上没列出的零件不能用
 - 摆好后点面板里的「▶ 放球」（桌面端左侧栏里也有），球命中终点靶就过关
@@ -136,7 +136,7 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `index.html` — 页面与 UI
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
-- `levels.js` — 弹珠闯关的 4 个关卡（预摆件、可用零件、参考答案、三星标准）
+- `levels.js` — 弹珠闯关的 5 个关卡（预摆件、可用零件、参考答案、三星标准）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
