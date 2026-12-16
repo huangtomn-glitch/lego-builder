@@ -74,8 +74,11 @@
   ];
   const DIR_ARROW = ['↘', '↙', '↖', '↗'];    // 从默认视角看，+x 在右下、+z 在左下
   const SAVE_KEY = 'lego-builder-save';
+  const AUTO_KEY = 'lego-builder-auto';
   const PROGRESS_KEY = 'lego-builder-progress';
   const MODELS = window.LEGO_MODELS;
+  const LEVELS = window.LEGO_LEVELS || [];
+  const LEVELS_KEY = 'lego.levels.v1';
   const I18N = window.LEGO_I18N;
   const T = (s) => I18N.tr(s);                                    // 界面文字翻译（中文为 key）
   const colorName = (ci) => T(COLORS[ci].name);
@@ -108,6 +111,7 @@
   let mode = 'free';     // 'free' | 'guided'
   let guided = null;
   let baby = null;       // 宝宝模式的状态
+  let level = null;      // 闯关模式：{ def, idx, solved, t0, hintUsed, elapsed }
   let delMode = false;   // 触屏「删除」开关（代替鼠标右键删除）
   let paintMode = false; // 涂色模式：点一块已有积木，把它改成当前选中的颜色
 
@@ -195,10 +199,12 @@
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
       m.position.set(x, y, z); m.rotation.set(rx, ry, 0); envScene.add(m);
     };
-    addPanel(26, 26, 0, 22, 0, Math.PI / 2, 0, 0xf2f6fa);
+    addPanel(26, 26, 0, 22, 0, Math.PI / 2, 0, 0xd9e6f2);
     addPanel(20, 14, 22, 12, 12, 0, -Math.PI / 3, 0xfff0d4);
     addPanel(20, 12, -22, 8, -10, 0, Math.PI / 2.4, 0x9ec8f2);
     addPanel(40, 40, 0, -14, 0, -Math.PI / 2, 0, 0x9e886c);
+    addPanel(5, 30, 12, 24, 8, 0, -Math.PI / 3.4, 0xffffff);      // 灯带：一条细长柔光箱
+    addPanel(4, 22, -14, 20, 10, 0, Math.PI / 3.2, 0xfff7ea);     // 侧后方补一条暖光
     scene.environment = pmrem.fromScene(envScene, 0.04).texture;
     envScene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     pmrem.dispose();
@@ -230,9 +236,18 @@
   }
   fitFov();
   // 竖屏时底板近端两角快贴到屏幕边了，初始镜头稍微拉远一点
-  const FREE_R = camera.aspect < 1 ? 42 : 36;
+  const FREE_R = camera.aspect < 1 ? 34 : 33;
   const cam = { theta: Math.PI / 4, phi: Math.PI / 3.6, r: FREE_R, target: new THREE.Vector3(0, 6, 0) };
   const UP = new THREE.Vector3(0, 1, 0);
+  // 桌面端左侧栏挡着画面左边：把镜头注视点沿屏幕向左平移一点，模型就落在可见区域正中
+  function viewShift() {
+    if (window.innerWidth <= 860 || mode === 'baby') return 0;
+    if (mode === 'guided' || (mode === 'level' && level && level.solved === false && window.innerWidth < 1100)) return 0;
+    const panel = document.getElementById('left');
+    if (!panel) return 0;
+    const w = panel.getBoundingClientRect().width;
+    return Math.min(w, 300) * 0.42;
+  }
   function updateCamera() {
     cam.phi = Math.max(0.12, Math.min(Math.PI / 2 - 0.03, cam.phi));
     cam.r = Math.max(1.5, Math.min(100, cam.r));   // 最近能拉到贴着零件看
@@ -249,14 +264,33 @@
       cam.target.z + cam.r * sp * Math.cos(cam.theta));
     camera.lookAt(cam.target);
     camera.updateMatrixWorld(true);
+    const shiftPx = viewShift();
+    if (shiftPx > 0) {
+      // 沿屏幕水平方向平移相机（不改 cam.target，下一帧不会累积偏移）：主体右移约半个侧栏宽
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      const worldPerPx = (2 * cam.r * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / window.innerHeight;
+      const off = right.multiplyScalar(-shiftPx * worldPerPx);
+      camera.position.add(off);
+      camera.lookAt(new THREE.Vector3().copy(cam.target).add(off));
+      camera.updateMatrixWorld(true);
+    }
   }
   function frameFree() { cam.theta = Math.PI / 4; cam.phi = Math.PI / 3.6; cam.r = FREE_R; cam.target.set(0, 6, 0); updateCamera(); }
-  function frameBricks(bricks) {
+  function frameBricks(bricks, tight) {
     const xs = bricks.map(b => [b.x, b.x + b.w]), zs = bricks.map(b => [b.z, b.z + b.d]);
     const maxY = Math.max(...bricks.map(b => (b.y + b.h) * PLATE_H));
     const w = Math.max(...xs.map(v => v[1])) - Math.min(...xs.map(v => v[0]));
     const d = Math.max(...zs.map(v => v[1])) - Math.min(...zs.map(v => v[0]));
     cam.theta = Math.PI / 4;
+    if (tight) {                                               // 关卡：按「固定件 + 参考解」的范围紧凑取景，对准备件重心
+      const cx = (Math.min(...xs.map(v => v[0])) + Math.max(...xs.map(v => v[1]))) / 2;
+      const cz = (Math.min(...zs.map(v => v[0])) + Math.max(...zs.map(v => v[1]))) / 2;
+      cam.phi = Math.PI / 3.45;
+      cam.target.set(cx, maxY * 0.42 + 0.5, cz);
+      cam.r = Math.max(w, d) * 0.62 + maxY * 0.8 + 3.0;
+      updateCamera();
+      return;
+    }
     if (maxY > 12) {                                          // 高塔类：角度只比平常稍微低一点（侧视看不清零件），整座塔都在画面里
       cam.phi = Math.PI / 3.25;
       cam.target.set(0, maxY * 0.84, 0);
@@ -315,7 +349,7 @@
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const plateMat = new THREE.MeshPhysicalMaterial({ color: 0x237841, roughness: 0.28, metalness: 0.0, clearcoat: 0.45, clearcoatRoughness: 0.2, envMapIntensity: 0.8 });
+  const plateMat = new THREE.MeshPhysicalMaterial({ color: 0x2a7d47, roughness: 0.26, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.18, envMapIntensity: 0.9 });
   const plate = new THREE.Mesh(new THREE.BoxGeometry(GRID, 0.3, GRID), plateMat);
   plate.position.y = -0.15;
   plate.receiveShadow = true;
@@ -675,13 +709,13 @@
   const matCache = new Map();
   function brickMaterial(hex) {
     if (!matCache.has(hex)) matCache.set(hex, new THREE.MeshPhysicalMaterial({
-      color: hex, roughness: 0.26, metalness: 0.0, clearcoat: 0.45, clearcoatRoughness: 0.18, envMapIntensity: 0.52
+      color: hex, roughness: 0.24, metalness: 0.0, clearcoat: 0.55, clearcoatRoughness: 0.16, envMapIntensity: 0.78
     }));
     return matCache.get(hex);
   }
   // 多颜色零件（窗户、门、小树、小花、小人）用的材质：颜色画在几何体的顶点上，材质本身是白色
   const paintedMaterial = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.28, metalness: 0.0, clearcoat: 0.42, clearcoatRoughness: 0.18, envMapIntensity: 0.52
+    vertexColors: true, roughness: 0.26, metalness: 0.0, clearcoat: 0.52, clearcoatRoughness: 0.16, envMapIntensity: 0.78
   });
   function meshOf(b, mat, allowPaint) {
     const geo = pieceGeometry(pieceId(b), b.w, b.d, b.h, b.dir || 0);
@@ -721,6 +755,15 @@
     group.clear();
   }
 
+  let autoSaveTimer = 0;
+  function scheduleAutoSave() {
+    if (mode !== 'free' || guided || level || baby) return;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      if (mode !== 'free' || !state.bricks.length) return;
+      try { localStorage.setItem(AUTO_KEY, JSON.stringify({ at: Date.now(), bricks: state.bricks.map(b => ({ x: b.x, y: b.y, z: b.z, w: b.w, d: b.d, h: b.h, ci: b.ci, shape: b.shape, dir: b.dir })) })); } catch (e) { /* ignore */ }
+    }, 700);
+  }
   function syncBrickMeshes() {
     clearGroup(brickGroup, { disposeGeo: true });
     // 把"单色积木"按颜色合并成一个 Mesh：每帧的绘制调用从"积木块数"降到"颜色数"，
@@ -767,7 +810,9 @@
     const hasFeeder = state.bricks.some(b => pieceId(b) === 'feeder');   // 有出球口才显示「放球」
     $('btn-drop').classList.toggle('hidden', !hasFeeder || mode !== 'free');
     $('btn-drop-m').classList.toggle('hidden', !hasFeeder || mode !== 'free');
+    if (level) renderLevelPanel();
     $('count').textContent = state.bricks.length;
+    scheduleAutoSave();
     $('hudHeight').textContent = T('最高 ') + maxHeight() + T(' 层');
     checkChallenge();
   }
@@ -975,7 +1020,8 @@
         const dx = e.pos.x - cx, dz = e.pos.z - cz, dist = Math.hypot(dx, dz);
         if (dist > 0.92 || dist < 1e-4) continue;
         const out = Math.max(4.5, sp * 1.12);
-        e.vel.x = dx / dist * out; e.vel.z = dz / dist * out;
+        if (sp > 0.4) { e.vel.x = -e.vel.x / sp * out; e.vel.z = -e.vel.z / sp * out; }   // 有速度就沿来路弹回（玩家更好预判）
+        else { e.vel.x = dx / dist * out; e.vel.z = dz / dist * out; }
         e.vel.y = Math.max(e.vel.y, 2.2);
         e.pos.x = cx + dx / dist * 0.95; e.pos.z = cz + dz / dist * 0.95;
         playBounce(6);
@@ -983,8 +1029,11 @@
         if (Math.abs(e.pos.x - cx) <= 1.0 && Math.abs(e.pos.z - cz) <= 1.0 && Math.abs(e.pos.y - e.r - top) < 0.45) {
           b.hitCd = 1.2; e.dead = true; marbleHitsTotal++;
           marbleFlash.push({ b, t: 0 });
-          confetti(); playStepDone();
-          setStatus('🎯 ' + T('命中终点！') + T('累计 ') + marbleHitsTotal + T(' 次'), false);
+          if (level) levelTargetHit();
+          else {
+            confetti(); playStepDone();
+            setStatus('🎯 ' + T('命中终点！') + T('累计 ') + marbleHitsTotal + T(' 次'), false);
+          }
         }
       }
     }
@@ -1267,7 +1316,7 @@
 
   function updateHoverVisual() {
     if (mode === 'baby') { updateBabyHighlight(); return; }
-    if (mode === 'free') {
+    if (mode === 'free' || mode === 'level') {
       if (ghost) { scene.remove(ghost); ghost = null; }
       if (!hover) { setStatus(''); return; }
       if (hover.dyn) {
@@ -1314,6 +1363,7 @@
   function place() {
     if (mode === 'baby') { placeBaby(); return; }
     if (mode === 'guided') { placeGuided(); return; }
+    if (mode === 'level' && level && !levelPaletteAllows(shape().id)) { toast(T('这一关只能用面板上列出的零件')); playWarn(); return; }
     if (!hover) return;
     if (hover.dyn) {
       if (shape().id === 'ball') { const f = feederAt(lastMouse.x, lastMouse.y); if (f) { releaseMarbles([f]); return; } }   // 点在出球口上 = 从它那里放球
@@ -1398,6 +1448,7 @@
     if (!hits.length) return;
     const i = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
     if (i < 0) return;
+    if (state.bricks[i].lock) { toast(T('这一块是关卡摆好的，不能拆')); playWarn(); return; }
     state.undo.push({ type: 'remove', brick: state.bricks[i], index: i });
     state.redo.length = 0;
     state.bricks.splice(i, 1);
@@ -1606,7 +1657,7 @@
   function selectShape(i) {
     state.shapeIdx = i;
     const sh = SHAPES[i];
-    if (mode === 'free') toast(T(SHAPE_HINT[sh.id]) || shapeName(sh));
+    if (mode === 'free' || mode === 'level') toast(T(SHAPE_HINT[sh.id]) || shapeName(sh));
     $('shapeHint').textContent = T(SHAPE_HINT[sh.id]) || '';
     if (sh.size !== undefined) state.sizeIdx = sh.size;
     if (sh.dirs === 1) state.dir = 0;
@@ -1678,7 +1729,12 @@
       t0: Date.now(), elapsed: 0, locked: false, preview: false, timer: null,
     };
     mode = 'guided';
+    level = null;
     closeDrawer();
+    document.body.classList.remove('level');
+    $('levelPanel').classList.add('hidden');
+    $('levelDone').classList.add('hidden');
+    $('tab-level').classList.remove('active');
     document.body.classList.add('guided');
     $('tab-free').classList.remove('active');
     $('tab-guided').classList.add('active');
@@ -1697,8 +1753,12 @@
     if (mode === 'free' && !guided) { $('picker').classList.add('hidden'); return; }
     if (guided) { clearInterval(guided.timer); guided = null; }
     baby = null;
+    level = null;
     mode = 'free';
-    document.body.classList.remove('guided', 'baby');
+    document.body.classList.remove('guided', 'baby', 'level');
+    $('levelPanel').classList.add('hidden');
+    $('levelDone').classList.add('hidden');
+    $('tab-level').classList.remove('active');
     $('babyPanel').classList.add('hidden');
     $('babyPicker').classList.add('hidden');
     $('babyDone').classList.add('hidden');
@@ -1764,6 +1824,142 @@
       });
     });
     $('picker').classList.remove('hidden');
+  }
+
+  // ---------- 弹珠闯关（关卡模式） ----------
+  function loadLevelProgress() {
+    try { const p = JSON.parse(localStorage.getItem(LEVELS_KEY) || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; }
+  }
+  function saveLevelProgress(p) { try { localStorage.setItem(LEVELS_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
+  const levelL = (def, key) => (I18N.lang === 'en' ? def[key + 'En'] : def[key]);
+  const levelUsed = () => (level ? state.bricks.length - level.def.fixed.length : 0);
+  function levelPaletteAllows(id) { return !level || level.def.palette.includes(id); }
+  function openLevelPicker() {
+    const grid = $('levelGrid');
+    grid.innerHTML = '';
+    const prog = loadLevelProgress();
+    const doneCount = LEVELS.filter(L => prog[L.id] && prog[L.id].stars).length;
+    $('levelPickHead').textContent = T('选一关：用面板上的零件，把弹珠送进终点靶') + (doneCount ? T('（已通关 ') + doneCount + '/' + LEVELS.length + T('）') : '');
+    LEVELS.forEach((def, i) => {
+      const got = prog[def.id] || {};
+      const card = document.createElement('div');
+      card.className = 'card lvl-card';
+      card.innerHTML = '<div class="lvl-no">' + (i + 1) + '</div><h3>' + levelL(def, 'name') + '</h3>'
+        + '<div class="lvl-stars">' + '★★★'.split('').map((s, k) => k < (got.stars || 0) ? s : '<span class="off">★</span>').join('') + '</div>'
+        + '<div class="meta">' + T('三星标准 ') + def.par + T(' 块') + (got.used ? T(' · 你最少用了 ') + got.used + T(' 块') : '') + '</div>';
+      card.onclick = async () => {
+        $('levelPicker').classList.add('hidden');
+        if (mode !== 'level' && state.bricks.length && !(await askConfirm(T('进入关卡会清空底板上的积木，继续？')))) return;
+        startLevel(i);
+      };
+      grid.appendChild(card);
+    });
+    $('levelPicker').classList.remove('hidden');
+  }
+  function startLevel(idx) {
+    if (!LEVELS[idx]) return;
+    if (guided) { clearInterval(guided.timer); guided = null; }
+    baby = null;
+    const def = LEVELS[idx];
+    const fixed = def.fixed.map(b => Object.assign({}, b, { color: COLORS[b.ci].hex, lock: true }));
+    level = { def, idx, solved: false, t0: performance.now(), hintUsed: 0, elapsed: 0, result: null };
+    mode = 'level';
+    document.body.classList.remove('guided', 'baby');
+    document.body.classList.add('level');
+    $('tab-free').classList.remove('active'); $('tab-guided').classList.remove('active'); $('tab-baby').classList.remove('active');
+    $('tab-level').classList.add('active');
+    $('stepPanel').classList.add('hidden'); $('picker').classList.add('hidden');
+    $('result').classList.add('hidden'); $('levelDone').classList.add('hidden');
+    $('levelPicker').classList.add('hidden');
+    closeDrawer();
+    setBricks(fixed);
+    const first = def.start || def.palette[0];
+    const si = SHAPES.findIndex(s => s.id === first);
+    if (si >= 0) {
+      const sh = SHAPES[si];
+      state.shapeIdx = si;
+      if (sh.size !== undefined) state.sizeIdx = sh.size;
+      else if (!sh.fixed && !sh.dyn) state.sizeIdx = sizeIdxOf(2, 2);
+      state.dir = 0;
+    }
+    $('levelPanel').classList.remove('hidden');
+    renderLevelPanel(); renderSizes(); renderShapes();
+    $('shapeHint').textContent = T(SHAPE_HINT[shape().id]) || '';
+    frameBricks([...def.fixed, ...def.solution]);
+    hover = null; updateHoverVisual();
+    toast(T('第 ') + (idx + 1) + T(' 关「') + levelL(def, 'name') + T('」：看目标，动手搭'));
+    playSnap(1, 2);
+  }
+  function tickLevelClock() {
+    if (!level || level.solved) return;
+    const secs = (performance.now() - level.t0) / 1000;
+    $('levelTime').textContent = Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
+  }
+  function renderLevelPanel() {
+    if (!level) return;
+    const def = level.def, used = levelUsed(), par = def.par;
+    $('levelName').textContent = levelL(def, 'name');
+    $('levelNo').textContent = '#' + (level.idx + 1) + ' / ' + LEVELS.length;
+    $('levelGoal').textContent = levelL(def, 'goal');
+    $('levelText').textContent = T('已用 ') + used + T(' 块 · 三星标准 ') + par + T(' 块') + (level.hintUsed ? T(' · 用过提示') : '');
+    $('levelBar').style.width = Math.max(0, Math.min(100, par / Math.max(par, used) * 100)) + '%';
+    $('levelBar').style.background = used <= par ? '#237841' : '#c4281b';
+    const hasFeeder = state.bricks.some(b => pieceId(b) === 'feeder');
+    $('btn-level-drop').classList.toggle('hidden', !hasFeeder || level.solved);
+    $('btn-level-next').classList.toggle('hidden', !level.solved || level.idx >= LEVELS.length - 1);
+    $('btn-level-hint').classList.toggle('hidden', level.solved);
+  }
+  function levelStars(used, hintUsed) {
+    let s = used <= level.def.par ? 3 : used <= level.def.par + 2 ? 2 : 1;
+    if (hintUsed) s = Math.min(s, 2);
+    return s;
+  }
+  function levelTargetHit() {
+    if (!level || level.solved) return;
+    level.solved = true;
+    level.elapsed = (performance.now() - level.t0) / 1000;
+    const used = levelUsed();
+    const stars = levelStars(used, level.hintUsed);
+    const prog = loadLevelProgress();
+    const prev = prog[level.def.id];
+    prog[level.def.id] = { stars: Math.max(stars, prev ? prev.stars : 0), used: prev && prev.used <= used ? prev.used : used };
+    saveLevelProgress(prog);
+    level.result = { stars, used };
+    confetti(); confetti();
+    if (sfxOn) fanfare();
+    const mm = Math.floor(level.elapsed / 60), ss = String(Math.floor(level.elapsed % 60)).padStart(2, '0');
+    $('ldStars').innerHTML = '★★★'.split('').map((s, i) => i < stars ? s : '<span class="off">★</span>').join('');
+    $('ldTitle').textContent = stars === 3 ? T('过关！完美！') : T('过关！');
+    $('ldInfo').textContent = T('第 ') + (level.idx + 1) + T(' 关「') + levelL(level.def, 'name') + T('」· 用了 ') + used + T(' 块（三星标准 ') + level.def.par + T(' 块）· 用时 ') + mm + ':' + ss + (level.hintUsed ? T(' · 用过提示') : '');
+    $('btn-ld-next').classList.toggle('hidden', level.idx >= LEVELS.length - 1);
+    $('levelDone').classList.remove('hidden');
+    renderLevelPanel();
+  }
+  function levelRestart() { if (level) startLevel(level.idx); }
+  function levelNext() { if (level && level.idx + 1 < LEVELS.length) startLevel(level.idx + 1); else openLevelPicker(); }
+  function levelHint() {
+    if (!level || level.solved) return;
+    const same = (a, c) => a.x === c.x && a.y === c.y && a.z === c.z && a.w === c.w && a.d === c.d && a.h === c.h && (a.shape || '') === (c.shape || '') && (a.dir || 0) === (c.dir || 0);
+    const next = level.def.solution.find(s => !state.bricks.some(b => same(b, s)));
+    if (!next) { toast(T('参考解的零件已经都在底板上了')); return; }
+    const nb = Object.assign({}, next, { color: COLORS[next.ci].hex });
+    addBrick(nb);
+    animatePlace(nb);
+    syncBrickMeshes();
+    level.hintUsed++;
+    playSnap(1, 4);
+    toast(T('提示：帮你放了一块 ') + shapeName(shapeOf(nb)));
+  }
+  function applyLevelSolution() {
+    if (!level) return 0;
+    const same = (a, c) => a.x === c.x && a.y === c.y && a.z === c.z && a.w === c.w && a.d === c.d && a.h === c.h && (a.shape || '') === (c.shape || '');
+    let n = 0;
+    for (const s of level.def.solution) {
+      if (state.bricks.some(b => same(b, s))) continue;
+      addBrick(Object.assign({}, s, { color: COLORS[s.ci].hex })); n++;
+    }
+    syncBrickMeshes();
+    return n;
   }
 
   // ---------- 自由模式：存档 / 示例 ----------
@@ -1919,6 +2115,7 @@
     const list = SHAPES.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i);
     let lastCat = null;
     for (const { s, i } of list) {
+      if (!levelPaletteAllows(s.id)) continue;
       if (s.cat !== lastCat) {
         lastCat = s.cat;
         const head = document.createElement('div');
@@ -1943,12 +2140,22 @@
     playRotate();
     renderSizes();
     afterManualSelect();
-    if (mode === 'free') toast(sh.dirs === 4 ? T('朝向 ') + DIR_ARROW[state.dir] : (state.dir ? T('已旋转 90°') : T('已旋转回原方向')));
+    if (mode === 'free' || mode === 'level') toast(sh.dirs === 4 ? T('朝向 ') + DIR_ARROW[state.dir] : (state.dir ? T('已旋转 90°') : T('已旋转回原方向')));
   }
 
   $('tab-free').onclick = toFreeMode;
   $('tab-guided').onclick = openPicker;
+  $('tab-level').onclick = openLevelPicker;
   $('tab-baby').onclick = openBabyPicker;
+  $('btn-level-close').onclick = () => $('levelPicker').classList.add('hidden');
+  $('btn-level-restart').onclick = levelRestart;
+  $('btn-level-hint').onclick = levelHint;
+  $('btn-level-next').onclick = levelNext;
+  $('btn-level-exit').onclick = toFreeMode;
+  $('btn-level-drop').onclick = dropMarbles;
+  $('btn-ld-again').onclick = () => { $('levelDone').classList.add('hidden'); levelRestart(); };
+  $('btn-ld-next').onclick = () => { $('levelDone').classList.add('hidden'); levelNext(); };
+  $('btn-ld-exit').onclick = () => { $('levelDone').classList.add('hidden'); toFreeMode(); };
   // 中 / EN 切换：翻译静态文字，再重画所有动态面板
   function applyLanguage() {
     I18N.applyDom();
@@ -1961,6 +2168,8 @@
     if (!$('picker').classList.contains('hidden')) openPicker();
     if (baby) { renderBabyPanel(); }
     if (!$('babyPicker').classList.contains('hidden')) openBabyPicker();
+    if (level) renderLevelPanel();
+    if (!$('levelPicker').classList.contains('hidden')) openLevelPicker();
     syncSfxBtn();
     syncSpinBtn();
   }
@@ -2060,13 +2269,14 @@
   function armLongPress() { clearTimeout(pressTimer); pressTimer = setTimeout(beginCarry, 500); }
   function beginCarry() {
     // 手指已经拖动过 / 在平移 / 不在自由模式 / 删除模式 → 不算长按
-    if (moved > 8 || panning || carrying || mode !== 'free' || delMode) return;
+    if (moved > 8 || panning || carrying || (mode !== 'free' && mode !== 'level') || delMode) return;
     setRay(lastMouse.x, lastMouse.y);
     const hits = raycaster.intersectObjects(brickGroup.children, false);
     if (!hits.length) return;
     const idx = brickIndexFromPoint(hits[0].point, hits[0].face ? hits[0].face.normal : null);
     if (idx < 0) return;
     const b = state.bricks[idx];
+    if (b.lock) { toast(T('这一块是关卡摆好的，不能拿走')); return; }
     carrying = { brick: b, from: { x: b.x, y: b.y, z: b.z } };
     state.bricks.splice(idx, 1);                  // 先从底板上拿起来：原位置空出来，也能用它自己的尺寸算新位置
     playPop();
@@ -2228,7 +2438,7 @@
         return;
       }
     }
-    hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
+    hover = (mode === 'free' || mode === 'level') ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
     hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
     updateHoverVisual();
   });
@@ -2252,7 +2462,7 @@
         dragging = false; panning = false;
         return;
       }
-      hover = mode === 'free' ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
+      hover = (mode === 'free' || mode === 'level') ? pickFree(e.clientX, e.clientY) : mode === 'baby' ? pickBaby(e.clientX, e.clientY) : pickGuided(e.clientX, e.clientY);
       hoverValid = hover ? (!!hover.dyn || !!hover.baby || canPlace(hover)) : false;
       updateHoverVisual();
       if (mode === 'guided' && guided && guided.locked) toast(T('稍等，正在进入下一步…'));
@@ -2341,6 +2551,7 @@
     const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016);
     lastT = t;
     if (challenge) renderChallenge();          // 挑战计时显示，每帧刷一次（只改一行文字）
+    if (level && !level.solved) tickLevelClock();
     for (const m of spinMeshes) {              // 齿轮自转
       const b = m.userData.brick;
       b.angle = (b.angle || 0) + dt * 1.4;
@@ -2707,7 +2918,8 @@
 
   // 调试/自动化测试用句柄
   window.__lego = { COLORS, MODELS: window.LEGO_MODELS, state, cam, camera, scene, renderer, sun, entities, spawn, surfaceAt, pieceGeometry, setBricks, rebuildCells, addBrick, syncBrickMeshes, startChallenge, redo, undo, guided: () => guided, mode: () => mode, canPlace, startGuided, toFreeMode, stepParts, selectionMatches, makeSteps, stepEntities,
-    pickGuidedAt: (x, y) => pickGuided(x, y), releaseMarbles, dropMarbles, marbleHits: () => marbleHitsTotal, dominoes, pieceId,  isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); } };
+    pickGuidedAt: (x, y) => pickGuided(x, y), releaseMarbles, dropMarbles, marbleHits: () => marbleHitsTotal, dominoes, pieceId,  isSupported, buildDemo, startBaby, baby: () => baby, askConfirm, showModel: (m) => { setBricks(modelBricks(m)); frameBricks(m.bricks); },
+    LEVELS, startLevel, openLevelPicker, level: () => level, levelHint, applyLevelSolution, levelUsed, selectShape, SHAPES };
 
   for (const el of document.querySelectorAll('.lang-toggle')) el.textContent = I18N.lang === 'en' ? '中文' : 'EN';
   I18N.applyDom();

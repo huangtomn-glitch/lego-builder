@@ -5,6 +5,6 @@ const file = path.join(__dirname, '..', 'index.html');
 let s = fs.readFileSync(file, 'utf8');
 const v = Date.now().toString(36);
 const before = s;
-s = s.replace(/(<script src="(?:models|i18n|main)\.js)(\?v=[0-9a-z]+)?(")/g, (m, a, _b, c) => a + '?v=' + v + c);
+s = s.replace(/(<script src="(?:models|levels|i18n|main)\.js)(\?v=[0-9a-z]+)?(")/g, (m, a, _b, c) => a + '?v=' + v + c);
 fs.writeFileSync(file, s);
 console.log(before === s ? 'index.html: 版本号没变' : 'index.html: 脚本版本号 -> ' + v);

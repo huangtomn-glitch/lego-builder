@@ -17,8 +17,8 @@
   .panel h1 { font-size: 17px; color: #c4281b; margin-bottom: 8px; letter-spacing: 1px; }
   .panel h2 { font-size: 12px; color: #555; margin: 6px 0 4px; font-weight: 600; }
   #left { width: 274px; max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: thin; padding: 10px 12px; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 2px; }
-  .tab { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 12px; color: #555; white-space: nowrap; }
+  .tabs { display: flex; gap: 3px; margin-bottom: 2px; }
+  .tab { flex: 1; text-align: center; padding: 6px 1px; border-radius: 8px; background: #eee; cursor: pointer; font-weight: 700; font-size: 11.5px; color: #555; white-space: nowrap; }
   .tab.active { background: #c4281b; color: #fff; }
   .colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
   .swatch { width: 100%; aspect-ratio: 1; border-radius: 7px; cursor: pointer; border: 3px solid rgba(0,0,0,.12); transition: transform .08s; }
@@ -86,6 +86,23 @@
   .progtext { font-size: 11px; color: #666; margin: 4px 0 6px; }
   #stepPanel .btns { margin-top: 4px; }
 
+  /* 弹珠闯关 */
+  #levelPanel { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: 438px; border-color: #c4281b; }
+  #levelGoal { font-size: 12px; color: #444; line-height: 1.5; margin-bottom: 7px; }
+  #levelBar { height: 100%; width: 0; background: #237841; transition: width .25s, background .25s; }
+  #levelPanel .progtext { display: flex; justify-content: space-between; }
+  #levelDone p { font-size: 14px; color: #444; margin: 8px 0 4px; line-height: 1.5; }
+  #levelDone .btns { justify-content: center; }
+  #levelPickHead { font-size: 13px; color: #555; margin: 4px 0 2px; }
+  .lvl-grid { grid-template-columns: repeat(4, 1fr); }
+  .lvl-card { text-align: center; padding: 14px 8px 10px; }
+  .lvl-no { font-size: 28px; font-weight: 800; color: #c4281b; line-height: 1.1; }
+  .lvl-stars { font-size: 19px; color: #f5cd2f; letter-spacing: 2px; text-shadow: 0 1px 0 #b8971a; margin: 2px 0 4px; }
+  .lvl-stars .off { color: #ddd; text-shadow: none; }
+  #helpLevel { display: none; }
+  body.level #helpLevel { display: block; }
+  body.level #helpFree { display: none; }
+  body.level #btn-demo, body.level #btn-challenge, body.level #btn-save, body.level #btn-load, body.level #btn-clear, body.level #btn-restore, body.level #btn-spin { display: none; }
   /* 弹窗 */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 10; }
   .modal { width: 640px; max-height: 92vh; overflow: auto; }
@@ -106,6 +123,12 @@
   #toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: rgba(27,27,27,.85); color: #fff;
     padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; }
   #toast.show { opacity: 1; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background:
+      radial-gradient(120% 90% at 18% 0%, rgba(255, 244, 214, 0.20), rgba(255, 244, 214, 0) 55%),
+      radial-gradient(130% 110% at 55% 42%, rgba(0, 0, 0, 0) 52%, rgba(14, 28, 48, 0.22) 100%); }
+  #ui { z-index: 2; }
+  #stepPanel, #levelPanel, #babyPanel { z-index: 3; }
 
   /* ---------- 手机 / 触屏布局 ---------- */
   /* 画布上的触摸全部交给游戏处理，不让浏览器拿去做页面滚动 / 双击放大；长按也不弹系统的选择/放大镜菜单 */
@@ -133,8 +156,9 @@
     .part { padding: 9px 10px; font-size: 13px; }
     #stepPanel button, .modal button, #babyPanel button { padding: 10px 12px; font-size: 13px; }
     /* 固定像素宽度的面板 / 弹窗 → 跟随屏幕宽度 */
-    #stepPanel { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; transform: none; max-height: 38vh; overflow-y: auto; }
-    .modal, #result .panel, #babyDone .panel, #confirmBox .panel { width: calc(100vw - 16px); }
+    #stepPanel, #levelPanel { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; width: auto; transform: none; max-height: 42vh; overflow-y: auto; }
+    .lvl-grid { grid-template-columns: repeat(2, 1fr); }
+    .modal, #result .panel, #levelDone .panel, #babyDone .panel, #confirmBox .panel { width: calc(100vw - 16px) !important; }
     #result .panel { max-width: none; }
     .grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
     /* 弹窗里的最后一行按钮（取消）固定在弹窗底部，不用把卡片列表滚到底 */
@@ -147,13 +171,15 @@
 </style>
 </head>
 <body>
+<div id="vignette"></div>
 <div id="ui">
   <div class="panel" id="left">
     <div class="tabs">
       <div class="tab active" data-mode="free" id="tab-free">自由搭建</div>
       <div class="tab" data-mode="guided" id="tab-guided">搭建模型</div>
+      <div class="tab" data-mode="level" id="tab-level">弹珠闯关</div>
       <div class="tab" data-mode="baby" id="tab-baby">宝宝模式</div>
-      <div class="tab lang-toggle" id="tab-lang" style="flex:0 0 44px;background:#5b6770;color:#fff" title="中文 / English">EN</div>
+      <div class="tab lang-toggle" id="tab-lang" style="flex:0 0 34px;background:#5b6770;color:#fff" title="中文 / English">EN</div>
     </div>
     <h2>颜色</h2>
     <div class="colors" id="colors"></div>
@@ -190,6 +216,17 @@
     <div id="status"></div>
   </div>
   <div class="panel" id="right">
+    <div id="helpLevel">
+      <b>闯关规则</b><br />
+      面板列出的零件才能用<br />
+      带锁的零件不能拆不能挪<br />
+      摆好轨道后按「放球」<br />
+      球命中终点靶 = 过关<br />
+      用满三星标准的块数 = ★★★<br />
+      用「提示」最多拿两星<br />
+      R 转方向 · Ctrl+Z 撤销<br />
+      左键拖动 / 滚轮 → 视角
+    </div>
     <div id="helpFree">
       <b>操作说明</b><br />
       鼠标移动 → 预览位置<br />
@@ -230,6 +267,46 @@
     <button id="btn-auto" class="gray">帮我放这一步</button>
     <button id="btn-preview">预览成品</button>
     <button id="btn-exit" class="red">退出</button>
+  </div>
+</div>
+
+<div class="panel hidden" id="levelPanel">
+  <div class="stephead">
+    <span class="name" id="levelName"></span>
+    <span id="levelNo"></span>
+    <span id="levelTime">0:00</span>
+  </div>
+  <div id="levelGoal"></div>
+  <div class="progress"><div id="levelBar"></div></div>
+  <div class="progtext" id="levelText"></div>
+  <div class="btns">
+    <button id="btn-level-restart" class="gray">重来</button>
+    <button id="btn-level-hint" class="gray">提示</button>
+    <button id="btn-level-drop">▶ 放球</button>
+    <button id="btn-level-next" class="hidden">下一关 ▸</button>
+    <button id="btn-level-exit" class="red">退出</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="levelPicker">
+  <div class="panel modal" style="width:560px">
+    <h1>弹珠闯关</h1>
+    <p id="levelPickHead"></p>
+    <div class="grid lvl-grid" id="levelGrid"></div>
+    <div class="btns"><button id="btn-level-close" class="gray">取消</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="levelDone">
+  <div class="panel modal center" style="width:420px">
+    <div class="stars" id="ldStars"></div>
+    <h1 id="ldTitle">过关！</h1>
+    <p id="ldInfo"></p>
+    <div class="btns">
+      <button id="btn-ld-next">下一关 ▸</button>
+      <button id="btn-ld-again" class="gray">再玩一次</button>
+      <button id="btn-ld-exit" class="gray">退出</button>
+    </div>
   </div>
 </div>
 
@@ -307,8 +384,9 @@
 <div id="toast"></div>
 
 <script src="lib/three.min.js"></script>
-<script src="models.js?v=mxbz40zx"></script>
-<script src="i18n.js?v=mxbz40zx"></script>
-<script src="main.js?v=mxbz40zx"></script>
+<script src="models.js?v=mxqakox8"></script>
+<script src="levels.js?v=mxqakox8"></script>
+<script src="i18n.js?v=mxqakox8"></script>
+<script src="main.js?v=mxqakox8"></script>
 </body>
 </html>

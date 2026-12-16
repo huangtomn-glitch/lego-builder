@@ -4,19 +4,20 @@
 
 在线玩：https://huangtomn-glitch.github.io/lego-builder/ （GitHub Pages，首次需在仓库 Settings → Pages 里把 Source 设为 GitHub Actions）
 
-三种玩法：**自由搭建**沙盒（含会滚动的小球/小车）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**宝宝模式**（3-5 岁填色）。
+四种玩法：**自由搭建**沙盒（含会滚动的小球/小车/弹珠机关）、**搭建模型**（按说明书一步步把动物 / 建筑 / 游乐场搭出来）、**弹珠闯关**（4 个关卡：用有限零件把弹珠送进终点靶，拿三星）、**宝宝模式**（3-5 岁填色）。
 
 
 ## English
 
 **LEGO Builder Workshop** — a zero-dependency 3D brick game that runs in the browser (double-click `index.html`, or play online at https://huangtomn-glitch.github.io/lego-builder/).
 
-Three modes (中文 / EN toggle at the bottom-right, or inside the mobile drawer):
+Four modes (中文 / EN toggle at the bottom-right, or inside the mobile drawer):
 
 | Mode | What it is |
 |---|---|
 | **Free Build** | Sandbox with 31 part types (bricks, plates, slopes, slides, tracks, arches, round bricks, wheels, jumper plates, cones, fences, flags…) and 24 colors. Drop a **ball** or **car** and watch it roll down whatever you build. |
 | **Build a Model** | Step-by-step instructions for 24 models (rubber duck, shiba dog, T-rex, tree & garden, car, rocket, sailboat, airplane, steam train, villa, castle, lighthouse, slide playground, carousel, train station, helicopter, fire truck, pyramid, robot, windmill, Eiffel Tower, Oriental Pearl Tower, Sydney Opera House, Big Ben). Pick the part listed for the step, click the glowing slot. Stars for zero mistakes, best time saved. |
+| **Marble Quest** | Four hand-made levels. Only a few parts are available per level (bricks, slopes, dominoes, bumpers); connect the pre-built ball feeder to the target plate. Locked pieces can't be moved. ≤ par pieces = ★★★, a hint caps you at ★★; best stars are saved. |
 | **Toddler Mode** (ages 3-5) | Color-by-color pixel pictures (heart, star, duck, car…). Tap a big color button, tap the matching squares; sounds, spoken color names, confetti when done. |
 
 Controls: move = preview · left click = place · left drag = orbit · right click = delete · wheel = zoom · Shift+drag = pan · R = rotate / turn direction · Ctrl/Cmd+Z = undo.
@@ -82,6 +83,19 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 
 弹珠机关：把「出球口」放在高处（箭头朝下坡方向），下面接斜坡、弹跳板，平地上摆一排「多米诺」（牌面正对球来的方向），最后放一块「终点靶」。选中「球」点一下出球口（手机点右下角的 ▶），弹珠就出发了；每按一次都会先把倒下的骨牌立起来。
 
+## 弹珠闯关
+
+左上角第三个标签「弹珠闯关」：4 个手工设计的关卡，每关只给一小面板零件（砖 / 斜坡 / 多米诺 / 弹跳板），把预先摆好的出球口和终点靶连成一条路。
+
+- 带锁的零件（关卡预先摆好的）不能拆、不能挪；面板上没列出的零件不能用
+- 摆好后点面板里的「▶ 放球」（桌面端左侧栏里也有），球命中终点靶就过关
+- 星级：用掉的零件 ≤ 三星标准 = ★★★；多 2 块以内 = ★★；再多 = ★；用过「提示」最多 ★★
+- 「提示」会帮你按参考答案放一块；「重来」重置本关；成绩存在浏览器里，关卡片上显示已得的星星
+- 关卡数据在 `levels.js`（`fixed` 预摆件、`palette` 可用零件、`solution` 参考答案、`par` 三星标准），结构检查：`node tools/check-levels.js`
+- 弹跳板会沿来路把球弹回去，所以「弹回来」「终局」两关要把弹跳板放在球的正前方
+
+自由搭建的作品会自动保存在浏览器里，下次打开时自动恢复（「保存」/「读取」是手动存档位）。
+
 ## 手机 / 平板上玩
 
 屏幕宽度 ≤ 860px 或是触屏设备时自动切换成手机布局：左侧面板收进底部抽屉，不再挡住画面。
@@ -122,9 +136,11 @@ Developers: `models.js` (model library), `main.js` (engine), `i18n.js` (translat
 - `index.html` — 页面与 UI
 - `main.js` — 场景、零件几何、吸附/碰撞、小球物理、分步搭建、存档
 - `models.js` — 模型库（每个模型一个函数返回积木列表；按高度自动切分成步骤）
+- `levels.js` — 弹珠闯关的 4 个关卡（预摆件、可用零件、参考答案、三星标准）
 - `lib/three.min.js` — Three.js r160（本地副本，离线可用）
 
 加新模型：在 `models.js` 里写一个返回积木数组的函数，加进 `list`，步骤会自动生成。
+加新关卡：在 `levels.js` 的数组里加一项（`node tools/check-levels.js` 会检查重叠 / 越界 / 参考答案是否只用面板零件）。
 加新零件：在 `main.js` 的 `SHAPES` 里登记，并在 `pieceGeometry` 里画出来。
 检查模型有没有悬空/重叠：`node tools/check-models.js`。
 每次改完 `models.js` / `i18n.js` / `main.js`，提交前运行 `node tools/bump-version.js` 给页面里的脚本换版本号，避免浏览器（尤其是 Safari）继续用缓存的旧文件。
